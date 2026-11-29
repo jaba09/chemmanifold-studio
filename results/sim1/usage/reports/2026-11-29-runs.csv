@@ -1,0 +1,4 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-11-29,openfoam,/home/ubuntu/pc_moe_nox,327.07,13.97,13.98,00:00,23:50
+2026-11-29,openfoam,/home/ubuntu/runs/covloop/caseB_smoke50,48.01,2.00,2.01,00:00,23:55
+2026-11-29,other,(system / other),0.00,0.05,0.05,00:35,00:35
