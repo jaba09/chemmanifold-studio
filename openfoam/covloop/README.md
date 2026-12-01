@@ -21,5 +21,7 @@ Still to do on sim1 (gate G0/G1):
 1. DONE 2026-11-28: userChemStep built (/home/ubuntu/runs/covloop/lib, put it first on LD_LIBRARY_PATH; MPICH mpirun),
    C core = numpy to 7e-15 on 2308 pairs; Case B 50 um 1 ms clean on 4 ranks (36 min), not anchored yet.
 2. Case B 20 ms coarse run (anchoring), then the G1 reference runs.
-3. Check `cells_to_npz.py` on a real ARC22 leg (field names, binary vs ASCII, deltaT under LTS).
+3. ~~Check `cells_to_npz.py` on a real ARC22 leg~~ done 2026-12-01 on Case B 45/50 ms (transient, no LTS): field names
+   and deltaT from uniform/time OK; binary fields now stop with a clear message (convert with foamFormatConvert);
+   cells -> sentinels (--per-bin 2, 176 starts) -> scripts/25 ran end to end. Still open: deltaT under LTS.
 4. Production step 1 (`configs/covloop_general.yaml`, ~10-16 h on 8 cores) and G0 offline tests.

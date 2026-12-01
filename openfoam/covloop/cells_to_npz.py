@@ -50,6 +50,11 @@ def delta_t(tdir):
     return None
 
 
+def is_binary(path):
+    head = Path(path).read_bytes()[:2000]
+    return re.search(rb"\bformat\s+binary\s*;", head) is not None
+
+
 def element_matrix(species, mech=SKEL):
     import cantera as ct
     gas = ct.Solution(mech)
@@ -88,6 +93,9 @@ def main():
                 sys.exit(f"{d}/V missing: rerun with --volumes or postProcess -func writeCellVolumes")
             subprocess.run(["postProcess", "-func", "writeCellVolumes", "-time", d.name], cwd=a.run, check=True,
                            stdout=subprocess.DEVNULL)
+        if is_binary(d / "T"):
+            sys.exit(f"{d}: fields are written in binary; convert first, e.g. a copy of the case with "
+                     f"writeFormat ascii in system/controlDict and `foamFormatConvert -time {d.name}`")
         T = read_field(d / "T", 0)
         n = len(T)
         Y = np.zeros((n, len(species)))
