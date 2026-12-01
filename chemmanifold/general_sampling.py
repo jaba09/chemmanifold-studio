@@ -338,7 +338,10 @@ RADICALS = ("H", "O", "OH", "HO2", "H2O2", "CH3", "CH2O")
 def fam_R6(gas, st, rng, n, n_keep=15):
     out = []
     for Z in z_samples(rng, n, st.z_st, 0.5):
-        T, Y, h = eq_state(gas, st, Z, dh=rng.uniform(-300e3, 50e3))
+        try:      # strongly cooled lean/rich points can leave the equilibrium solver's T range: skip them
+            T, Y, h = eq_state(gas, st, Z, dh=rng.uniform(-300e3, 50e3))
+        except ct.CanteraError:
+            continue
         Y = Y.copy()
         for s in RADICALS:
             Y[gas.species_index(s)] *= 10 ** rng.uniform(-1, 1)
