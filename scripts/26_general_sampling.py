@@ -7,7 +7,7 @@ Output: OUT_DIR/states_<FAM>.npz (raw states, 43 sp) and OUT_DIR/pairs.npz with
   T, Y (N,22), dt, dY (N,22), family (N,), species (22,)   -- physics data, may be used for training;
   OUT_DIR/segments.npz (config `rollout:`): T0, Y0, dt, Tref (M,n), Yref (M,n,22) for the MoE rollout loss.
 """
-import argparse, os, sys, time
+import argparse, os, pickle, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from multiprocessing import Pool
 import numpy as np
@@ -63,6 +63,12 @@ def main():
     for f in fams:
         p = cfg["families"][f] or {}
         t0 = time.time()
+        done = os.path.join(a.out, f"raw_{f}.pkl")      # resume: a family finished in an earlier run is reloaded
+        if os.path.exists(done):
+            with open(done, "rb") as fh:
+                raw[f] = pickle.load(fh)
+            print(f"[{f}] reloaded {len(gs.collect(raw[f])[0])} states from {done}", flush=True)
+            continue
         if f in ("P1", "P2", "P3"):
             base = gs.collect([s for k, v in raw.items() if k[0] in "RF" for s in v])
             sets = getattr(gs, "fam_" + f)(gas, base, rng, **p)
@@ -73,6 +79,9 @@ def main():
         raw[f] = [(s[0], s[1]) for s in sets]
         T, Y = gs.collect(raw[f])
         np.savez(os.path.join(a.out, f"states_{f}.npz"), T=T, Y=Y)
+        with open(done + ".tmp", "wb") as fh:
+            pickle.dump(raw[f], fh)
+        os.replace(done + ".tmp", done)
         print(f"[{f}] {len(T)} states in {time.time() - t0:.0f} s", flush=True)
 
     arc = gs.ARC()
