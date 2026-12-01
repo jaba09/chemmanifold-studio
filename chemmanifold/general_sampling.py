@@ -303,8 +303,8 @@ def fam_R4(gas, st, rng, n_runs, n_part=60, n_steps=150, n_keep=200):
                 try:
                     gas.HPY = h[i], P0, Y[i]
                     r.syncState()
-                    net.reinitialize()
-                    net.advance(net.time + dt)
+                    net.initial_time = 0.0      # restart the clock: an accumulated net.time (tens of s) made
+                    net.advance(dt)             #  CVODE warn "t + h = t" on stiff ignitions
                 except ct.CanteraError:
                     continue
                 Y[i] = r.phase.Y
