@@ -46,6 +46,46 @@ def _segment(args):
     return None if Ts is None or not np.all(np.isfinite(Ts)) else (Ts, Ys)
 
 
+_PROJ = None
+
+
+def _project(Y43):
+    global _PROJ
+    if _PROJ is None:
+        _PROJ = gs.Projector(ct.Solution(gs.SKEL), gs.ARC())
+    return _PROJ(Y43) if len(Y43) else np.zeros((0, 22))
+
+
+def _load(out, f):
+    with open(os.path.join(out, f"raw_{f}.pkl"), "rb") as fh:
+        return pickle.load(fh)
+
+
+def _family(args):
+    """Run one family in its own process; writes states_<FAM>.npz and raw_<FAM>.pkl (atomic), returns a log line."""
+    f, config, out, extra = args
+    cfg = yaml.safe_load(open(config))
+    rng = np.random.default_rng([cfg.get("seed", 0), gs.FAMILIES.index(f)])
+    gas = ct.Solution(gs.SKEL)
+    st = gs.Streams(gas)
+    p = cfg["families"][f] or {}
+    t0 = time.time()
+    if f in ("P1", "P2", "P3"):
+        sets = getattr(gs, "fam_" + f)(gas, gs.collect(extra), rng, **p)
+    elif f == "F5":
+        sets = gs.fam_F5(gas, st, rng, extra, **p)
+    else:
+        sets = getattr(gs, "fam_" + f)(gas, st, rng, **p)
+    raw = [(s[0], s[1]) for s in sets]
+    T, Y = gs.collect(raw)
+    np.savez(os.path.join(out, f"states_{f}.npz"), T=T, Y=Y)
+    done = os.path.join(out, f"raw_{f}.pkl")
+    with open(done + ".tmp", "wb") as fh:
+        pickle.dump(raw, fh)
+    os.replace(done + ".tmp", done)
+    return f"[{f}] {len(T)} states in {time.time() - t0:.0f} s"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
@@ -60,29 +100,26 @@ def main():
     st = gs.Streams(gas)
     fams = a.families.split(",") if a.families else [f for f in gs.FAMILIES if f in cfg["families"]]
     raw = {}
+    # Families are independent except F5 (needs F2) and P1-P3 (need all R/F states): run the independent ones
+    # in parallel, one process per family (each family is serial inside), then F5, then P1-P4 (cheap).
+    # Each family has its own random stream (seed, family index), so the result does not depend on --np.
+    def todo(f):
+        return not os.path.exists(os.path.join(a.out, f"raw_{f}.pkl"))
+    indep = [f for f in fams if f not in ("F5", "P1", "P2", "P3") and todo(f)]
+    if indep:
+        print(f"[families] running {indep} on {min(a.np, len(indep))} processes", flush=True)
+        with Pool(min(a.np, len(indep)), maxtasksperchild=1) as pool:
+            for msg in pool.imap_unordered(_family, [(f, a.config, a.out, None) for f in indep]):
+                print(msg, flush=True)
     for f in fams:
-        p = cfg["families"][f] or {}
-        t0 = time.time()
-        done = os.path.join(a.out, f"raw_{f}.pkl")      # resume: a family finished in an earlier run is reloaded
-        if os.path.exists(done):
-            with open(done, "rb") as fh:
-                raw[f] = pickle.load(fh)
-            print(f"[{f}] reloaded {len(gs.collect(raw[f])[0])} states from {done}", flush=True)
-            continue
-        if f in ("P1", "P2", "P3"):
-            base = gs.collect([s for k, v in raw.items() if k[0] in "RF" for s in v])
-            sets = getattr(gs, "fam_" + f)(gas, base, rng, **p)
-        elif f == "F5":
-            sets = gs.fam_F5(gas, st, rng, raw.get("F2", []), **p)
-        else:
-            sets = getattr(gs, "fam_" + f)(gas, st, rng, **p)
-        raw[f] = [(s[0], s[1]) for s in sets]
-        T, Y = gs.collect(raw[f])
-        np.savez(os.path.join(a.out, f"states_{f}.npz"), T=T, Y=Y)
-        with open(done + ".tmp", "wb") as fh:
-            pickle.dump(raw[f], fh)
-        os.replace(done + ".tmp", done)
-        print(f"[{f}] {len(T)} states in {time.time() - t0:.0f} s", flush=True)
+        if f in ("F5", "P1", "P2", "P3") and todo(f):
+            if f == "F5":
+                print(_family((f, a.config, a.out, _load(a.out, "F2") if "F2" in fams else [])), flush=True)
+            else:
+                base = [s for k in fams if k[0] in "RF" for s in _load(a.out, k)]
+                print(_family((f, a.config, a.out, base)), flush=True)
+        raw[f] = _load(a.out, f)
+        print(f"[{f}] {len(gs.collect(raw[f])[0])} states", flush=True)
 
     arc = gs.ARC()
     proj = gs.Projector(gas, arc)
@@ -91,7 +128,8 @@ def main():
     fam = np.concatenate([[f] * len(gs.collect(raw[f])[0]) for f in fams])
     ok = np.isfinite(T) & (T > 250) & (T < 3500)
     T, Y43, fam = T[ok], Y43[ok], fam[ok]
-    Y22 = proj(Y43)
+    with Pool(a.np) as pool:                      # QSS -> transported element projection, in chunks
+        Y22 = np.concatenate(pool.map(_project, np.array_split(Y43, max(1, a.np * 8))))
 
     # balance on the coverage grid: cap per bin
     grid = CoverageGrid(gs.SKEL)
