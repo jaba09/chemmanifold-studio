@@ -286,6 +286,8 @@ def fam_R4(gas, st, rng, n_runs, n_part=60, n_steps=150, n_keep=200):
         gas.equilibrate("HP")
         Y = np.tile(gas.Y, (n_part, 1)); h = np.full(n_part, gas.enthalpy_mass)
         Ts, Ys = [], []
+        r = ct.IdealGasConstPressureReactor(gas, clone=False)   # one reactor per run, re-synced per particle
+        net = ct.ReactorNet([r])                                # (a new clone per advance grew to ~15 GB)
         for k in range(n_steps):
             n_in = rng.binomial(n_part, min(1.0, dt / tau_res))
             for i in rng.choice(n_part, n_in, replace=False):
@@ -298,11 +300,11 @@ def fam_R4(gas, st, rng, n_runs, n_part=60, n_steps=150, n_keep=200):
                 Y[i], Y[j] = (1 - a) * Y[i] + a * Ym, (1 - a) * Y[j] + a * Ym
                 h[i], h[j] = (1 - a) * h[i] + a * hm, (1 - a) * h[j] + a * hm
             for i in range(n_part):
-                gas.HPY = h[i], P0, Y[i]
-                r = ct.IdealGasConstPressureReactor(gas, clone=True)
-                net = ct.ReactorNet([r])
                 try:
-                    net.advance(dt)
+                    gas.HPY = h[i], P0, Y[i]
+                    r.syncState()
+                    net.reinitialize()
+                    net.advance(net.time + dt)
                 except ct.CanteraError:
                     continue
                 Y[i] = r.phase.Y
