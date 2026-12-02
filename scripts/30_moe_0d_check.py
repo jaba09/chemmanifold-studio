@@ -32,6 +32,7 @@ def main():
     ap.add_argument("--phis", type=float, nargs="+", default=[0.7, 1.0, 1.4])
     ap.add_argument("--T0", type=float, nargs="+", default=[1100.0, 1300.0, 1500.0])
     ap.add_argument("--out")
+    ap.add_argument("--ensemble", action="store_true", help="one surrogate: mean of the models' new states each step")
     a = ap.parse_args()
     arc = gs.ARC()
     gas = ct.Solution(gs.SKEL)
@@ -49,10 +50,13 @@ def main():
         sol = solve_ivp(lambda _, y: arc.rhs(y), (0.0, t[-1]), np.append(Y0, T0), method="BDF", t_eval=t,
                         rtol=1e-8, atol=1e-14)
         refs[(p, T0)] = (Y0, sol.y[22])
-    for mdir in a.models:
-        fast = CPUFastMoE.load(os.path.join(mdir, "moe.npz"))
-        species = json.load(open(os.path.join(mdir, "moe.json")))["species"]
-        assert species == sp, "model species differ from ARC22 order"
+    groups = [a.models] if a.ensemble else [[m] for m in a.models]
+    for grp in groups:
+        mdir = grp[0] if len(grp) == 1 else "ensemble(" + ",".join(os.path.basename(m.rstrip("/")) for m in grp) + ")"
+        fasts = [CPUFastMoE.load(os.path.join(m, "moe.npz")) for m in grp]
+        for m in grp:
+            species = json.load(open(os.path.join(m, "moe.json")))["species"]
+            assert species == sp, "model species differ from ARC22 order"
         th = RolloutThermo(species, gs.SKEL)
         A = th.proj.A.numpy()
         rows = []
@@ -62,7 +66,9 @@ def main():
             h0 = th.nasa.enthalpy(torch.as_tensor(Y), torch.as_tensor(T))
             Ts, fbs = [], []
             for _ in range(n):
-                Y, fb = fast.step(T, Y, np.array([a.dt]), A=A)
+                outs = [f.step(T, Y, np.array([a.dt]), A=A) for f in fasts]
+                Y = np.mean([o[0] for o in outs], axis=0)
+                fb = np.max([o[1] for o in outs], axis=0)
                 T = th.nasa(torch.as_tensor(Y), h0, torch.as_tensor(T)).numpy()
                 Ts.append(T[0]); fbs.append(fb[0])
             Ts = np.array(Ts)
