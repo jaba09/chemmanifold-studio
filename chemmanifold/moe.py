@@ -96,6 +96,9 @@ class MoEConfig:
     rollout_start: float = 0.10     # switched on after this fraction of the joint epochs
     rollout_batch: int = 32
     rollout_every: int = 25         # one rollout mini-batch every n joint batches
+    w_long: float = 0.0             # long closed-loop segments (scripts/31: ~200 steps through induction), 0 = off
+    long_every: int = 25
+    long_batch: int = 16
     threads: int = 8
     seed: int = 0
     species: list = field(default_factory=list)
@@ -266,9 +269,10 @@ class RolloutThermo:
 class _RolloutLoss:
     """Closed-loop multi-step loss on reference segments (same step as the C core: Y + dt R, project, T)."""
 
-    def __init__(self, model, seg, thermo, sur, cfg):
+    def __init__(self, model, seg, thermo, sur, cfg, batch=None):
         torch = _torch()
         self.torch, self.model, self.th, self.cfg = torch, model, thermo, cfg
+        self.batch = batch or cfg.rollout_batch
         f = lambda a: torch.as_tensor(np.asarray(a, float))
         self.T0, self.Y0, self.dt = f(seg["T0"]), f(seg["Y0"]), f(seg["dt"])
         self.Tref, self.Yref = f(seg["Tref"]), f(seg["Yref"])
@@ -287,7 +291,7 @@ class _RolloutLoss:
     def __call__(self, all_segments=False):
         torch = self.torch
         M = len(self.T0)
-        i = torch.arange(M) if all_segments else torch.randint(0, M, (min(self.cfg.rollout_batch, M),))
+        i = torch.arange(M) if all_segments else torch.randint(0, M, (min(self.batch, M),))
         T, Y, dt, ls = self.T0[i], self.Y0[i], self.dt[i], self.ls[i]
         h0 = self.th.nasa.enthalpy(Y, T)
         loss = 0.0
@@ -313,7 +317,7 @@ class MoESurrogate:
         x = raw_features(T, Y)
         return (x - self.x_mu) / self.x_sd, ((np.log10(dt) - self.ldt_mu) / self.ldt_sd)[:, None]
 
-    def fit(self, T, Y, dt, dY, weight=None, psi=None, log=print, segments=None, thermo=None):
+    def fit(self, T, Y, dt, dY, weight=None, psi=None, log=print, segments=None, thermo=None, long_segments=None):
         """T (N,), Y (N, S), dt (N,), dY (N, S): physics-exploration pairs only.
 
         segments (optional): dict T0 (M,), Y0 (M, S), dt (M,), Tref (M, n), Yref (M, n, S) = reference ARC22
@@ -400,7 +404,13 @@ class MoESurrogate:
             roll = _RolloutLoss(model, segments, thermo, self, c)
             log(f"[moe] rollout loss on {len(segments['T0'])} segments x {roll.n} steps, weight {c.w_rollout}, "
                 f"from joint epoch {int(c.rollout_start * c.epochs_joint) + 1}")
+        lroll = None
+        if long_segments is not None and thermo is not None and c.w_long > 0 and len(long_segments["T0"]):
+            lroll = _RolloutLoss(model, long_segments, thermo, self, c, batch=c.long_batch)
+            log(f"[moe] long rollout loss on {len(long_segments['T0'])} segments x {lroll.n} steps, weight {c.w_long},"
+                f" every {c.long_every} batches")
         l_roll = torch.zeros(())
+        l_long = torch.zeros(())
         nb = 0
         for ep in range(c.epochs_joint):
             use_roll = roll is not None and ep >= int(c.rollout_start * c.epochs_joint)
@@ -421,18 +431,26 @@ class MoESurrogate:
                 if use_roll and nb % c.rollout_every == 0:
                     l_roll = roll()
                     loss = loss + c.w_rollout * l_roll
+                if lroll is not None and ep >= int(c.rollout_start * c.epochs_joint) and nb % c.long_every == 0:
+                    l_long = lroll()
+                    if torch.isfinite(l_long):
+                        loss = loss + c.w_long * l_long
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
                 opt.step()
             sched.step()
             if ep % max(1, c.epochs_joint // 10) == 0 or ep == c.epochs_joint - 1:
                 log(f"[moe] stage 2 epoch {ep + 1}/{c.epochs_joint} glob {l_glob.item():.4g} loc {l_loc.item():.4g}"
-                    f" state {l_state.item():.4g} roll {l_roll.item():.4g}")
+                    f" state {l_state.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
         hist["final_glob_mse"] = l_glob.item()
         if roll is not None:
             with torch.no_grad():
                 hist["final_rollout"] = roll(all_segments=True).item()
             log(f"[moe] final rollout loss (all segments) {hist['final_rollout']:.4g}")
+        if lroll is not None:
+            with torch.no_grad():
+                hist["final_long"] = lroll(all_segments=True).item()
+            log(f"[moe] final long rollout loss (all segments) {hist['final_long']:.4g}")
         self.torch_model, self.history = model, hist
         self.export_arrays()
         return self
