@@ -18,6 +18,7 @@ run to `fit`. The trust gate here is also the OOD flag used by the coverage tool
 """
 
 from dataclasses import dataclass, field, asdict
+import copy
 import json
 
 import numpy as np
@@ -99,6 +100,8 @@ class MoEConfig:
     w_long: float = 0.0             # long closed-loop segments (scripts/31: ~200 steps through induction), 0 = off
     long_every: int = 25
     long_batch: int = 16
+    long_val: float = 0.2           # share of long segments held out; the joint epoch with the lowest held-out long
+                                    # rollout loss is kept (last-epoch models had 10-20x glob-loss spikes, round 4)
     threads: int = 8
     seed: int = 0
     species: list = field(default_factory=list)
@@ -404,9 +407,16 @@ class MoESurrogate:
             roll = _RolloutLoss(model, segments, thermo, self, c)
             log(f"[moe] rollout loss on {len(segments['T0'])} segments x {roll.n} steps, weight {c.w_rollout}, "
                 f"from joint epoch {int(c.rollout_start * c.epochs_joint) + 1}")
-        lroll = None
+        lroll = lval = None
         if long_segments is not None and thermo is not None and c.w_long > 0 and len(long_segments["T0"]):
+            M = len(long_segments["T0"])
+            perm = np.random.default_rng(c.seed + 99).permutation(M)
+            nv = int(c.long_val * M) if c.long_val > 0 else 0
+            pick = lambda ii: {k: np.asarray(long_segments[k])[ii] for k in ("T0", "Y0", "dt", "Tref", "Yref")}
+            lval = _RolloutLoss(model, pick(perm[:nv]), thermo, self, c) if nv else None
+            long_segments = pick(perm[nv:])
             lroll = _RolloutLoss(model, long_segments, thermo, self, c, batch=c.long_batch)
+            best = (np.inf, None, -1)
             log(f"[moe] long rollout loss on {len(long_segments['T0'])} segments x {lroll.n} steps, weight {c.w_long},"
                 f" every {c.long_every} batches")
         l_roll = torch.zeros(())
@@ -439,9 +449,19 @@ class MoESurrogate:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
                 opt.step()
             sched.step()
+            if lval is not None and ep >= int(c.rollout_start * c.epochs_joint):
+                with torch.no_grad():
+                    v = lval(all_segments=True).item()
+                if np.isfinite(v) and v < best[0]:
+                    best = (v, copy.deepcopy(model.state_dict()), ep + 1)
+                log(f"[moe] epoch {ep + 1} held-out long rollout {v:.4g} (best {best[0]:.4g} @ {best[2]})")
             if ep % max(1, c.epochs_joint // 10) == 0 or ep == c.epochs_joint - 1:
                 log(f"[moe] stage 2 epoch {ep + 1}/{c.epochs_joint} glob {l_glob.item():.4g} loc {l_loc.item():.4g}"
                     f" state {l_state.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
+        if lval is not None and best[1] is not None:
+            model.load_state_dict(best[1])
+            hist["best_epoch"], hist["best_long_val"] = best[2], best[0]
+            log(f"[moe] kept joint epoch {best[2]} (held-out long rollout {best[0]:.4g})")
         hist["final_glob_mse"] = l_glob.item()
         if roll is not None:
             with torch.no_grad():
