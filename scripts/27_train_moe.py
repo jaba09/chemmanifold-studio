@@ -35,6 +35,8 @@ def main():
     ap.add_argument("--w-rate", type=float)
     ap.add_argument("--w-state", type=float)
     ap.add_argument("--state-floor", type=float)
+    ap.add_argument("--state-mode", choices=["abs", "rel"])
+    ap.add_argument("--rel-eps", type=float)
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
     ap.add_argument("--mech", default=SKEL, help="thermo source for the rollout T inversion")
     ap.add_argument("--smoke", action="store_true", help="tiny network and epochs (pipeline test only)")
@@ -64,7 +66,7 @@ def main():
         cfg.w_rollout = a.w_rollout
     if a.rollout_every is not None:
         cfg.rollout_every = a.rollout_every
-    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor"):
+    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps"):
         if getattr(a, k) is not None:
             setattr(cfg, k, getattr(a, k))
     if a.subset and a.subset < len(D["T"]):

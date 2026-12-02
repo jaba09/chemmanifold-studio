@@ -85,6 +85,11 @@ class MoEConfig:
     w_state: float = 0.0
     state_floor: float = 1e-8       # Box-Cox floor inside the state loss (gradient bound at Y -> 0)
     w_neg: float = 1.0              # penalty on negative Y + dt R, in units of 1e-4
+    state_mode: str = "abs"         # "abs": error / dataset spread of the Box-Cox state;
+                                    # "rel": error / (|Box-Cox increment of this sample| + rel_eps * RMS increment
+                                    #  of that species), Huber-capped. Gives slow induction steps (tiny increments,
+                                    #  ~1000 closed-loop steps at 1300 K) the same weight as flame steps.
+    rel_eps: float = 0.01
     w_rollout: float = 0.1          # rollout loss weight (closed-loop 24-step segments), 0 = off
                                     # (0.5 with a rollout every 2nd batch raised the one-step MSE 8-14x and cost
                                     #  ~20 min/epoch on 1.1M pairs, iter0 2026-12-02)
@@ -218,6 +223,10 @@ class _StateLoss:
         self.R_mu, self.R_sd = torch.as_tensor(sur.R_mu), torch.as_tensor(sur.R_sd)
         self.sd = torch.as_tensor(sur.x_sd[1:])
         self.ref = self.bc(self.Y + torch.as_tensor(dY))
+        if cfg.state_mode == "rel":
+            inc = (self.ref - self.bc(self.Y)).abs()
+            self.scale = (inc + cfg.rel_eps * inc.pow(2).mean(0).sqrt()).float()
+            del inc
 
     def bc(self, Y):
         lam, eps = BC_LAMBDA, self.c.state_floor
@@ -227,7 +236,11 @@ class _StateLoss:
         """idx: sample indices; Rs_pred: predicted rate in GLOBAL standardised units."""
         torch = self.torch
         Yn = self.Y[idx] + self.dt[idx] * (Rs_pred * self.R_sd + self.R_mu)
-        err = ((self.bc(Yn) - self.ref[idx]) / self.sd) ** 2
+        if self.c.state_mode == "rel":
+            r = (self.bc(Yn) - self.ref[idx]) / self.scale[idx]
+            err = torch.where(r.abs() < 1.0, r ** 2, 2.0 * r.abs() - 1.0)      # Huber, delta 1
+        else:
+            err = ((self.bc(Yn) - self.ref[idx]) / self.sd) ** 2
         neg = (torch.relu(-Yn) * 1e4) ** 2
         return err.mean() + self.c.w_neg * neg.mean()
 
@@ -343,7 +356,7 @@ class MoESurrogate:
         hist = {}
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
         if sl is not None:
-            log(f"[moe] one-step loss: {c.w_rate} x rate + {c.w_state} x state (Box-Cox, floor {c.state_floor})")
+            log(f"[moe] one-step loss: {c.w_rate} x rate + {c.w_state} x state (Box-Cox {c.state_mode}, floor {c.state_floor})")
 
         # stage 1A: router warm start on cluster labels
         opt = torch.optim.AdamW(model.router.parameters(), lr=c.lr_router)
