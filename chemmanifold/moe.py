@@ -77,10 +77,12 @@ class MoEConfig:
     w_anchor: float = 0.05
     w_balance: float = 0.01
     local_weight_cap: float = 25.0
-    w_rollout: float = 0.5          # rollout loss weight (closed-loop 24-step segments), 0 = off
+    w_rollout: float = 0.1          # rollout loss weight (closed-loop 24-step segments), 0 = off
+                                    # (0.5 with a rollout every 2nd batch raised the one-step MSE 8-14x and cost
+                                    #  ~20 min/epoch on 1.1M pairs, iter0 2026-12-02)
     rollout_start: float = 0.10     # switched on after this fraction of the joint epochs
     rollout_batch: int = 32
-    rollout_every: int = 2          # one rollout mini-batch every n joint batches
+    rollout_every: int = 25         # one rollout mini-batch every n joint batches
     threads: int = 8
     seed: int = 0
     species: list = field(default_factory=list)

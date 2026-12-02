@@ -28,6 +28,9 @@ def main():
     ap.add_argument("--dt-max", type=float, default=1e-3)
     ap.add_argument("--segments", nargs="*", default=[], help="reference segments for the rollout loss")
     ap.add_argument("--no-rollout", action="store_true")
+    ap.add_argument("--w-rollout", type=float, help="rollout loss weight (default MoEConfig.w_rollout)")
+    ap.add_argument("--rollout-every", type=int, help="one rollout mini-batch every n joint batches")
+    ap.add_argument("--epochs-joint", type=int)
     ap.add_argument("--mech", default=SKEL, help="thermo source for the rollout T inversion")
     ap.add_argument("--smoke", action="store_true", help="tiny network and epochs (pipeline test only)")
     a = ap.parse_args()
@@ -52,6 +55,12 @@ def main():
     if a.smoke:
         cfg.expert_hidden, cfg.router_hidden = 32, 16
         cfg.epochs_router, cfg.epochs_expert, cfg.epochs_joint = 3, 5, 5
+    if a.w_rollout is not None:
+        cfg.w_rollout = a.w_rollout
+    if a.rollout_every is not None:
+        cfg.rollout_every = a.rollout_every
+    if a.epochs_joint is not None:
+        cfg.epochs_joint = a.epochs_joint
     seg = None
     if a.segments and not a.no_rollout:
         parts = [np.load(p, allow_pickle=True) for p in a.segments]
@@ -64,7 +73,8 @@ def main():
     t0 = time.time()
     log = open(os.path.join(a.out, "train.log"), "w")
     m = MoESurrogate(cfg).fit(D["T"], D["Y"], D["dt"], D["dY"],
-                              log=lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush()),
+                              log=lambda s: (s := time.strftime("%H:%M:%S ") + s, print(s, flush=True), log.write(s + "\n"),
+                                             log.flush()),
                               segments=seg, thermo=RolloutThermo(species, a.mech) if seg is not None else None)
     m.history["train_s"] = time.time() - t0
     m.history["n_pairs"] = int(len(D["T"]))
