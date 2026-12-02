@@ -31,6 +31,11 @@ def main():
     ap.add_argument("--w-rollout", type=float, help="rollout loss weight (default MoEConfig.w_rollout)")
     ap.add_argument("--rollout-every", type=int, help="one rollout mini-batch every n joint batches")
     ap.add_argument("--epochs-joint", type=int)
+    ap.add_argument("--epochs-expert", type=int)
+    ap.add_argument("--w-rate", type=float)
+    ap.add_argument("--w-state", type=float)
+    ap.add_argument("--state-floor", type=float)
+    ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
     ap.add_argument("--mech", default=SKEL, help="thermo source for the rollout T inversion")
     ap.add_argument("--smoke", action="store_true", help="tiny network and epochs (pipeline test only)")
     a = ap.parse_args()
@@ -59,8 +64,12 @@ def main():
         cfg.w_rollout = a.w_rollout
     if a.rollout_every is not None:
         cfg.rollout_every = a.rollout_every
-    if a.epochs_joint is not None:
-        cfg.epochs_joint = a.epochs_joint
+    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor"):
+        if getattr(a, k) is not None:
+            setattr(cfg, k, getattr(a, k))
+    if a.subset and a.subset < len(D["T"]):
+        sel = np.random.default_rng(a.seed).choice(len(D["T"]), a.subset, replace=False)
+        D = {k: v[sel] for k, v in D.items()}
     seg = None
     if a.segments and not a.no_rollout:
         parts = [np.load(p, allow_pickle=True) for p in a.segments]

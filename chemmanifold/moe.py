@@ -77,6 +77,14 @@ class MoEConfig:
     w_anchor: float = 0.05
     w_balance: float = 0.01
     local_weight_cap: float = 25.0
+    # one-step loss terms: w_rate on the globally standardised rate (original), w_state on the resulting state
+    # Y + dt R in the standardised Box-Cox feature space (weights small species and slow induction chemistry the
+    # way the closed loop sees them; iter0 rate-only models ignited 15-60x too early in 0D). Output and C core
+    # are unchanged either way.
+    w_rate: float = 1.0
+    w_state: float = 0.0
+    state_floor: float = 1e-8       # Box-Cox floor inside the state loss (gradient bound at Y -> 0)
+    w_neg: float = 1.0              # penalty on negative Y + dt R, in units of 1e-4
     w_rollout: float = 0.1          # rollout loss weight (closed-loop 24-step segments), 0 = off
                                     # (0.5 with a rollout every 2nd batch raised the one-step MSE 8-14x and cost
                                     #  ~20 min/epoch on 1.1M pairs, iter0 2026-12-02)
@@ -198,6 +206,32 @@ def build_torch_model(n_feat, n_species, cfg: MoEConfig):
     return Top2MoE()
 
 
+# ----------------------------------------------------------------------------------------------- state loss
+
+class _StateLoss:
+    """One-step error of Y + dt R against Y + dY in the standardised Box-Cox space (+ negativity penalty)."""
+
+    def __init__(self, sur, Y, dt, dY, cfg):
+        torch = _torch()
+        self.torch, self.c = torch, cfg
+        self.Y, self.dt = torch.as_tensor(Y), torch.as_tensor(dt)[:, None]
+        self.R_mu, self.R_sd = torch.as_tensor(sur.R_mu), torch.as_tensor(sur.R_sd)
+        self.sd = torch.as_tensor(sur.x_sd[1:])
+        self.ref = self.bc(self.Y + torch.as_tensor(dY))
+
+    def bc(self, Y):
+        lam, eps = BC_LAMBDA, self.c.state_floor
+        return ((self.torch.clamp(Y, min=0.0) + eps) ** lam - 1.0) / lam
+
+    def __call__(self, idx, Rs_pred):
+        """idx: sample indices; Rs_pred: predicted rate in GLOBAL standardised units."""
+        torch = self.torch
+        Yn = self.Y[idx] + self.dt[idx] * (Rs_pred * self.R_sd + self.R_mu)
+        err = ((self.bc(Yn) - self.ref[idx]) / self.sd) ** 2
+        neg = (torch.relu(-Yn) * 1e4) ** 2
+        return err.mean() + self.c.w_neg * neg.mean()
+
+
 # ----------------------------------------------------------------------------------------------- rollout loss
 
 class RolloutThermo:
@@ -307,6 +341,9 @@ class MoESurrogate:
         tw = torch.as_tensor(w)
         lab = torch.as_tensor(self.part.labels)
         hist = {}
+        sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
+        if sl is not None:
+            log(f"[moe] one-step loss: {c.w_rate} x rate + {c.w_state} x state (Box-Cox, floor {c.state_floor})")
 
         # stage 1A: router warm start on cluster labels
         opt = torch.optim.AdamW(model.router.parameters(), lr=c.lr_router)
@@ -331,7 +368,9 @@ class MoESurrogate:
                 for j in torch.randperm(len(ii)).split(c.batch):
                     opt.zero_grad()
                     e = ex(torch.cat([tx[ii[j]], tl[ii[j]]], -1))
-                    loss = ((e - tgt[j]) ** 2 * tw[ii[j], None]).mean()
+                    loss = c.w_rate * ((e - tgt[j]) ** 2 * tw[ii[j], None]).mean()
+                    if sl is not None:
+                        loss = loss + c.w_state * sl(ii[j], model.s[k] * e + model.b[k])
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(ex.parameters(), 2.0)
                     opt.step()
@@ -358,12 +397,14 @@ class MoESurrogate:
                 out, z, (w1, w2, k1, k2) = model(tx[i], tl[i])
                 err = out - tR[i]
                 l_glob = (err ** 2 * tw[i, None]).mean()
+                l_state = sl(i, out) if sl is not None else torch.zeros(())
                 l_loc = ((err * (w1[:, None] * inv_s[k1] + w2[:, None] * inv_s[k2])) ** 2).mean()
                 l_ce = ce(z, lab[i])
                 p = torch.softmax(z, -1).mean(0)
                 frac = torch.zeros(K, dtype=z.dtype).index_add_(0, k1, w1).index_add_(0, k2, w2) / len(i)
                 l_bal = K * (p * frac).sum()
-                loss = l_glob + c.w_local * l_loc + c.w_anchor * l_ce + c.w_balance * l_bal
+                loss = (c.w_rate * l_glob + c.w_state * l_state + c.w_local * l_loc + c.w_anchor * l_ce
+                        + c.w_balance * l_bal)
                 if use_roll and nb % c.rollout_every == 0:
                     l_roll = roll()
                     loss = loss + c.w_rollout * l_roll
@@ -373,7 +414,7 @@ class MoESurrogate:
             sched.step()
             if ep % max(1, c.epochs_joint // 10) == 0 or ep == c.epochs_joint - 1:
                 log(f"[moe] stage 2 epoch {ep + 1}/{c.epochs_joint} glob {l_glob.item():.4g} loc {l_loc.item():.4g}"
-                    f" roll {l_roll.item():.4g}")
+                    f" state {l_state.item():.4g} roll {l_roll.item():.4g}")
         hist["final_glob_mse"] = l_glob.item()
         if roll is not None:
             with torch.no_grad():
