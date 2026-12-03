@@ -32,6 +32,28 @@ def _segment(args):
     return None if Ts is None or not np.all(np.isfinite(Ts)) else (Ts, Ys)
 
 
+def _igniting(args):
+    """Probe the state's own ARC22 ignition delay (T rise > 400 K within t_probe), then label n steps at
+    dt = span * tau / n so every segment runs through induction AND ignition."""
+    global _ARC, _GAS
+    if _ARC is None:
+        _ARC, _GAS = gs.ARC(), ct.Solution(gs.SKEL)
+    T, Y, n, t_probe, span, dt_lo, dt_hi = args
+    try:
+        Tp, _ = gs.label_segment(_ARC, T, Y, t_probe / 400, 400, _GAS)
+        if Tp is None or not np.all(np.isfinite(Tp)):
+            return None
+        k = np.argmax(Tp > T + 400.0)
+        if Tp[k] <= T + 400.0:
+            return None
+        tau = (k + 1) * t_probe / 400
+        dt = float(np.clip(span * tau / n, dt_lo, dt_hi))
+        Ts, Ys = gs.label_segment(_ARC, T, Y, dt, n, _GAS)
+    except Exception:
+        return None
+    return None if Ts is None or not np.all(np.isfinite(Ts)) else (Ts, Ys, dt, tau)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pairs")
@@ -46,6 +68,11 @@ def main():
     ap.add_argument("--co-max", type=float, default=0.01)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--np", type=int, default=8)
+    ap.add_argument("--igniting", action="store_true",
+                    help="only unburnt reactive starts; dt per segment from the state's own ARC22 ignition delay so "
+                         "each segment spans --span x tau (induction + ignition); non-igniting starts are dropped")
+    ap.add_argument("--t-probe", type=float, default=0.05)
+    ap.add_argument("--span", type=float, default=1.3)
     a = ap.parse_args()
     D = np.load(a.pairs, allow_pickle=True)
     sp = [str(s) for s in D["species"]]
@@ -55,6 +82,21 @@ def main():
     unb = np.where((T > a.T_min_unburnt) & (co < a.co_max))[0]
     allh = np.where(T > a.T_min)[0]
     nu = min(int(a.unburnt_share * a.n_seg), len(unb))
+    if a.igniting:
+        pick = rng.choice(unb, min(len(unb), 3 * a.n_seg), replace=False)
+        print(f"[long] igniting mode: probing {len(pick)} unburnt reactive starts (t_probe {a.t_probe} s)", flush=True)
+        t0 = time.time()
+        with Pool(a.np) as pool:
+            res = pool.map(_igniting, [(T[i], Y[i], a.steps, a.t_probe, a.span, a.dt_min, a.dt_max) for i in pick],
+                           chunksize=2)
+        ok = [j for j, r in enumerate(res) if r is not None][:a.n_seg]
+        tau = np.array([res[j][3] for j in ok])
+        np.savez(a.out, species=np.array(sp), T0=T[pick[ok]], Y0=Y[pick[ok]], dt=np.array([res[j][2] for j in ok]),
+                 family=fam[pick[ok]], tau=tau, Tref=np.array([res[j][0] for j in ok]),
+                 Yref=np.array([res[j][1] for j in ok]))
+        print(f"[long] {len(ok)} igniting segments in {time.time() - t0:.0f} s; tau ms percentiles 5/50/95: "
+              f"{np.percentile(tau, [5, 50, 95]) * 1e3}; T0 range {T[pick[ok]].min():.0f}-{T[pick[ok]].max():.0f} K")
+        return
     pick = np.concatenate([rng.choice(unb, nu, replace=False), rng.choice(allh, a.n_seg - nu, replace=False)])
     sdt = 10 ** rng.uniform(np.log10(a.dt_min), np.log10(a.dt_max), len(pick))
     print(f"[long] {len(unb)} unburnt reactive candidates; {nu} + {a.n_seg - nu} segments x {a.steps} steps, "
