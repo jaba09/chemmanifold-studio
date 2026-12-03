@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--long-every", type=int)
     ap.add_argument("--rel-eps", type=float)
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
+    ap.add_argument("--subset-from-first", action="store_true",
+                    help="draw --subset only from the FIRST pairs file and keep every pair of the others (seeded data)")
     ap.add_argument("--mech", default=SKEL, help="thermo source for the rollout T inversion")
     ap.add_argument("--smoke", action="store_true", help="tiny network and epochs (pipeline test only)")
     a = ap.parse_args()
@@ -59,6 +61,7 @@ def main():
             sys.exit(f"{p}: species order differs")
         for k in D:
             D[k].append(d[k][keep])
+    n_first = len(D["T"][0])
     D = {k: np.concatenate(v) for k, v in D.items()}
     cfg = MoEConfig(n_experts=a.experts, seed=a.seed, threads=a.threads, species=species,
                     dt_min=a.dt_min, dt_max=a.dt_max)
@@ -72,7 +75,13 @@ def main():
     for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps", "w_long", "long_every"):
         if getattr(a, k) is not None:
             setattr(cfg, k, getattr(a, k))
-    if a.subset and a.subset < len(D["T"]):
+    if a.subset and a.subset_from_first:
+        rest = np.arange(n_first, len(D["T"]))
+        sel = np.concatenate([np.random.default_rng(a.seed).choice(n_first, max(0, min(n_first, a.subset - len(rest))),
+                                                                   replace=False), rest])
+        print(f"subset: {len(sel) - len(rest)} pairs from {a.pairs[0]} + all {len(rest)} from the other files")
+        D = {k: v[sel] for k, v in D.items()}
+    elif a.subset and a.subset < len(D["T"]):
         sel = np.random.default_rng(a.seed).choice(len(D["T"]), a.subset, replace=False)
         D = {k: v[sel] for k, v in D.items()}
     seg = None
