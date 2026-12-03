@@ -40,6 +40,9 @@ def main():
     ap.add_argument("--w-long", type=float)
     ap.add_argument("--long-every", type=int)
     ap.add_argument("--rel-eps", type=float)
+    ap.add_argument("--family-repeat", default="",
+                    help="FAM:k,... repeat the pairs of these sampling families k times (e.g. F1:5,F2:5); "
+                         "applied after --subset")
     ap.add_argument("--w-hrr", type=float, help="one-step heat-release loss weight (needs --mech thermo)")
     ap.add_argument("--hrr-eps", type=float)
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
@@ -49,7 +52,7 @@ def main():
     ap.add_argument("--smoke", action="store_true", help="tiny network and epochs (pipeline test only)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    D = {k: [] for k in ("T", "Y", "dt", "dY")}
+    D = {k: [] for k in ("T", "Y", "dt", "dY", "family")}
     species = None
     for p in a.pairs:
         d = np.load(p, allow_pickle=True)
@@ -62,7 +65,11 @@ def main():
         elif sp != species:
             sys.exit(f"{p}: species order differs")
         for k in D:
-            D[k].append(d[k][keep])
+            if k == "family":
+                D[k].append(np.asarray(d["family"]).astype(str)[keep] if "family" in d else
+                            np.full(int(keep.sum()), "seeded"))
+            else:
+                D[k].append(d[k][keep])
     n_first = len(D["T"][0])
     D = {k: np.concatenate(v) for k, v in D.items()}
     cfg = MoEConfig(n_experts=a.experts, seed=a.seed, threads=a.threads, species=species,
@@ -86,6 +93,16 @@ def main():
     elif a.subset and a.subset < len(D["T"]):
         sel = np.random.default_rng(a.seed).choice(len(D["T"]), a.subset, replace=False)
         D = {k: v[sel] for k, v in D.items()}
+    if a.family_repeat:
+        idx = [np.arange(len(D["T"]))]
+        for tok in a.family_repeat.split(","):
+            f, k = tok.split(":")
+            m = np.where(D["family"] == f)[0]
+            idx += [m] * (int(k) - 1)
+            print(f"family {f}: {len(m)} pairs x {k}")
+        idx = np.concatenate(idx)
+        D = {k: v[idx] for k, v in D.items()}
+    D.pop("family")
     seg = None
     if a.segments and not a.no_rollout:
         parts = [np.load(p, allow_pickle=True) for p in a.segments]
