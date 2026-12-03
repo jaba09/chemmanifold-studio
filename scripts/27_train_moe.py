@@ -40,6 +40,8 @@ def main():
     ap.add_argument("--w-long", type=float)
     ap.add_argument("--long-every", type=int)
     ap.add_argument("--rel-eps", type=float)
+    ap.add_argument("--w-hrr", type=float, help="one-step heat-release loss weight (needs --mech thermo)")
+    ap.add_argument("--hrr-eps", type=float)
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
     ap.add_argument("--subset-from-first", action="store_true",
                     help="draw --subset only from the FIRST pairs file and keep every pair of the others (seeded data)")
@@ -72,7 +74,7 @@ def main():
         cfg.w_rollout = a.w_rollout
     if a.rollout_every is not None:
         cfg.rollout_every = a.rollout_every
-    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps", "w_long", "long_every"):
+    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps", "w_long", "long_every", "w_hrr", "hrr_eps"):
         if getattr(a, k) is not None:
             setattr(cfg, k, getattr(a, k))
     if a.subset and a.subset_from_first:
@@ -100,7 +102,7 @@ def main():
             if [str(x) for x in d["species"]] != species:
                 sys.exit(f"{p}: species order differs")
         lseg = {k: np.concatenate([d[k] for d in parts]) for k in ("T0", "Y0", "dt", "Tref", "Yref")}
-    th = RolloutThermo(species, a.mech) if (seg is not None or lseg is not None) else None
+    th = RolloutThermo(species, a.mech) if (seg is not None or lseg is not None or (a.w_hrr or 0) > 0) else None
     t0 = time.time()
     log = open(os.path.join(a.out, "train.log"), "w")
     m = MoESurrogate(cfg).fit(D["T"], D["Y"], D["dt"], D["dY"],

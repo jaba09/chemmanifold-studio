@@ -91,6 +91,8 @@ class MoEConfig:
                                     #  of that species), Huber-capped. Gives slow induction steps (tiny increments,
                                     #  ~1000 closed-loop steps at 1300 K) the same weight as flame steps.
     rel_eps: float = 0.01
+    w_hrr: float = 0.0              # one-step heat release -sum h_k(T) R_k, error / (|HRR| + hrr_eps * RMS HRR),
+    hrr_eps: float = 0.01           #  Huber-capped (CFD HRR is a cancellation of large major-species terms; G0c)
     w_rollout: float = 0.1          # rollout loss weight (closed-loop 24-step segments), 0 = off
                                     # (0.5 with a rollout every 2nd batch raised the one-step MSE 8-14x and cost
                                     #  ~20 min/epoch on 1.1M pairs, iter0 2026-12-02)
@@ -251,6 +253,32 @@ class _StateLoss:
         return err.mean() + self.c.w_neg * neg.mean()
 
 
+class _HrrLoss:
+    """One-step heat release of the predicted rate against the reference, relative per sample (Huber)."""
+
+    def __init__(self, sur, T, Y, dt, dY, thermo, cfg):
+        torch = _torch()
+        self.torch = torch
+        self.R_mu, self.R_sd = torch.as_tensor(sur.R_mu), torch.as_tensor(sur.R_sd)
+        Tt = torch.as_tensor(np.asarray(T, float))
+        R = torch.as_tensor(np.asarray(dY, float)) / torch.as_tensor(np.asarray(dt, float))[:, None]
+        hs = []
+        for c0 in range(0, len(Tt), 200000):
+            _, h = thermo.nasa.species_cp_h(Tt[c0:c0 + 200000])
+            hs.append(h.float())
+        self.h = torch.cat(hs)
+        ref = -(self.h.double() * R).sum(-1)
+        self.ref = ref.float()
+        self.scale = (ref.abs() + cfg.hrr_eps * ref.pow(2).mean().sqrt()).float()
+
+    def __call__(self, idx, Rs_pred):
+        torch = self.torch
+        R = Rs_pred * self.R_sd + self.R_mu
+        q = -(self.h[idx] * R).sum(-1)
+        r = (q - self.ref[idx]) / self.scale[idx]
+        return torch.where(r.abs() < 1.0, r ** 2, 2.0 * r.abs() - 1.0).mean()
+
+
 # ----------------------------------------------------------------------------------------------- rollout loss
 
 class RolloutThermo:
@@ -362,6 +390,9 @@ class MoESurrogate:
         lab = torch.as_tensor(self.part.labels)
         hist = {}
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
+        hl = _HrrLoss(self, T, Y, dt, dY, thermo, c) if (c.w_hrr > 0 and thermo is not None) else None
+        if hl is not None:
+            log(f"[moe] one-step heat-release loss, weight {c.w_hrr}, eps {c.hrr_eps}")
         if sl is not None:
             log(f"[moe] one-step loss: {c.w_rate} x rate + {c.w_state} x state (Box-Cox {c.state_mode}, floor {c.state_floor})")
 
@@ -391,6 +422,8 @@ class MoESurrogate:
                     loss = c.w_rate * ((e - tgt[j]) ** 2 * tw[ii[j], None]).mean()
                     if sl is not None:
                         loss = loss + c.w_state * sl(ii[j], model.s[k] * e + model.b[k])
+                    if hl is not None:
+                        loss = loss + c.w_hrr * hl(ii[j], model.s[k] * e + model.b[k])
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(ex.parameters(), 2.0)
                     opt.step()
@@ -431,12 +464,13 @@ class MoESurrogate:
                 err = out - tR[i]
                 l_glob = (err ** 2 * tw[i, None]).mean()
                 l_state = sl(i, out) if sl is not None else torch.zeros(())
+                l_hrr = hl(i, out) if hl is not None else torch.zeros(())
                 l_loc = ((err * (w1[:, None] * inv_s[k1] + w2[:, None] * inv_s[k2])) ** 2).mean()
                 l_ce = ce(z, lab[i])
                 p = torch.softmax(z, -1).mean(0)
                 frac = torch.zeros(K, dtype=z.dtype).index_add_(0, k1, w1).index_add_(0, k2, w2) / len(i)
                 l_bal = K * (p * frac).sum()
-                loss = (c.w_rate * l_glob + c.w_state * l_state + c.w_local * l_loc + c.w_anchor * l_ce
+                loss = (c.w_rate * l_glob + c.w_state * l_state + c.w_hrr * l_hrr + c.w_local * l_loc + c.w_anchor * l_ce
                         + c.w_balance * l_bal)
                 if use_roll and nb % c.rollout_every == 0:
                     l_roll = roll()
@@ -457,7 +491,7 @@ class MoESurrogate:
                 log(f"[moe] epoch {ep + 1} held-out long rollout {v:.4g} (best {best[0]:.4g} @ {best[2]})")
             if ep % max(1, c.epochs_joint // 10) == 0 or ep == c.epochs_joint - 1:
                 log(f"[moe] stage 2 epoch {ep + 1}/{c.epochs_joint} glob {l_glob.item():.4g} loc {l_loc.item():.4g}"
-                    f" state {l_state.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
+                    f" state {l_state.item():.4g} hrr {l_hrr.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
         if lval is not None and best[1] is not None:
             model.load_state_dict(best[1])
             hist["best_epoch"], hist["best_long_val"] = best[2], best[0]
