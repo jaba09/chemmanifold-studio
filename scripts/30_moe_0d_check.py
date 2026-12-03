@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--phis", type=float, nargs="+", default=[0.7, 1.0, 1.4])
     ap.add_argument("--T0", type=float, nargs="+", default=[1100.0, 1300.0, 1500.0])
     ap.add_argument("--out")
+    ap.add_argument("--route-induction", action="store_true",
+                    help="hybrid: steps from states with T > 900 K and Y_CO + Y_CO2 < 0.01 use ARC22, not the model")
     ap.add_argument("--ensemble", action="store_true", help="one surrogate: mean of the models' new states each step")
     a = ap.parse_args()
     arc = gs.ARC()
@@ -65,7 +67,16 @@ def main():
             Y = Y0[None].copy(); T = np.array([T0])
             h0 = th.nasa.enthalpy(torch.as_tensor(Y), torch.as_tensor(T))
             Ts, fbs = [], []
+            iCO, iCO2 = sp.index("CO"), sp.index("CO2")
+            n_di = 0
             for _ in range(n):
+                if a.route_induction and T[0] > 900.0 and Y[0, iCO] + Y[0, iCO2] < 0.01:
+                    sol = solve_ivp(lambda _, y: arc.rhs(y), (0.0, a.dt), np.append(Y[0], T[0]), method="BDF",
+                                    rtol=1e-8, atol=1e-14)
+                    Y = np.clip(sol.y[:22, -1], 0.0, None)[None]
+                    T = th.nasa(torch.as_tensor(Y), h0, torch.as_tensor(T)).numpy()
+                    Ts.append(T[0]); fbs.append(1.0); n_di += 1
+                    continue
                 outs = [f.step(T, Y, np.array([a.dt]), A=A) for f in fasts]
                 Y = np.mean([o[0] for o in outs], axis=0)
                 fb = np.max([o[1] for o in outs], axis=0)
@@ -76,7 +87,7 @@ def main():
             err = None if tr is None or tm is None else 100.0 * (tm - tr) / tr
             rows.append({"phi": p, "T0": T0, "tau_ref_ms": tr and 1e3 * tr, "tau_model_ms": tm and 1e3 * tm,
                          "err_pct": err, "T_mae": float(np.abs(Ts - Tref).mean()),
-                         "gate_share": float(np.mean(fbs))})
+                         "gate_share": float(np.mean(fbs)), "di_share": n_di / n})
             print(f"{os.path.basename(mdir.rstrip('/'))} phi {p} T0 {T0:.0f}: tau ref "
                   f"{'-' if tr is None else f'{1e3*tr:.2f}'} ms, model {'-' if tm is None else f'{1e3*tm:.2f}'} ms"
                   f"{'' if err is None else f' ({err:+.0f} %)'}, T MAE {rows[-1]['T_mae']:.0f} K, "
