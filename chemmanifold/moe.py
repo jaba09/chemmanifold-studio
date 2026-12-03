@@ -93,6 +93,8 @@ class MoEConfig:
     rel_eps: float = 0.01
     w_hrr: float = 0.0              # one-step heat release -sum h_k(T) R_k, error / (|HRR| + hrr_eps * RMS HRR),
     hrr_eps: float = 0.01           #  Huber-capped (CFD HRR is a cancellation of large major-species terms; G0c)
+    hrr_tail: float = 0.0           # per-sample weight 1 + hrr_tail * |HRR| / mean|HRR| (in-sample the summed flame
+                                    #  HRR was 0.70-0.82 of the label: undershoot sits in the high-HRR tail)
     w_rollout: float = 0.1          # rollout loss weight (closed-loop 24-step segments), 0 = off
                                     # (0.5 with a rollout every 2nd batch raised the one-step MSE 8-14x and cost
                                     #  ~20 min/epoch on 1.1M pairs, iter0 2026-12-02)
@@ -270,13 +272,16 @@ class _HrrLoss:
         ref = -(self.h.double() * R).sum(-1)
         self.ref = ref.float()
         self.scale = (ref.abs() + cfg.hrr_eps * ref.pow(2).mean().sqrt()).float()
+        self.w = (1.0 + cfg.hrr_tail * ref.abs() / ref.abs().mean()).float()
 
     def __call__(self, idx, Rs_pred):
         torch = self.torch
         R = Rs_pred * self.R_sd + self.R_mu
         q = -(self.h[idx] * R).sum(-1)
         r = (q - self.ref[idx]) / self.scale[idx]
-        return torch.where(r.abs() < 1.0, r ** 2, 2.0 * r.abs() - 1.0).mean()
+        hub = torch.where(r.abs() < 1.0, r ** 2, 2.0 * r.abs() - 1.0)
+        w = self.w[idx]
+        return (w * hub).sum() / w.sum()
 
 
 # ----------------------------------------------------------------------------------------------- rollout loss
@@ -392,7 +397,7 @@ class MoESurrogate:
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
         hl = _HrrLoss(self, T, Y, dt, dY, thermo, c) if (c.w_hrr > 0 and thermo is not None) else None
         if hl is not None:
-            log(f"[moe] one-step heat-release loss, weight {c.w_hrr}, eps {c.hrr_eps}")
+            log(f"[moe] one-step heat-release loss, weight {c.w_hrr}, eps {c.hrr_eps}, tail {c.hrr_tail}")
         if sl is not None:
             log(f"[moe] one-step loss: {c.w_rate} x rate + {c.w_state} x state (Box-Cox {c.state_mode}, floor {c.state_floor})")
 
