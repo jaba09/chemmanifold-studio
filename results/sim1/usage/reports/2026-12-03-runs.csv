@@ -1,0 +1,11 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-03,python,/home/ubuntu/runs/covloop,103.75,5.58,11.98,00:00,23:55
+2026-12-03,openfoam,/home/ubuntu/runs/covloop/caseB_D2,35.99,4.00,4.00,00:00,08:55
+2026-12-03,openfoam,/home/ubuntu/runs/covloop/caseB_N50b,22.66,4.00,4.00,14:10,19:45
+2026-12-03,openfoam,/home/ubuntu/runs/covloop/caseB_N50,18.99,4.00,4.00,09:15,13:55
+2026-12-03,openfoam,/home/ubuntu/runs/covloop/caseB_G1_25,15.99,4.00,4.00,20:00,23:55
+2026-12-03,openfoam,/home/ubuntu/runs/covloop/caseB_G1_50,11.55,3.85,4.00,21:00,23:55
+2026-12-03,openfoam,/home/ubuntu/runs/covloop/caseB_moe_ignmix,0.66,7.97,7.97,11:50,11:50
+2026-12-03,python,/home/ubuntu/chemmanifold-studio,0.08,1.00,1.00,12:05,12:05
+2026-12-03,other,(system / other),0.01,0.05,0.06,09:10,22:10
+2026-12-03,python,(system / other),0.00,0.00,0.00,06:30,06:30
