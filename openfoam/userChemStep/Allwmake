@@ -1,6 +1,18 @@
 #!/bin/sh
 # Builds libuserChemStep with the ChemManifold C core shared with the Fluent UDF.
+#   ./Allwmake        plain build (shadow DI integrates the case's reaction list via odeCoeffs)
+#   ./Allwmake -arc   with -DUSERCHEMSTEP_ARC: also compiles the ARC_GRI30_NOx22 C kernel
+#                     (mechanisms/arc_gri30_nox22, as arcChemStep) and uses it as the shadow DI
+#                     reference (shadowKernel arc, the default in that build; arcCoeffs sub-dict)
 cd "${0%/*}" || exit 1
 cp ../../fluent/udf/chemmanifold_core.c ../../fluent/udf/chemmanifold_core.h \
    ../../fluent/udf/chemmanifold_ensemble.c ../../fluent/udf/chemmanifold_ensemble.h .
+M=../../mechanisms/arc_gri30_nox22
+cp $M/arc_gri30_nox22.c $M/arc_gri30_nox22.h $M/arc_gri30_nox22_data.h .
+cp $M/arc_kernel_original.cpp arc_kernel_original.C; mkdir -p original; cp $M/original/arc_gri30_nox22.hpp original/
+if [ "$1" = "-arc" ]; then
+    export USERCHEMSTEP_DEFS="-DUSERCHEMSTEP_ARC"
+else
+    export USERCHEMSTEP_DEFS=""
+fi
 wmake libso

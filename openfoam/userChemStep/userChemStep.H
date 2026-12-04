@@ -35,6 +35,13 @@ Usage
             oodAction    0;      // 0 = flag OOD cells only, 1 = leave them unreacted
             checkOOD     true;
             reportCalls  0;      // print counters every this many cell calls (0 = off)
+            shadowEvery  0;      // shadow DI check every this many time steps (0 = off);
+            shadowPerBin 2;      //  cells per (T, Z, inside/OOD) bin; rows in shadowDI.csv
+                                 //  (processorN/shadowDI.csv in parallel; openfoam/covloop/shadow_to_npz.py)
+            shadowKernel arc;    // built with ./Allwmake -arc (-DUSERCHEMSTEP_ARC): shadow reference =
+                                 //  ARC_GRI30_NOx22 C kernel (as arcChemStep) at the cell's p, same dt,
+                                 //  element projection; "ode" = the case's reaction list via odeCoeffs
+            arcCoeffs { solver seulex; absTol 1e-12; relTol 1e-6; kernel original; }   // optional
             oodFallback  false;  // true: integrate OOD cells with the ODE solver
                                  //  (odeCoeffs) instead of the surrogate
             odeAbove     1e30;   // K; with oodFallback, cells at or above this T also go to
@@ -101,11 +108,36 @@ SourceFiles
 #include "chemmanifold_ensemble.h"
 #include "isannStore.H"
 #include <memory>
+#ifdef USERCHEMSTEP_ARC
+    #include "ODESystem.H"
+    #include "ODESolver.H"
+    #include "arc_gri30_nox22.h"
+#endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 namespace Foam
 {
+
+#ifdef USERCHEMSTEP_ARC
+//- ARC_GRI30_NOx22 ODE of one cell at fixed pressure, y = (Y_1..Y_22 in ARC order, T),
+//  for the shadow DI check (same rates and finite-difference Jacobian as arcChemStep)
+class userArcODE
+:
+    public ODESystem
+{
+public:
+    mutable scalar p_;
+    void (*rhs_)(double, const double*, double*);
+    userArcODE() : p_(1e5), rhs_(arc_rhs_original) {}
+    virtual label nEqns() const { return ARC_N_ODE + 1; }
+    virtual void derivatives(const scalar x, const scalarField& y, scalarField& dydx) const;
+    virtual void jacobian
+    (
+        const scalar x, const scalarField& y, scalarField& dfdx, scalarSquareMatrix& dfdy
+    ) const;
+};
+#endif
 
 /*---------------------------------------------------------------------------*\
                         Class userChemStep Declaration
@@ -187,17 +219,29 @@ class userChemStep
 
         //- Shadow DI check: every shadowEvery_ time steps (0 = off), up to
         //  shadowPerBin_ cells per (T, Z, inside/OOD) bin are also integrated
-        //  with GA18 (odeCoeffs) from the same state, and both results are
-        //  written to shadowDI.csv; the cell keeps its normal update
+        //  with the reference chemistry from the same state (ARC22 kernel when built with
+        //  -DUSERCHEMSTEP_ARC and shadowKernel arc, else GA18 via odeCoeffs), and both
+        //  results are written to shadowDI.csv (processorN/shadowDI.csv in parallel);
+        //  the cell keeps its normal update
         label shadowEvery_;
         label shadowPerBin_;
         mutable label shadowIndex_;
         mutable labelList shadowCount_;
         mutable autoPtr<OFstream> shadowFile_;
+#ifdef USERCHEMSTEP_ARC
+        //- Shadow DI with the ARC_GRI30_NOx22 kernel (shadowKernel arc, the default when built
+        //  with -DUSERCHEMSTEP_ARC) instead of the case's reaction list (odeCoeffs)
+        bool shadowArc_;
+        mutable userArcODE arcOde_;
+        mutable autoPtr<ODESolver> arcSolver_;
+        //- ARC species index of each case species
+        labelList toArc_;
+#endif
 
         //- Histogram of the chemistry time steps (counts only, no values):
         //  log10(dt) bins of 0.1 from 1e-8 s to 1 s, for cells below and
-        //  above T_freeze; rewritten to dtHistogram.csv at each report
+        //  above T_freeze; rewritten at each report and at the end of the run to the case
+        //  root: dtHistogram.csv (serial) or dtHistogram_processorN.csv (one per rank)
         mutable List<label> dtHist_;
 
         //- Write dtHistogram.csv
