@@ -75,7 +75,14 @@ def main():
     ap.add_argument("--times", nargs="+", required=True)
     ap.add_argument("--leg", help="run directory with postProcessing (outlet monitors)")
     ap.add_argument("--pairs", action="store_true", help="times come in pairs (t, t + save interval) for dM/dt")
-    ap.add_argument("--depth", type=float, default=5e-5, help="cell depth of the 2D case [m]")
+    ap.add_argument("--depth", type=float, default=5e-5, help="cell depth of the 2D case [m]; for a 5 degree wedge "
+                    "use 5/360 (sums become kg/s over the full 360 degrees)")
+    ap.add_argument("--flow-mon", default="flowRatePatch(name=outlet)",
+                    help="outlet mass-flow monitor(s), comma-separated (column 1 of surfaceFieldValue.dat)")
+    ap.add_argument("--nox-mon", default="outletNOxMean", help="flow-weighted outlet NO/NO2 monitor(s), comma-separated, "
+                    "in the same order as --flow-mon")
+    ap.add_argument("--no-col", type=int, default=1, help="column of NO in the --nox-mon files (NO2 = next column)")
+    ap.add_argument("--V", help="cell volume field file (default: V in one of the time directories)")
     ap.add_argument("--T-min", type=float, default=450.0)
     ap.add_argument("--np", type=int, default=4)
     ap.add_argument("--out")
@@ -87,8 +94,11 @@ def main():
     A = np.array([[gas.n_atoms(k, e) * gas.atomic_weight(e) / gas.molecular_weights[k] for k in idx]
                   for e in range(gas.n_elements)])
     A = A[np.abs(A).sum(1) > 0]
-    vdir = [d for d in a.times + sorted(os.listdir(a.case)) if os.path.exists(f"{a.case}/{d}/V")]
-    V = read_field(f"{a.case}/{vdir[0]}/V")
+    if a.V:
+        V = read_field(a.V)
+    else:
+        vdir = [d for d in a.times + sorted(os.listdir(a.case)) if os.path.exists(f"{a.case}/{d}/V")]
+        V = read_field(f"{a.case}/{vdir[0]}/V")
     fast = [CPUFastMoE.load(os.path.join(m, "moe.npz")) for m in a.model.split(",")]
     kNO, kNO2 = sp.index("NO"), sp.index("NO2")
     res = {}
@@ -128,10 +138,12 @@ def main():
             r[f"S_NOx_{kk}"] = r[f"S_NO_{kk}"] + r[f"S_NO2_{kk}"] * 30.006 / 46.005
         if a.leg:
             tt = float(t)
-            mdot = monitor(a.leg, "flowRatePatch(name=outlet)", tt, 1) / a.depth
-            r["outlet_mass_flow_kg_s_per_m"] = mdot
-            r["F_NO_out"] = monitor(a.leg, "outletNOxMean", tt, 1) * mdot
-            r["F_NO2_out"] = monitor(a.leg, "outletNOxMean", tt, 2) * mdot
+            r["outlet_mass_flow_kg_s_per_m"] = r["F_NO_out"] = r["F_NO2_out"] = 0.0
+            for fm, nm in zip(a.flow_mon.split(","), a.nox_mon.split(",")):
+                mdot = abs(monitor(a.leg, fm, tt, 1)) / a.depth       # outflow (phi > 0 out of the domain)
+                r["outlet_mass_flow_kg_s_per_m"] += mdot
+                r["F_NO_out"] += monitor(a.leg, nm, tt, a.no_col) * mdot
+                r["F_NO2_out"] += monitor(a.leg, nm, tt, a.no_col + 1) * mdot
         res[t] = r
         print(f"t={float(t)*1e3:.2f} ms: NO source MoE {r['S_NO_moe']:.3e} vs ARC22 {r['S_NO_arc']:.3e} kg/s/m "
               f"(ratio {r['S_NO_moe']/r['S_NO_arc']:.3f}; T>1500 K {r['S_NO_moe_hot']/r['S_NO_arc_hot']:.3f}); "
