@@ -97,6 +97,9 @@ class MoEConfig:
                                     #  raw increments were ~50% element-unbalanced and the projection cut CO2/H2O,
                                     #  HRR 0.98 raw -> 0.65 projected (2026-12-03)
     w_elem: float = 0.0             # penalty on the raw increment's element imbalance |A dY|^2 / (|A||dY|)^2
+    w_nox: float = 0.0              # one-step NOx increment (NO + NO2 as NO-equivalent mass) in pairs with T > nox_tmin:
+    nox_tmin: float = 1500.0        #  error / (|ref| + nox_eps * RMS ref of those pairs), Huber-capped, averaged over the
+    nox_eps: float = 0.05           #  batch (cold pairs count 0). Coupled legs made 0.07-0.2x the ARC22 NO source (iter4b)
     hrr_tail: float = 0.0           # per-sample weight 1 + hrr_tail * |HRR| / mean|HRR| (in-sample the summed flame
                                     #  HRR was 0.70-0.82 of the label: undershoot sits in the high-HRR tail)
     w_rollout: float = 0.1          # rollout loss weight (closed-loop 24-step segments), 0 = off
@@ -313,6 +316,32 @@ class _HrrLoss:
         return (w * hub).sum() / w.sum()
 
 
+class _NoxLoss:
+    """One-step NOx (NO + 30/46 NO2) rate of the prediction against the reference in hot pairs, relative (Huber)."""
+
+    def __init__(self, sur, T, dt, dY, species, cfg):
+        torch = _torch()
+        self.torch = torch
+        self.R_mu, self.R_sd = torch.as_tensor(sur.R_mu), torch.as_tensor(sur.R_sd)
+        self.k = [species.index("NO"), species.index("NO2")]
+        self.f = 30.006 / 46.005
+        R = np.asarray(dY, float)[:, self.k] / np.asarray(dt, float)[:, None]
+        ref = R[:, 0] + self.f * R[:, 1]
+        hot = np.asarray(T, float) > cfg.nox_tmin
+        rms = np.sqrt(np.mean(ref[hot] ** 2)) if hot.any() else 1.0
+        self.ref = torch.as_tensor(ref)
+        self.scale = torch.as_tensor(np.abs(ref) + cfg.nox_eps * rms)
+        self.hot = torch.as_tensor(hot.astype(float))
+        self.n_hot = int(hot.sum())
+
+    def __call__(self, idx, Rs_pred):
+        R = Rs_pred[:, self.k] * self.R_sd[self.k] + self.R_mu[self.k]
+        q = R[:, 0] + self.f * R[:, 1]
+        r = (q - self.ref[idx]) / self.scale[idx]
+        hub = self.torch.where(r.abs() < 1.0, r ** 2, 2.0 * r.abs() - 1.0)
+        return (self.hot[idx] * hub).mean()
+
+
 # ----------------------------------------------------------------------------------------------- rollout loss
 
 class RolloutThermo:
@@ -425,6 +454,9 @@ class MoESurrogate:
         hist = {}
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
         hl = _HrrLoss(self, T, Y, dt, dY, thermo, c) if (c.w_hrr > 0 and thermo is not None) else None
+        nl = _NoxLoss(self, T, dt, dY, list(c.species), c) if c.w_nox > 0 else None
+        if nl is not None:
+            log(f"[moe] one-step NOx loss, weight {c.w_nox}, T > {c.nox_tmin} K ({nl.n_hot} pairs), eps {c.nox_eps}")
         pj = _Projector(self, Y, dt, thermo) if ((c.proj_loss or c.w_elem > 0) and thermo is not None) else None
         if pj is not None:
             log(f"[moe] projected-increment losses: {c.proj_loss}, element penalty weight {c.w_elem}")
@@ -464,6 +496,8 @@ class MoESurrogate:
                         loss = loss + c.w_state * sl(ii[j], g)
                     if hl is not None:
                         loss = loss + c.w_hrr * hl(ii[j], g)
+                    if nl is not None:
+                        loss = loss + c.w_nox * nl(ii[j], g)
                     if pj is not None and c.w_elem > 0:
                         loss = loss + c.w_elem * pj.elem(ii[j], g_raw)
                     loss.backward()
@@ -508,13 +542,14 @@ class MoESurrogate:
                 l_glob = (err ** 2 * tw[i, None]).mean()
                 l_state = sl(i, out) if sl is not None else torch.zeros(())
                 l_hrr = hl(i, out) if hl is not None else torch.zeros(())
+                l_nox = nl(i, out) if nl is not None else torch.zeros(())
                 l_elem = pj.elem(i, out_raw) if (pj is not None and c.w_elem > 0) else torch.zeros(())
                 l_loc = ((err * (w1[:, None] * inv_s[k1] + w2[:, None] * inv_s[k2])) ** 2).mean()
                 l_ce = ce(z, lab[i])
                 p = torch.softmax(z, -1).mean(0)
                 frac = torch.zeros(K, dtype=z.dtype).index_add_(0, k1, w1).index_add_(0, k2, w2) / len(i)
                 l_bal = K * (p * frac).sum()
-                loss = (c.w_rate * l_glob + c.w_state * l_state + c.w_hrr * l_hrr + c.w_elem * l_elem + c.w_local * l_loc + c.w_anchor * l_ce
+                loss = (c.w_rate * l_glob + c.w_state * l_state + c.w_hrr * l_hrr + c.w_nox * l_nox + c.w_elem * l_elem + c.w_local * l_loc + c.w_anchor * l_ce
                         + c.w_balance * l_bal)
                 if use_roll and nb % c.rollout_every == 0:
                     l_roll = roll()
@@ -535,7 +570,7 @@ class MoESurrogate:
                 log(f"[moe] epoch {ep + 1} held-out long rollout {v:.4g} (best {best[0]:.4g} @ {best[2]})")
             if ep % max(1, c.epochs_joint // 10) == 0 or ep == c.epochs_joint - 1:
                 log(f"[moe] stage 2 epoch {ep + 1}/{c.epochs_joint} glob {l_glob.item():.4g} loc {l_loc.item():.4g}"
-                    f" state {l_state.item():.4g} hrr {l_hrr.item():.4g} elem {l_elem.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
+                    f" state {l_state.item():.4g} hrr {l_hrr.item():.4g} nox {l_nox.item():.4g} elem {l_elem.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
         if lval is not None and best[1] is not None:
             model.load_state_dict(best[1])
             hist["best_epoch"], hist["best_long_val"] = best[2], best[0]

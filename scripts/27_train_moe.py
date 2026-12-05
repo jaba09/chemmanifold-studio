@@ -46,6 +46,9 @@ def main():
     ap.add_argument("--w-hrr", type=float, help="one-step heat-release loss weight (needs --mech thermo)")
     ap.add_argument("--hrr-eps", type=float)
     ap.add_argument("--hrr-tail", type=float)
+    ap.add_argument("--w-nox", type=float, help="one-step NOx-increment loss weight (pairs with T > --nox-tmin)")
+    ap.add_argument("--nox-tmin", type=float)
+    ap.add_argument("--nox-eps", type=float)
     ap.add_argument("--proj-loss", action="store_true", help="losses on the element-projected increment")
     ap.add_argument("--w-elem", type=float, help="raw-increment element-imbalance penalty weight")
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
@@ -84,7 +87,7 @@ def main():
         cfg.w_rollout = a.w_rollout
     if a.rollout_every is not None:
         cfg.rollout_every = a.rollout_every
-    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps", "w_long", "long_every", "w_hrr", "hrr_eps", "hrr_tail", "w_elem"):
+    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps", "w_long", "long_every", "w_hrr", "hrr_eps", "hrr_tail", "w_elem", "w_nox", "nox_tmin", "nox_eps"):
         if getattr(a, k) is not None:
             setattr(cfg, k, getattr(a, k))
     if a.proj_loss:
