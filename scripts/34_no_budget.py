@@ -6,7 +6,8 @@
 
 CASE_ASCII holds reconstructed ASCII time directories (T, p, the 22 ARC species, V in one of them; uniform/time for
 deltaT). For every cell with T >= --T-min at each time, the NO and NO2 source over one flow step dt is computed
-  (a) with the MoE (CPUFastMoE.step, element projection; the same step the plug-in takes), and
+  (a) with the MoE (CPUFastMoE.step, element projection; the same step the plug-in takes; for comma-separated
+      model dirs the mean of the members' projected Y, as the plug-in's `blend mean` ensemble), and
   (b) with the ARC22 kernel (BDF at the cell's pressure, element projection),
 and summed mass-weighted: S = sum(rho V dY/dt) [kg/s], reported per metre of depth (2D case: / --depth).
 The shadow DI rows sample a few cells per (T, Z) bin, so their NO ratio is not mass-weighted; this budget is.
@@ -70,7 +71,7 @@ def monitor(leg, name, t, col):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("case")
-    ap.add_argument("model")
+    ap.add_argument("model", help="MoE model dir, or several comma-separated: a mean-blend ensemble (mean of projected Y)")
     ap.add_argument("--times", nargs="+", required=True)
     ap.add_argument("--leg", help="run directory with postProcessing (outlet monitors)")
     ap.add_argument("--pairs", action="store_true", help="times come in pairs (t, t + save interval) for dM/dt")
@@ -88,7 +89,7 @@ def main():
     A = A[np.abs(A).sum(1) > 0]
     vdir = [d for d in a.times + sorted(os.listdir(a.case)) if os.path.exists(f"{a.case}/{d}/V")]
     V = read_field(f"{a.case}/{vdir[0]}/V")
-    fast = CPUFastMoE.load(os.path.join(a.model, "moe.npz"))
+    fast = [CPUFastMoE.load(os.path.join(m, "moe.npz")) for m in a.model.split(",")]
     kNO, kNO2 = sp.index("NO"), sp.index("NO2")
     res = {}
     for t in a.times:
@@ -108,7 +109,7 @@ def main():
             rho[j] = gas.density
         mass_NO = float((rho * V * Y[:, kNO]).sum()) / a.depth
         act = np.where(T >= a.T_min)[0]
-        Ym, _ = fast.step(T[act], Y[act], np.full(len(act), dt), A=A)
+        Ym = np.mean([f.step(T[act], Y[act], np.full(len(act), dt), A=A)[0] for f in fast], 0)
         with get_context("fork").Pool(a.np) as pool:
             ra = pool.map(_arc, [(T[i], Y[i], p[i], dt) for i in act], chunksize=64)
         ok = np.array([r is not None for r in ra])
