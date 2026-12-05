@@ -1,0 +1,19 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_G1_25,133.41,7.52,8.00,00:00,19:20
+2026-12-05,python,/home/ubuntu/runs/covloop,72.89,5.09,7.92,00:00,23:55
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseA_arc22_ctrl,18.62,5.73,8.00,20:40,23:50
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseA_arc22_ctrl_qr02,7.68,4.01,4.15,22:05,23:55
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_5_ens_mix8_10ms,5.99,7.98,7.99,15:15,15:55
+2026-12-05,python,/home/ubuntu/covloop-wt,5.76,0.91,2.38,03:45,10:15
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseA_moe_ens_s0123,5.30,7.96,7.97,19:35,20:10
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_5b_ens_noxb_s0123_10ms,4.65,7.98,7.98,19:35,20:05
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseA_moe_ens_noxb_s0123,4.65,7.96,7.99,20:20,20:50
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_4b_ens_s123_10ms,3.90,7.79,7.84,08:40,09:05
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_4b_ens_s0123_10ms,3.25,7.81,7.89,07:50,08:10
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_4b_seed_s1_10ms,2.66,7.99,7.99,01:45,02:00
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_5_nox_s1_10ms,2.00,7.97,7.97,12:35,12:45
+2026-12-05,python,/home/ubuntu,1.53,0.80,1.40,09:35,17:05
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_5_ens_mix8_2ms,0.66,7.96,7.96,15:05,15:05
+2026-12-05,openfoam,/home/ubuntu/runs/covloop/caseB_moe_4b_ens_s123_2ms,0.65,7.79,7.79,07:40,07:40
+2026-12-05,other,(system / other),0.08,0.06,0.07,19:30,22:00
+2026-12-05,python,/home/ubuntu/runs/covloop/nobudget/caseB_smoke50_ref,0.02,0.08,0.08,11:15,11:25
