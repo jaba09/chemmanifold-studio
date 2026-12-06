@@ -1,0 +1,24 @@
+/*--- COVLOOP Case B: Somers-de Goey slit burner, written by openfoam/slitBurner/make_case.py ---*/
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    location "constant";
+    object thermophysicalProperties;
+}
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         reactingMixture;
+    transport       sutherland;
+    thermo          janaf;
+    energy          sensibleEnthalpy;
+    equationOfState perfectGas;
+    specie          specie;
+}
+inertSpecie         N2;
+chemistryReader     foamChemistryReader;
+foamChemistryFile   "<constant>/reactions";
+foamChemistryThermoFile "<constant>/thermo.compressibleGas";
