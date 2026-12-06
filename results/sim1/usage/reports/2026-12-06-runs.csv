@@ -1,0 +1,21 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-06,python,/home/ubuntu/runs/covloop,95.83,9.43,15.32,00:00,23:55
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA_arc22_ctrl_fix,38.58,7.98,8.00,01:15,06:00
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA25_moe_ens_noxb_s0123,21.91,7.97,7.97,06:20,09:35
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA25_moe_ens_s0123,13.93,7.96,7.98,04:30,06:10
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA25_moe_ens_iter6n2,13.92,7.95,7.99,10:10,11:50
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA25_moe_ens_iter6n0,13.29,7.98,7.98,22:00,23:35
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA25_moe_ens_iter6,13.26,7.96,7.99,10:10,11:45
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA_arc22_ctrl_qr02,9.32,7.99,7.99,00:00,01:05
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA_moe_6_ens_iter6n2,3.98,7.96,7.97,09:15,09:40
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA_moe_6_ens_iter6,3.98,7.96,7.97,03:55,04:20
+2026-12-06,openfoam,/home/ubuntu/runs/bench1d/arc22_mix,1.44,0.96,1.00,22:00,23:35
+2026-12-06,openfoam,/home/ubuntu/runs/bench1d/arc22_p10,1.02,0.95,1.00,22:00,23:05
+2026-12-06,openfoam,/home/ubuntu/runs/bench1d/arc22_p13,0.94,0.94,1.00,22:00,23:05
+2026-12-06,openfoam,/home/ubuntu/runs/bench1d/arc22_p07,0.69,0.92,1.00,22:00,22:50
+2026-12-06,openfoam,/home/ubuntu/runs/covloop/caseA_fpe_test,0.67,7.98,7.98,10:00,10:00
+2026-12-06,openfoam,/home/ubuntu/runs/bench1d/diag_arc22_p10_res12p5,0.64,0.86,1.00,23:15,23:55
+2026-12-06,openfoam,/home/ubuntu/runs/bench1d/diag_arc22_p13_Tu300_20ms,0.64,0.86,1.00,23:15,23:55
+2026-12-06,other,(system / other),0.55,0.06,0.10,03:55,23:55
+2026-12-06,openfoam,/home/ubuntu/runs/bench1d/dt_arc22_x05,0.50,1.00,1.00,23:15,23:40
+2026-12-06,python,/tmp,0.44,0.09,1.04,11:45,16:55
