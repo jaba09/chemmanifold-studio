@@ -180,8 +180,7 @@ def main():
         rows += band_rows(base, s, meshes[case][2], Qm, Rm, Qa, Ra, ok)
         np.savez_compressed(f"{OUT}/cells/s2_{model.replace('/', '__')}_{case}_own_{t}.npz",
                             idx=cells.astype(np.int32), Qm=Qm[cells].astype(np.float32), Qa=Qa[cells].astype(np.float32),
-                            Rm=Rm[cells].astype(np.float32), Ra=Ra[cells].astype(np.float32), ok=ok[cells],
-                            Yarc=Ya[cells].astype(np.float32), rca=rca[cells].astype(np.int16))
+                            Rm=Rm[cells].astype(np.float32), Ra=Ra[cells].astype(np.float32), ok=ok[cells])
         r = rows[-1]
         print(f"[own] {model:24s} {case} {leg} t+{rel} ms: {len(cells)} cells, ARC22 fail {base['arc_fail']}, "
               f"total beta_HRR {r['beta_HRR']:+.3f} ({time.time() - t0:.0f} s)", flush=True)

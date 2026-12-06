@@ -115,6 +115,8 @@ static int rhs(sunrealtype t, N_Vector y, N_Vector yd, void *ud)
 }
 
 static SUNContext ctx = NULL;
+static double J[(NS + 1) * (NS + 1)], ylast[NS + 1];   /* fsens cache, reset per integration */
+static int have = 0;
 
 /* sensitivity RHS: ySdot_i = J(y) yS_i with J by one-sided differences of arc_rhs (23 rhs calls per call) */
 static int fsens(int Ns, sunrealtype t, N_Vector y, N_Vector yd, N_Vector *yS, N_Vector *ySd, void *ud,
@@ -122,15 +124,17 @@ static int fsens(int Ns, sunrealtype t, N_Vector y, N_Vector yd, N_Vector *yS, N
 {
     (void)t; (void)tmp1; (void)tmp2;
     const int N = NS + 1;
-    double J[(NS + 1) * (NS + 1)], yy[NS + 1], f1[NS + 1];
+    double yy[NS + 1], f1[NS + 1];
     const double *y0 = N_VGetArrayPointer(y), *f0 = N_VGetArrayPointer(yd);
     double p = ((udata *)ud)->p;
-    for (int j = 0; j < N; j++) {
+    /* the corrector calls this repeatedly at the same converged y: reuse J there (exact, same y) */
+    if (!(have && memcmp(ylast, y0, sizeof ylast) == 0)) for (int j = 0; j < N; j++) {
         memcpy(yy, y0, sizeof yy);
         double d = (j == NS) ? 1e-6 * fabs(y0[j]) : fmax(1e-7 * fabs(y0[j]), 1e-13);
         yy[j] += d;
         arc_rhs(p, yy, f1);
         for (int i = 0; i < N; i++) J[i * N + j] = (f1[i] - f0[i]) / d;
+        if (j == N - 1) { memcpy(ylast, y0, sizeof ylast); have = 1; }
     }
     for (int s = 0; s < Ns; s++) {
         const double *v = N_VGetArrayPointer(yS[s]);
@@ -151,6 +155,7 @@ int e0_arc_step(double p, double dt, const double *y0, double *y1, double rtol, 
     const int N = NS + 1;
     int ret = 0, flag;
     if (!ctx) SUNContext_Create(SUN_COMM_NULL, &ctx);
+    have = 0;
     udata ud = { p };
     N_Vector y = N_VNew_Serial(N, ctx);
     memcpy(N_VGetArrayPointer(y), y0, N * sizeof(double));

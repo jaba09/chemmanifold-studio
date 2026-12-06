@@ -9,11 +9,14 @@ the save's flow step dt.
   surrogate: J = dY'/dY of the plug-in step (userChemStep C core via e0/libe0.so; T re-solved from h for each
              perturbed Y; central differences, step max(1e-6 Y_j, 1e-14), forward where Y_j is below the step);
              all models are exported to the C core, so the same code serves single models and ensembles;
-  ARC22:     CVODES forward sensitivities of (Y, T)(dt) to (Y, T)(0) (BDF, rtol 1e-8), chained with
+  ARC22:     CVODES forward sensitivities of (Y, T)(dt) to (Y, T)(0) (BDF, rtol 1e-6, atol 1e-12; spectral radii
+             agree with rtol 1e-8 to 6 digits on test cells), chained with
              dT0/dY_k = -h_k / cp at fixed h.
 Conserved directions: element masses (A Y' = A Y, rows C H O N) are removed by compressing J onto null(A)
 (orthonormal basis Q, 18 dims): J_r = Q^T J Q; enthalpy is not a state variable here (h fixed). Spectral radius
 rho = max |eig(J_r)|. Spurious growth: rho_model > 1.001 where rho_ARC22 < 1.001.
+The species with the largest component of the leading eigenvector is kept per cell (sp_m, sp_a) and the top 3 among
+spurious cells in the summary (spurious_mode_species).
 Also per cell: one-step error of the surrogate vs ARC22 (relative HRR error and scaled state error
 ||(BC(Y'_model) - BC(Y'_arc)) / x_sd||_2 in the network's Box-Cox species features), for step 4.
   python e0/s3_jacobian.py [--n 2000] [--np 2] [--only REGEX]
@@ -26,6 +29,7 @@ from scipy.linalg import null_space
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import core
+from legs import SP
 from fieldsets import BANDS, BAND_NAMES, HF, A22, band_of, bilger, load_state, own_sets, mesh
 
 OUT = "/home/ubuntu/runs/e0"
@@ -57,7 +61,7 @@ def _work(i):
     s, sur = _G["s"], _G["sur"]
     T, p, dt, Y = s["T"][i], s["p"][i], s["dt"], s["Y"][i]
     out = {"i": i, "rho_m": np.nan, "rho_a": np.nan, "lam_m": np.nan + 0j, "lam_a": np.nan + 0j, "fail_m": 0,
-           "fail_a": 0, "Ym": None, "Ya": None, "n_m": 0, "n_a": 0}
+           "fail_a": 0, "Ym": None, "Ya": None, "n_m": 0, "n_a": 0, "sp_m": -1, "sp_a": -1}
     try:
         J = sur.jac(T, p, dt, Y, rel=1e-6, dabs=1e-14)
     except Exception:
@@ -65,19 +69,20 @@ def _work(i):
     if J is None or not np.all(np.isfinite(J)):
         out["fail_m"] = 1
     else:
-        e = np.linalg.eigvals(Q.T @ J @ Q)
+        e, v = np.linalg.eig(Q.T @ J @ Q)
         k = np.argmax(abs(e))
-        out.update(rho_m=abs(e[k]), lam_m=e[k], n_m=int((abs(e) > THR).sum()))
+        out.update(rho_m=abs(e[k]), lam_m=e[k], n_m=int((abs(e) > THR).sum()), sp_m=int(np.argmax(abs(Q @ v[:, k]))))
     try:
-        rc, Ja, Ya, Ta = core.arc_jacY(p, dt, Y, T)
+        rc, Ja, Ya, Ta = core.arc_jacY(p, dt, Y, T, rtol=1e-6, atol=1e-12)
     except Exception:
         rc, Ja = -99, None
     if rc != 0 or Ja is None or not np.all(np.isfinite(Ja)):
         out["fail_a"] = 1
     else:
-        e = np.linalg.eigvals(Q.T @ Ja @ Q)
+        e, v = np.linalg.eig(Q.T @ Ja @ Q)
         k = np.argmax(abs(e))
-        out.update(rho_a=abs(e[k]), lam_a=e[k], n_a=int((abs(e) > THR).sum()), Ya=Ya)
+        out.update(rho_a=abs(e[k]), lam_a=e[k], n_a=int((abs(e) > THR).sum()), Ya=Ya,
+                   sp_a=int(np.argmax(abs(Q @ v[:, k]))))
     return out
 
 
@@ -111,6 +116,7 @@ def main():
         rho_m = np.array([r["rho_m"] for r in res]); rho_a = np.array([r["rho_a"] for r in res])
         lam_m = np.array([r["lam_m"] for r in res]); lam_a = np.array([r["lam_a"] for r in res])
         n_m = np.array([r["n_m"] for r in res]); n_a = np.array([r["n_a"] for r in res])
+        sp_m = np.array([r["sp_m"] for r in res]); sp_a = np.array([r["sp_a"] for r in res])
         fm = np.array([r["fail_m"] for r in res], bool); fa = np.array([r["fail_a"] for r in res], bool)
         Ya = np.array([r["Ya"] if r["Ya"] is not None else np.full(22, np.nan) for r in res])
         Y0 = s["Y"][idx]
@@ -129,7 +135,7 @@ def main():
         Tc = s["T"][idx]; bnd = band_of(Tc)
         np.savez_compressed(f"{OUT}/cells/s3_{model.replace('/', '__')}_{case}_{t}.npz", idx=idx.astype(np.int32),
                             w=w, T=Tc, Z=bilger(Y0), band=bnd, x=x[idx], y=y[idx], rho_m=rho_m, rho_a=rho_a,
-                            lam_m=lam_m, lam_a=lam_a, n_m=n_m, n_a=n_a, fail_m=fm, fail_a=fa, Y0=Y0.astype(np.float32),
+                            lam_m=lam_m, lam_a=lam_a, n_m=n_m, n_a=n_a, sp_m=sp_m, sp_a=sp_a, fail_m=fm, fail_a=fa, Y0=Y0.astype(np.float32),
                             dt=np.full(len(idx), s["dt"]), Qm=Qm_, Qa=Qa_, err_hrr=err_hrr, err_state=err_state,
                             leg=leg)
         ok = ~fm & ~fa
@@ -158,6 +164,9 @@ def main():
                 r["spurious_y_mm_med"] = float(np.median(y[idx][j]) * 1e3)
                 r["spurious_y_mm_min"] = float(np.min(y[idx][j]) * 1e3)
                 r["spurious_y_mm_max"] = float(np.max(y[idx][j]) * 1e3)
+                u, c = np.unique(sp_m[j], return_counts=True)
+                r["spurious_mode_species"] = " ".join(f"{SP[q]}:{n}" for q, n in
+                                                      sorted(zip(u, c), key=lambda z: -z[1])[:3] if q >= 0)
             rows.append(r)
         all_ = rows[-1]
         print(f"[{model} {case} t+{rel} ms] {len(idx)} cells, fail model {fm.sum()} arc {fa.sum()}, "

@@ -4,7 +4,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS = 22
-_L = ctypes.CDLL(os.path.join(HERE, "libe0.so"))
+_L = ctypes.CDLL(os.path.join(HERE, "libe0_v2.so"))
 _D = ctypes.POINTER(ctypes.c_double)
 _I = ctypes.POINTER(ctypes.c_int)
 _L.e0_sur_load.restype = ctypes.c_void_p
@@ -98,10 +98,10 @@ def arc_A22():
     return A
 
 
-def arc_onestep(p, dt, Y, T, sens=False):
+def arc_onestep(p, dt, Y, T, sens=False, rtol=1e-8, atol=1e-14):
     """ARC22 one step as scripts/34 _arc: BDF (CVODES) from (Y, T), then element projection of max(Y, 0).
     Returns (rc, Y_out projected, T_out, S or None)."""
-    rc, y1, S = arc_step(p, dt, Y, T, sens=sens)
+    rc, y1, S = arc_step(p, dt, Y, T, rtol=rtol, atol=atol, sens=sens)
     if rc != 0:
         return rc, None, None, None
     return 0, arc_project(np.maximum(y1[:NS], 0.0), arc_elements(Y), arc_A22.A), y1[NS], S
@@ -110,10 +110,10 @@ def arc_onestep(p, dt, Y, T, sens=False):
 arc_A22.A = arc_A22()
 
 
-def arc_jacY(p, dt, Y, T):
+def arc_jacY(p, dt, Y, T, rtol=1e-8, atol=1e-14):
     """ARC22 one-step Jacobian dY'/dY at fixed (h, p) (22 x 22): sensitivities S of (Y, T) chained with
     dT0/dY_k = -h_k / cp. Projection derivative not included (removed afterwards by the null(A) compression)."""
-    rc, Yo, To, S = arc_onestep(p, dt, Y, T, sens=True)
+    rc, Yo, To, S = arc_onestep(p, dt, Y, T, sens=True, rtol=rtol, atol=atol)
     if rc != 0:
         return rc, None, None, None
     h, cpk = arc_h_cp(T)

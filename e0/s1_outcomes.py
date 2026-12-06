@@ -10,7 +10,9 @@ Case A (lab flame, 5 deg wedge, legs start from the ARC22 flame_ext at 0.3 s): a
 at the same time (caseA_moe_* vs caseA_arc22_ctrl, caseA25_moe_* vs caseA_arc22_ctrl_fix, the FIXWALL control):
 flame base shift (lowest axial x with T > 1500 K), hot volume (T > 1500 K) change, HRR ratio, Tmax change, hot-zone NO
 ratio (volume-weighted mean over T > 1500 K, as tools/scoreA.py), exhaust NO ratio (outletNOx_wall-fff-fluid-exhaust
-monitor) and the first monitor time with min T < 295 K (cold pocket; the start field has min T 300 K).
+monitor), the first monitor time with min T < 295 K (cold pocket anywhere; the start field has min T 300 K), the
+volume inside the control's flame (control T > 1500 K) where the leg is below 1000 K, and the first save where that
+volume exceeds 1 % of the control's hot volume (cold pocket in the flame).
   python e0/s1_outcomes.py --out /home/ubuntu/runs/e0/outcomes.csv
 """
 import argparse, glob, os, re, sys
@@ -115,7 +117,7 @@ def metricsB(c, t, x, y, V):
 def metricsA(c, t, x, V):
     T, Q, NO = c.field(t, "T"), c.field(t, "Qdot"), c.field(t, "NO")
     hot = T > 1500
-    return {"base": x[hot].min() * 1e3 if hot.any() else np.nan, "Vhot": V[hot].sum() * WEDGE * 1e6,
+    return {"T": T, "base": x[hot].min() * 1e3 if hot.any() else np.nan, "Vhot": V[hot].sum() * WEDGE * 1e6,
             "HRR": (Q * V).sum() * WEDGE, "Tmax": T.max(),
             "NO_hot": (NO[hot] * V[hot]).sum() / V[hot].sum() if hot.any() else np.nan,
             "NO_exh": mon_value(c.case, "outletNOx_wall-fff-fluid-exhaust", "weightedAverage(NO)", float(t))}
@@ -192,12 +194,19 @@ def main():
                               "HRR_ratio": m["HRR"] / mc["HRR"], "dTmax_K": m["Tmax"] - mc["Tmax"],
                               "NO_hot_ratio": m["NO_hot"] / mc["NO_hot"], "NO_outlet_ratio": m["NO_exh"] / mc["NO_exh"],
                               "flame_lost": bool(m["Vhot"] < 0.1 * mc["Vhot"])})
+                    q = (mc["T"] > 1500) & (m["T"] < 1000)
+                    r["quenched_in_ctrl_hot_cm3"] = Va[q].sum() * WEDGE * 1e6
+                    r["quenched_frac_of_ctrl_hot"] = r["quenched_in_ctrl_hot_cm3"] / mc["Vhot"]
                 else:
                     r["note"] = "no control save at this time"
                 rows.append(r)
                 print(L["leg"], t, {k: round(v, 3) if isinstance(v, float) else v for k, v in r.items()
                                     if k not in base}, flush=True)
     df = pd.DataFrame(rows)
+    if "quenched_frac_of_ctrl_hot" in df:     # first save with a cold pocket inside the control's flame (> 1 %)
+        for leg, g in df[df.case == "A"].groupby("leg"):
+            hit = g[g.quenched_frac_of_ctrl_hot > 0.01]
+            df.loc[g.index, "cold_pocket_in_flame_t_rel_ms"] = hit.t_rel_ms.min() if len(hit) else np.nan
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     df.to_csv(a.out, index=False, float_format="%.5g")
     print(f"wrote {a.out}: {len(df)} rows")
