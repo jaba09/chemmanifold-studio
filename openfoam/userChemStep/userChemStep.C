@@ -92,6 +92,7 @@ Foam::userChemStep<ChemistryModel>::userChemStep
     shadowPerBin_(coeffsDict_.getOrDefault<label>("shadowPerBin", 2)),
     shadowIndex_(-1),
     shadowCount_(),
+    shadowSkipped_(0),
     dtHist_(2*80, 0),
     isann_(coeffsDict_.found("isann")),
     isannDict_(coeffsDict_.subOrEmptyDict("isann")),
@@ -330,6 +331,11 @@ template<class ChemistryModel>
 Foam::userChemStep<ChemistryModel>::~userChemStep()
 {
     if (model_ && nCalls_ > 0) report();     // final counters of this rank (also writes the histogram)
+    if (shadowSkipped_ > 0)
+    {
+        Pout<< "userChemStep: " << shadowSkipped_ << " shadow samples skipped (ARC22 reference FP exception or "
+            << "non-finite state; rows with T_DI = -1)" << endl;
+    }
     writeDtHistogram();
     if (store_)
     {
@@ -507,11 +513,31 @@ void Foam::userChemStep<ChemistryModel>::shadow
         arc_elements(Ya, el0);
         arcOde_.p_ = p;
         scalar dtEst = deltaT;
+        // Guard (2026-12-06): an extreme surrogate-driven state made exp() in arc_rhs overflow inside seulex and
+        // FOAM_SIGFPE killed the run (Case A ens_noxb, 0.3116 s). The reference solve runs with FP traps held;
+        // an FP exception or a non-finite/unphysical result skips the sample: the row is written with T_DI = -1 and
+        // Yd = -1 (shadow_to_npz.py counts it as a fail and leaves it out of the NO ratio).
+        fenv_t feSaved;
+        feholdexcept(&feSaved);
         arcSolver_->solve(0, deltaT, y, dtEst);
-        for (int k = 0; k < ARC_N_ODE; k++) Ya[k] = max(y[k], 0.0);
-        arc_project(Ya, el0);
-        for (label i=0; i<nSpecie; i++) Yd[map_[i]] = max(Ya[toArc_[i]], 0.0);
-        Td = y[ARC_N_ODE];
+        bool fpBad = fetestexcept(FE_OVERFLOW | FE_INVALID | FE_DIVBYZERO);
+        feclearexcept(FE_ALL_EXCEPT);
+        fesetenv(&feSaved);
+        for (int k = 0; k <= ARC_N_ODE; k++) fpBad = fpBad || !std::isfinite(y[k]);
+        fpBad = fpBad || y[ARC_N_ODE] < 200 || y[ARC_N_ODE] > 5000;
+        if (fpBad)
+        {
+            shadowSkipped_++;
+            for (label i=0; i<nSpecie; i++) Yd[map_[i]] = -1;
+            Td = -1;
+        }
+        else
+        {
+            for (int k = 0; k < ARC_N_ODE; k++) Ya[k] = max(y[k], 0.0);
+            arc_project(Ya, el0);
+            for (label i=0; i<nSpecie; i++) Yd[map_[i]] = max(Ya[toArc_[i]], 0.0);
+            Td = y[ARC_N_ODE];
+        }
         done = true;
     }
 #endif

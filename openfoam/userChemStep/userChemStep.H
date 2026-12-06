@@ -108,6 +108,8 @@ SourceFiles
 #include "chemmanifold_ensemble.h"
 #include "isannStore.H"
 #include <memory>
+#include <cfenv>
+#include <cmath>
 #ifdef USERCHEMSTEP_ARC
     #include "ODESystem.H"
     #include "ODESolver.H"
@@ -227,6 +229,9 @@ class userChemStep
         label shadowPerBin_;
         mutable label shadowIndex_;
         mutable labelList shadowCount_;
+
+        //- Shadow samples skipped because the ARC22 reference solve hit an FP exception or a non-finite state
+        mutable label shadowSkipped_;
         mutable autoPtr<OFstream> shadowFile_;
 #ifdef USERCHEMSTEP_ARC
         //- Shadow DI with the ARC_GRI30_NOx22 kernel (shadowKernel arc, the default when built

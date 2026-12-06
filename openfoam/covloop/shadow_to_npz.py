@@ -29,7 +29,7 @@ def main():
     ap.add_argument("--no-flag-exit", type=int, default=0, help="1: exit status 3 when the NO ratio is flagged")
     a = ap.parse_args()
     T, Y, P, species = [], [], [], None
-    no_s, no_d = 0.0, 0.0
+    no_s, no_d, n_skip = 0.0, 0.0, 0
     for path in a.csv:
         with open(path) as f:
             head = f.readline().strip().split(",")
@@ -44,20 +44,23 @@ def main():
         Ys = d[:, [col["Ys_" + s] for s in sp]]
         Yd = d[:, [col["Yd_" + s] for s in sp]]
         T0, Ts, Td = d[:, col["T"]], d[:, col["T_surrogate"]], d[:, col["T_DI"]]
-        bad = np.abs(Ts - Td) > np.maximum(1.0, 0.3 * np.abs(Td - T0))
+        skip = Td < 0                       # plug-in: ARC22 reference solve skipped (FP exception / non-finite state)
+        bad = skip | (np.abs(Ts - Td) > np.maximum(1.0, 0.3 * np.abs(Td - T0)))
         for s, fl in FLOORS.items():
             if s in sp:
                 k = sp.index(s)
                 bad |= np.abs(Ys[:, k] - Yd[:, k]) > np.maximum(fl, 0.3 * np.abs(Yd[:, k] - Y0[:, k]))
         T.append(T0); Y.append(Y0); P.append(~bad)
         if "NO" in sp:
-            k, hot = sp.index("NO"), T0 > a.no_tmin
+            k, hot = sp.index("NO"), (T0 > a.no_tmin) & ~skip
             no_s += float((Ys[hot, k] - Y0[hot, k]).sum()); no_d += float((Yd[hot, k] - Y0[hot, k]).sum())
+        n_skip += int(skip.sum())
     T, Y, P = np.concatenate(T), np.concatenate(Y), np.concatenate(P)
     ratio = no_s / no_d if no_d != 0 else float("nan")
     flag = not (a.no_lo <= ratio <= a.no_hi)
     np.savez(a.out, T=T, Y=Y, species=np.array(species), no_ratio=ratio, no_flag=flag, **{"pass": P})
-    print(f"{len(T)} shadow checks, {100 * (1 - P.mean()):.1f} % fail -> {a.out}")
+    print(f"{len(T)} shadow checks, {100 * (1 - P.mean()):.1f} % fail -> {a.out}"
+          + (f" ({n_skip} skipped reference solves counted as fails)" if n_skip else ""))
     print(f"NO (T0 > {a.no_tmin:g} K): sum MoE / sum DI increment {ratio:.3f} "
           f"{'FLAGGED (outside ' + str(a.no_lo) + '-' + str(a.no_hi) + ')' if flag else 'ok'}")
     if flag and a.no_flag_exit:
