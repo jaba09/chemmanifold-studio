@@ -221,3 +221,12 @@ void e0_arc_h_cp(double T, double *h, double *cp)
         cp[k] = cpk / W;
     }
 }
+
+/* E1: projection mode of the surrogate (CM_PROJ_ABUNDANCE 0 default, CM_PROJ_UNIFORM 1, CM_PROJ_CLIP 2).
+ * Needs the core with cm_set_projection (libe0_v3.so). */
+void e0_sur_set_projection(void *h, int mode)
+{
+    e0_sur *s = h;
+    if (s->ens) cme_set_projection(s->e, mode);
+    else cm_set_projection(s->m, mode);
+}

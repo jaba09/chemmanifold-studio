@@ -1,0 +1,15 @@
+model,new_core,cells,max_abs_dY,max_abs_dT,rc_mismatch,bitwise_equal
+iter4b/ens_s0123,unset,2000,0.0,0.0,0,True
+iter4b/ens_s0123,abundance,2000,0.0,0.0,0,True
+iter5b/ens_noxb_s0123,unset,2000,0.0,0.0,0,True
+iter5b/ens_noxb_s0123,abundance,2000,0.0,0.0,0,True
+iter4b/seed_s0,unset,2000,0.0,0.0,0,True
+iter4b/seed_s0,abundance,2000,0.0,0.0,0,True
+iter4b/seed_s1,unset,2000,0.0,0.0,0,True
+iter4b/seed_s1,abundance,2000,0.0,0.0,0,True
+iter4b/seed_s2,unset,2000,0.0,0.0,0,True
+iter4b/seed_s2,abundance,2000,0.0,0.0,0,True
+iter4b/seed_s3,unset,2000,0.0,0.0,0,True
+iter4b/seed_s3,abundance,2000,0.0,0.0,0,True
+iter4/elem_s0,unset,2000,0.0,0.0,0,True
+iter4/elem_s0,abundance,2000,0.0,0.0,0,True

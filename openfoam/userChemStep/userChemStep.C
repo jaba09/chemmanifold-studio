@@ -162,6 +162,24 @@ Foam::userChemStep<ChemistryModel>::userChemStep
             << "cannot load " << modelFile << ": " << err << exit(FatalError);
     }
 
+    // Projection of the surrogate output (experiment E1): abundance (default, as trained) | uniform | clip
+    const word projection(coeffsDict_.getOrDefault<word>("projection", "abundance"));
+    int projMode = CM_PROJ_ABUNDANCE;
+    if (projection == "uniform") projMode = CM_PROJ_UNIFORM;
+    else if (projection == "clip") projMode = CM_PROJ_CLIP;
+    else if (projection != "abundance")
+    {
+        FatalErrorInFunction
+            << "projection " << projection << ": expected abundance, uniform or clip"
+            << exit(FatalError);
+    }
+    if (projMode != CM_PROJ_ABUNDANCE)
+    {
+        if (ens_) cme_set_projection(ens_, projMode);
+        else cm_set_projection(model_, projMode);
+        Info<< "userChemStep: projection " << projection << endl;
+    }
+
     // Species by name, ignoring case
     const auto& thermos = this->specieThermo();
     const label nModel = cm_n_species(model_);

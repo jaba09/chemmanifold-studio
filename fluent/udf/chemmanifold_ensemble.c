@@ -148,6 +148,12 @@ const char *cme_species_name(const cm_ensemble *e, int k) { return cm_species_na
 int cme_blend(const cm_ensemble *e) { return e->blend; }
 cm_model *cme_member(const cm_ensemble *e, int i) { return (i >= 0 && i < e->n) ? e->m[i] : NULL; }
 
+void cme_set_projection(cm_ensemble *e, int mode)
+{
+    int i;
+    for (i = 0; i < e->n; i++) cm_set_projection(e->m[i], mode);
+}
+
 int cme_is_ensemble_file(const char *path)
 {
     FILE *f = fopen(path, "r");

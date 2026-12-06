@@ -4,7 +4,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS = 22
-_L = ctypes.CDLL(os.path.join(HERE, "libe0_v2.so"))
+_L = ctypes.CDLL(os.path.join(HERE, os.environ.get("E0_LIB", "libe0_v2.so")))   # libe0_v3.so: E1 projection option
 _D = ctypes.POINTER(ctypes.c_double)
 _I = ctypes.POINTER(ctypes.c_int)
 _L.e0_sur_load.restype = ctypes.c_void_p
@@ -29,11 +29,14 @@ def _p(a, t=_D):
 
 
 class Surrogate:
-    def __init__(self, path, T_freeze=450.0, max_substeps=50):
+    def __init__(self, path, T_freeze=450.0, max_substeps=50, projection=None):
         self.path = path
         self.h = _L.e0_sur_load(path.encode(), T_freeze, max_substeps)
         if not self.h:
             raise RuntimeError(f"cannot load {path}")
+        if projection is not None:   # 0 abundance (default), 1 uniform, 2 clip; libe0_v3.so only
+            _L.e0_sur_set_projection.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            _L.e0_sur_set_projection(self.h, int(projection))
         self.n_members = _L.e0_sur_n_members(self.h)
         self.dt_min, self.dt_max = _L.e0_sur_dt_min(self.h), _L.e0_sur_dt_max(self.h)
 

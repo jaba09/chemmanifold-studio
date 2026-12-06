@@ -38,6 +38,11 @@ extern "C" {
 
 typedef struct cm_model cm_model;
 
+/* Projection of the network output onto the admissible set (cm_set_projection) */
+#define CM_PROJ_ABUNDANCE 0   /* abundance-weighted active-set element projection (default, as trained) */
+#define CM_PROJ_UNIFORM   1   /* unit-weight (Euclidean) element projection, then clip and renormalise */
+#define CM_PROJ_CLIP      2   /* clip negatives and renormalise only: elements not conserved */
+
 typedef struct {
     double T_freeze;      /* K; cells colder than this are not advanced (0 = advance all) */
     int max_substeps;     /* surrogate steps per call at most; dt beyond max_substeps*dt_max is cut */
@@ -64,6 +69,10 @@ void cm_default_options(cm_options *o);
 /* Load a model file. Returns NULL on failure and writes a message into err. */
 cm_model *cm_load(const char *path, char *err, int errlen);
 void cm_free(cm_model *m);
+
+/* Select the projection (CM_PROJ_*) used by cm_step / cm_advance for this model; default abundance. */
+void cm_set_projection(cm_model *m, int mode);
+int cm_projection(const cm_model *m);
 
 int cm_n_species(const cm_model *m);
 const char *cm_species_name(const cm_model *m, int k);

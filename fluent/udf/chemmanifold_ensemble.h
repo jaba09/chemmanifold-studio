@@ -50,6 +50,9 @@ int cme_blend(const cm_ensemble *e);
  * stand for the ensemble (all members are checked to have the same species at load). */
 cm_model *cme_member(const cm_ensemble *e, int i);
 
+/* cm_set_projection on every member. */
+void cme_set_projection(cm_ensemble *e, int mode);
+
 /* 1 if the file at path is an ensemble file (starts with chemmanifold_ensemble), else 0. */
 int cme_is_ensemble_file(const char *path);
 

@@ -10,8 +10,10 @@ chemistry plug-ins as the COVLOOP burners, so that a surrogate runs here exactly
              dy_f/dt = u_in - S_L(model) (both at the fresh side).
   mixlayer : time-developing 1D diffusion flame. Closed end y = 0 (wall, adiabatic), outlet y = Ly. Mixture
              fraction Z(y) = 0.5 erfc((y - y0)/delta0) (fuel at the wall side), each cell started at the
-             HP-equilibrium state of its Z (majors only, NOx = 0), so the flame is lit at t = 0 and then
-             thickens by diffusion: a non-premixed analogue for Case A (peak T, integrated HRR vs time).
+             Burke-Schumann state of its Z (complete combustion, no radicals, NOx = 0), so the flame is lit at
+             t = 0 and then thickens by diffusion: a non-premixed analogue for Case A (peak T, integrated HRR
+             vs time). (An HP-equilibrium start is wrong on the rich side: the equilibrium of pure CH4 has no
+             CH4 left, and dropping the non-major species leaves pure H2 there.)
 
 Chemistry: --model arc22 (DI, arcChemStep) or --model DIR (userChemStep with DIR/chemmanifold_model.txt, pure
 surrogate, T_freeze 450, no OOD fallback, as openfoam/covloop/caseA/run_legA.sh).
@@ -37,17 +39,21 @@ SL_ARC = {0.7: 0.1909, 1.0: 0.3701, 1.3: 0.2291}  # own 1D solver, constant Lewi
 
 
 def mix_state(g, Z, T_fuel=298.0, T_ox=298.0, burnt=True):
-    """Return (T, Y dict) of fuel/air mixture at mixture fraction Z, equilibrated HP if burnt (majors only)."""
+    """Return (T, Y dict) of the fuel/air mixture at mixture fraction Z; burnt: Burke-Schumann state (complete
+    combustion CH4 + 2 O2 -> CO2 + 2 H2O of the deficient reactant, adiabatic at the mixing enthalpy, no
+    dissociation: fuel + products on the rich side, air + products on the lean side)."""
     fuel = ct.Solution(SKEL); fuel.TPX = T_fuel, ct.one_atm, "CH4:1"
     ox = ct.Solution(SKEL); ox.TPX = T_ox, ct.one_atm, AIR
     Y = Z * fuel.Y + (1 - Z) * ox.Y
     h = Z * fuel.enthalpy_mass + (1 - Z) * ox.enthalpy_mass
+    if burnt:
+        W = g.molecular_weights; i = g.species_index
+        n = Y / W                                    # kmol/kg
+        e = min(n[i("CH4")], 0.5 * n[i("O2")])       # reaction extent
+        n[i("CH4")] -= e; n[i("O2")] -= 2 * e; n[i("CO2")] += e; n[i("H2O")] += 2 * e
+        Y = np.maximum(n * W, 0.0); Y /= Y.sum()
     g.HPY = h, ct.one_atm, Y
-    if burnt:
-        g.equilibrate("HP")
     out = {s: g.Y[g.species_index(s)] for s in SPECIES}
-    if burnt:
-        out = {s: (v if s in MAJORS else 0.0) for s, v in out.items()}
     tot = sum(out.values())
     return g.T, {s: v / tot for s, v in out.items()}
 
@@ -71,11 +77,14 @@ def main():
     ap.add_argument("--y0", type=float, default=0.008)
     ap.add_argument("--delta0", type=float, default=5e-4, help="mixlayer initial erfc thickness [m]")
     ap.add_argument("--end", type=float, default=0.01)
-    ap.add_argument("--write", type=float, default=2e-4)
+    ap.add_argument("--write", type=float, default=None, help="field write interval (default: end time only)")
+    ap.add_argument("--profiles", type=float, default=1e-3, help="line-sample interval of T/Qdot/species [s]")
     ap.add_argument("--model", default="arc22")
     ap.add_argument("--maxDeltaT", type=float, default=1e-5)
     ap.add_argument("--maxCo", type=float, default=0.4)
     a = ap.parse_args()
+    if a.write is None:
+        a.write = a.end
     out = a.out
     for d in ("0.orig", "constant", "system"):
         os.makedirs(os.path.join(out, d), exist_ok=True)
@@ -102,7 +111,7 @@ def main():
                          "frontAndBack": ["type empty;"]}
         Ubc = "    inlet { type fixedValue; value uniform (0 %g 0); }\n" % uin
         inlet_type = "patch"
-        info = "premixed phi %g, u_in %.4f m/s, Tb %.1f K" % (a.phi, uin, Tb)
+        info = "premixed phi %g, u_in %.4f m/s, Tb %.1f K, Y_CH4_u %.8f" % (a.phi, uin, Tb, fresh["CH4"])
     else:
         Zs = 0.5 * erfc((y - a.y0) / a.delta0)
         T = np.empty(N); Yf = {s: np.empty(N) for s in SPECIES}
@@ -206,6 +215,48 @@ writePrecision 10;
 timeFormat general;
 timePrecision 8;
 runTimeModifiable true;
+
+functions
+{{
+    integ
+    {{
+        type            volFieldValue;
+        libs            ( fieldFunctionObjects );
+        writeControl    timeStep;
+        writeInterval   1;
+        writeFields     false;
+        log             false;
+        regionType      all;
+        operation       volIntegrate;
+        fields          ( Qdot CH4 T );
+    }}
+    Tmax
+    {{
+        type            fieldMinMax;
+        libs            ( fieldFunctionObjects );
+        writeControl    timeStep;
+        writeInterval   1;
+        log             false;
+        location        true;
+        mode            magnitude;
+        fields          ( T );
+    }}
+    profiles
+    {{
+        type            sets;
+        libs            ( sampling );
+        writeControl    adjustableRunTime;
+        writeInterval   {a.profiles};
+        log             false;
+        setFormat       raw;
+        interpolationScheme cell;
+        fields          ( T Qdot CH4 O2 CO NO OH );
+        sets
+        {{
+            line {{ type midPoint; axis y; start ({dz/2} 0 {dz/2}); end ({dz/2} {a.Ly} {dz/2}); }}
+        }}
+    }}
+}}
 """)
     shutil.copy(os.path.join(HERE, "fvSchemes"), os.path.join(s, "fvSchemes"))
     shutil.copy(os.path.join(HERE, "fvSolution"), os.path.join(s, "fvSolution"))

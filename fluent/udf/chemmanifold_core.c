@@ -80,6 +80,8 @@ struct cm_model {
     int n_land;
     const double *land, *land_thr;                              /* n_land x F, 1 */
 
+    int proj_mode;                                 /* CM_PROJ_*: projection of the network output (0 default) */
+
     int n_arrays;
     cm_array *arrays;
 };
@@ -470,12 +472,56 @@ static void solve_small(int n, double G[CM_MAX_ELEMENTS][CM_MAX_ELEMENTS], doubl
     }
 }
 
+/* Alternative projections (experiment E1, H6 follow-up), selected by cm_set_projection:
+ *   CM_PROJ_UNIFORM: minimum-norm element correction with unit weights (Euclidean projection onto
+ *                    {A Y = A Y0}), then max(., 0) and renormalisation to sum(Y0).
+ *   CM_PROJ_CLIP:    max(., 0) and renormalisation to sum(Y0) only (elements not conserved). */
+static void project_alt(const cm_model *m, const double *Y0, double *Y)
+{
+    const int Ns = m->Ns, Ne = m->Ne;
+    double G[CM_MAX_ELEMENTS][CM_MAX_ELEMENTS], r[CM_MAX_ELEMENTS], s0 = 0.0, s1 = 0.0;
+    int i, j, k;
+    if (m->proj_mode == CM_PROJ_UNIFORM) {
+        for (i = 0; i < Ne; i++) {
+            const double *Ai = m->A + i * Ns;
+            r[i] = 0.0;
+            for (k = 0; k < Ns; k++) r[i] += Ai[k] * (Y[k] - Y0[k]);
+            for (j = 0; j < Ne; j++) {
+                const double *Aj = m->A + j * Ns;
+                double s = 0.0;
+                for (k = 0; k < Ns; k++) s += Ai[k] * Aj[k];
+                G[i][j] = s + (i == j ? CM_RIDGE : 0.0);
+            }
+        }
+        solve_small(Ne, G, r);
+        for (k = 0; k < Ns; k++) {
+            double s = 0.0;
+            for (i = 0; i < Ne; i++) s += r[i] * m->A[i * Ns + k];
+            Y[k] -= s;
+        }
+    }
+    for (k = 0; k < Ns; k++) {
+        if (Y[k] < 0.0) Y[k] = 0.0;
+        s0 += Y0[k];
+        s1 += Y[k];
+    }
+    if (s1 > 0.0)
+        for (k = 0; k < Ns; k++) Y[k] *= s0 / s1;
+}
+
+void cm_set_projection(cm_model *m, int mode) { m->proj_mode = mode; }
+int cm_projection(const cm_model *m) { return m->proj_mode; }
+
 /* NullSpaceProjection.forward: Y (in: candidate, out: projected) onto {Y >= 0, A Y = A Y0}. */
 static void project(const cm_model *m, const double *Y0, double *Y)
 {
     const int Ns = m->Ns, Ne = m->Ne;
     double G[CM_MAX_ELEMENTS][CM_MAX_ELEMENTS], r[CM_MAX_ELEMENTS], w[CM_MAX_SPECIES];
     int it, i, j, k;
+    if (m->proj_mode != CM_PROJ_ABUNDANCE) {
+        project_alt(m, Y0, Y);
+        return;
+    }
     for (k = 0; k < Ns; k++)
         if (Y[k] < 0.0) Y[k] = 0.0;
     for (it = 0; it < CM_N_ACTIVE; it++) {
