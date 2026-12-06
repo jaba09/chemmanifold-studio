@@ -1,0 +1,21 @@
+# Experiment log (pre-registered)
+
+Plan: "A hypothesis-driven plan to replace COVLOOP" (Claude Doc, 6 Dec 2026,
+https://claude.ai/artifact/JuVBQFsVaGvfGYKL6MK23D). Rules: one recipe field changed per comparison; predictions
+and thresholds are written here BEFORE the run; results and verdicts (supported / refuted / inconclusive) are
+added after it and never edited away. Training data only from physics exploration with ARC22 labels; CFD
+states only as starting states; DI and shadow DI only for comparison.
+
+Notation: s_k = d ln S_L / d ln omega_k (ARC22, band k); beta_k = band-k heat-release bias of a model on its
+own coupled states (one-step, same states, cell dt); predicted flame-speed error P = sum_k s_k beta_k.
+T bands [K]: 300-450-600-800-1000-1200-1400-1600-1800-2000-2400.
+
+| ID | Date (CET) | Hypothesis | Prediction (fixed before the run) | Runs / data | Result | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| E0-a | 2026-12-06 11:30 | H1 | Spearman rho(P, observed Case B front drift at 2 ms and 10 ms) >= 0.8 over all models with saved legs; sign of P matches the drift direction in >= 90 % of models; rho(mean one-step HRR error on reference fields, drift) < 0.5. Refuted if rho(P) < 0.5. | saved COVLOOP legs on sim1 (results/e0/) | pending | pending |
+| E0-b | 2026-12-06 11:30 | H2 | Mass fraction of visited states with spurious growth (rho(J_model) > 1.001 where rho(J_ARC22) < 1.001, conserved directions removed) is >= 10x higher for models that lost the flame (iter4 s0/s1, rel05_hrr_s0) or formed a cold pocket (ens_s0123 Case A after 15 ms) than for models that held; growth cells sit where the loss starts. Refuted if the distributions overlap. | same | pending | pending |
+| E0-c | 2026-12-06 11:30 | H3 (partial) | One-step error vs distance d to the nearest training input follows c d^p with p equal within +-0.3 across T bands and models. Refuted if the error is flat in d within a band. | same | pending | pending |
+| E0-d | 2026-12-06 11:30 | H6 | With the projection in the loss, switching post-hoc projection/clipping off moves every beta_k by < 2 % (iter2 proj, ens_s0123, ens_noxb_s0123). Refuted if any band moves > 2 %. | same | pending | pending |
+| E0-s | 2026-12-06 11:30 | (input to H1) | s_k from ARC22 1D flames (scripts/40): sum over bands ~ 0.5 (ZFK); most weight in the 1400-2000 K reaction-zone bands; preheat bands (< 1000 K) small but nonzero. No pass/fail: these are measured constants. | cloud, results/e0/sk_sensitivity_*.csv | pending | - |
+| E1-a | (not started) | bench predicts burners | Rank correlation between 1D-bench front drift (premixed phi 1.0) and Case B 2 ms front drift >= 0.8 over the existing models. Refuted if < 0.5. | openfoam/bench1d | - | - |
+| E1-b | (not started) | H8 | Bench front drift per ms changes by less than the seed spread when the CFD time step is halved or doubled (maxDeltaT and maxCo x0.5, x2). | openfoam/bench1d | - | - |
