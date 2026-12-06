@@ -143,10 +143,18 @@ def main():
         cells = {"bin": b, "mass": rho * V, "ood": ood, "reacting": reacting_mask(Tq, cc)}
         summ, _ = coverage(cells, {"bin": b[act], "pass": ps}, None)
         summ.update({"checks": int(len(act)), "check_fail": float(1 - ps.mean()), "dt": dt})
+        # Mass-weighted one-step pass fraction over the cells the surrogate acts on (T >= 450 K): fixed denominator,
+        # no per-bin threshold (C_ref's 10 % bin rule and 6-check minimum make it 0/1 on these snapshots).
+        m_act = (rho * V)[act]
+        summ["P_ref"] = float((m_act * ps).sum() / m_act.sum())
+        for lo, hi in ((450, 1000), (1000, 1500), (1500, 1900), (1900, 4000)):
+            sel = (T[act] >= lo) & (T[act] < hi)
+            summ[f"P_ref_{lo}_{hi}"] = float((m_act[sel] * ps[sel]).sum() / max(m_act[sel].sum(), 1e-300))
         res["ref"][name] = summ
         print(f"[{a.label}] C_ref {name}: C {summ['C']:.4f} C_data {summ['C_data']:.4f} (one-step fail "
               f"{100 * summ['check_fail']:.1f} % of {len(act)} cells, dt {dt:.3g}; OOD mass {summ['mass_ood']:.3f}, "
-              f"shadow-hole mass {summ['mass_shadow_fail']:.3f})", flush=True)
+              f"shadow-hole mass {summ['mass_shadow_fail']:.3f}); P_ref (mass-weighted one-step pass, T>=450 K) {summ['P_ref']:.4f}; "
+              f"by band 450-1000/1000-1500/1500-1900/>1900: " + "/".join(f"{summ[k]:.3f}" for k in summ if k.startswith("P_ref_")), flush=True)
     for lg in a.leg:
         name, dirs, Vf, shf = lg.split(":")
         Ts, bs, ms, oo = [], [], [], []
