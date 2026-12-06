@@ -10,14 +10,49 @@ cd $R; LOG=logs/ablation.walltime; mkdir -p ablation7 coverage
 SP="H2 H O O2 OH H2O HO2 H2O2 CH4 CH3 CO CO2 CH2O CH3OH C2H2 C2H4 C2H6 N2 NO NO2 N2O HCN"
 FM="flowRatePatch(name=wall-fff-fluid-exhaust),flowRatePatch(name=outlet-lab)"; NM="outletNOx_wall-fff-fluid-exhaust,outletNOx_outlet-lab"
 echo "waiting for covloop-iter6-25 $(date -Is)" >> $LOG
-while systemctl --user is-active -q covloop-iter6-25; do sleep 60; done
+while systemctl --user is-active -q covloop-iter6-25; do sleep 60; done   # (stopped 6 Dec; iter6n0 legs run below)
 echo "start $(date -Is) $(cd $W; git rev-parse --short HEAD)" >> $LOG
 members() { local d=$1; shift; local o=""; for s in "$@"; do o="$o${o:+,}$R/$d$s"; done; echo $o; }
+gateB() { # name model_dir cores [case prefix]
+  bash $T/diskguard.sh $LOG 3
+  local C=${4:-caseB_moe_7}_${1}_2ms
+  taskset -c $3 bash $T/run_leg.sh $2 $C 0.052 0.0001 > logs/$C.runleg 2>&1
+  $P -I $T/leg_gate.py $R/$C > $R/$C/gate.txt 2>&1; local g=$?
+  $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$C/shadow.npz $R/$C/processor*/shadowDI.csv > $R/$C/shadow.txt 2>&1
+  echo "gate B $1: $(tail -1 $R/$C/gate.txt) | $(grep 'NO (T0' $R/$C/shadow.txt) $(date -Is)" >> $LOG
+  [ -n "${PREP_B:-}" ] && taskset -c $3 bash $T/nobudget_prep.sh $C 0.051 0.052 > logs/cov_prep_$C.log 2>&1
+  bash $T/cleanleg.sh $C >> $LOG 2>&1; return $g
+}
+legB10() { bash $T/diskguard.sh $LOG 3; local C=caseB_moe_7_${1}_10ms
+  taskset -c $3 bash $T/run_leg.sh $2 $C 0.06 0.0005 > logs/$C.runleg 2>&1
+  $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$C/shadow.npz $R/$C/processor*/shadowDI.csv > $R/$C/shadow.txt 2>&1
+  echo "10ms $1 done $(date -Is) | $(head -1 $R/$C/shadow.txt) | $(grep 'NO (T0' $R/$C/shadow.txt)" >> $LOG
+  bash $T/cleanleg.sh $C >> $LOG 2>&1; }
+legA() { # name model_dir cores [case prefix] [NO-budget members]
+  bash $T/diskguard.sh $LOG 3; local C=${4:-caseA25_moe_7}_$1
+  FIXWALL=1 bash $T/run_legA.sh $2 $C 0.325 0.0025 $3 > logs/$C.runleg 2>&1; local rc=$?
+  $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$C/shadow.npz $R/$C/processor*/shadowDI.csv > $R/$C/shadow.txt 2>&1
+  echo "leg25 $1 rc=$rc $(date -Is) | $(head -1 $R/$C/shadow.txt) | $(grep 'NO (T0' $R/$C/shadow.txt)" >> $LOG
+  taskset -c $3 bash $T/prepA.sh $C 0.305 0.31 0.315 0.32 0.325 > logs/scoreprep_$C.log 2>&1
+  if [ -n "${5:-}" ]; then
+    taskset -c $3 bash $T/prepA_full.sh $C 0.31 0.3125 0.3175 0.32 > logs/nobudgetA_prep_$C.log 2>&1
+    taskset -c $3 $P -I $W/scripts/34_no_budget.py $R/${C}_full $5 --leg $R/$C --V $R/caseA_diag/0.3075/V --depth 0.013888889 \
+      --flow-mon "$FM" --nox-mon "$NM" --no-col 2 --times 0.31 0.3125 0.3175 0.32 --pairs --np 8 --out $R/nobudget/$C.json > logs/nobudget_$C.log 2>&1
+    echo "nobudgetA $C rc=$? $(date -Is)" >> $LOG
+  fi
+  bash $T/cleanleg.sh $C >> $LOG 2>&1; }
+# ---------------- iteration 6 w-nox 0 legs (paused 6 Dec for the full disk): Case B 2 ms gate (0-7) + Case A 25 ms leg (8-15)
+N0=$R/iter6/nox0_s0,$R/iter6/nox0_s1,$R/iter6/nox0_s2,$R/iter6/nox0_s3
+n=ens_iter6n0; mkdir -p iter6/$n; cp iter6/nox0_s0/chemmanifold_tests.txt iter6/$n/
+{ echo "chemmanifold_ensemble 1"; echo "# COVLOOP iter6 deep ensemble (no NOx loss, w-hrr 20, Case A seeds), blend mean"; echo "blend mean"; echo "n_species 22"; echo "species $SP"; echo "members 4";
+  for s in 0 1 2 3; do echo "member $R/iter6/nox0_s$s/chemmanifold_model.txt -1e30 1e30 0 -1e30 1e30 0"; done; } > iter6/$n/chemmanifold_model.txt
+taskset -c 0-15 $P -I $W/scripts/33_moe_onestep_cells.py iter6/nox0_s0 iter6/nox0_s1 iter6/nox0_s2 iter6/nox0_s3 --cells ablate/cells_B_test.npz ablate/cells_A_test.npz iter3/test_projleg_shadow.npz --np 16 --out iter6/g0c_n0.json > logs/iter6_g0c_n0.log 2>&1
+( PREP_B=1 gateB ens_iter6n0 $R/iter6/ens_iter6n0 0-7 caseB_moe_6; g=$?; echo "gate B ens_iter6n0 rc=$g" >> logs/iter6_25.walltime; tail -1 $LOG | grep "gate B ens_iter6n0" >> logs/iter6_25.walltime ) &
+legA ens_iter6n0 $R/iter6/ens_iter6n0 8-15 caseA25_moe $N0 &
+wait
 # ---------------- (0) coverage
 NB=$R/nobudget
-for c in caseB_moe_iter3elem_10ms; do $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$c/shadow.npz $R/$c/processor*/shadowDI.csv > $R/$c/shadow.txt 2>&1; done
-taskset -c 0-15 bash $T/nobudget_prep.sh caseB_moe_6_ens_iter6_2ms 0.051 0.052 > logs/cov_prep_iter6B.log 2>&1
-taskset -c 0-15 bash $T/nobudget_prep.sh caseB_moe_6_ens_iter6n0_2ms 0.051 0.052 > logs/cov_prep_iter6n0B.log 2>&1
+for c in caseB_moe_iter3elem_10ms; do $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$c/shadow.npz $R/$c/shadowDI/*.csv > $R/$c/shadow.txt 2>&1; done
 REFS="--ref B:$NB/caseB_smoke50_ref/0.05:$NB/caseB_smoke50_ref/0.05/V --ref A:$R/caseA_arc22_ctrl_fix_full/0.31:$R/caseA_diag/0.3075/V:2e-5"
 LB() { echo "--leg $1:$NB/$2/0.052,$NB/$2/0.0555,$NB/$2/0.0585:$NB/$2/0.06/V:$R/$2/shadow.npz"; }
 LA() { echo "--leg $1:$R/${2}_full/0.31,$R/${2}_full/0.3175,$R/${2}_full/0.32:$R/caseA_diag/0.3075/V:$R/$2/shadow.npz"; }
@@ -29,7 +64,7 @@ cov iter4b --model $(members iter4b/seed_s 0 1 2 3) $REFS $(LB B10 caseB_moe_4b_
 cov iter6 --model $(members iter6/noxb_s 0 1 2 3) $REFS $(LB2 B2 caseB_moe_6_ens_iter6_2ms) $(LA A25 caseA25_moe_ens_iter6)
 cov iter6n0 --model $(members iter6/nox0_s 0 1 2 3) $REFS $(LB2 B2 caseB_moe_6_ens_iter6n0_2ms) $(LA A25 caseA25_moe_ens_iter6n0)
 # ---------------- recipe choice
-if grep -q "gate B ens_iter6n0: .*GATE PASS" logs/iter6_25.walltime; then WN=0; D6=nox0; else WN=2; D6=nox2; fi
+if grep -q "gate B ens_iter6n0: .*GATE PASS" $LOG; then WN=0; D6=nox0; else WN=2; D6=nox2; fi
 echo "recipe: w-hrr 20, w-nox $WN (D6 = iter6/${D6}_s0-3) $(date -Is)" >> $LOG
 nsum() { $P -c "import numpy as np,sys; print(sum(len(np.load(f)['T']) for f in sys.argv[1:]))" "$@"; }
 S3="iter1/pairs_seeded.npz iter2/pairs_seeded.npz iter3/pairs_seeded.npz"; S4="$S3 iter4/pairs_seeded.npz"; S6="$S4 iter6/pairs_seeded.npz"
@@ -54,21 +89,6 @@ for n in D3 D4 D6 D6x12; do mkens $n; done
 taskset -c 0-15 $P -I $W/scripts/33_moe_onestep_cells.py $(for n in D3 D4 D6 D6x12; do for s in 0 1 2 3; do echo -n "ablation7/${n}_s$s "; done; done) \
   --cells ablate/cells_B_test.npz ablate/cells_A_test.npz iter3/test_projleg_shadow.npz --np 16 --out ablation7/g0c.json > logs/ablation7_g0c.log 2>&1
 echo "g0c done $(date -Is)" >> $LOG
-gateB() { # name model_dir cores
-  local C=caseB_moe_7_${1}_2ms
-  taskset -c $3 bash $T/run_leg.sh $2 $C 0.052 0.0001 > logs/$C.runleg 2>&1
-  $P -I $T/leg_gate.py $R/$C > $R/$C/gate.txt 2>&1; local g=$?
-  $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$C/shadow.npz $R/$C/processor*/shadowDI.csv > $R/$C/shadow.txt 2>&1
-  echo "gate B $1: $(tail -1 $R/$C/gate.txt) | $(grep 'NO (T0' $R/$C/shadow.txt) $(date -Is)" >> $LOG; return $g
-}
-legB10() { local C=caseB_moe_7_${1}_10ms
-  taskset -c $3 bash $T/run_leg.sh $2 $C 0.06 0.0005 > logs/$C.runleg 2>&1
-  $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$C/shadow.npz $R/$C/processor*/shadowDI.csv > $R/$C/shadow.txt 2>&1
-  echo "10ms $1 done $(date -Is) | $(head -1 $R/$C/shadow.txt) | $(grep 'NO (T0' $R/$C/shadow.txt)" >> $LOG; }
-legA() { local C=caseA25_moe_7_$1
-  FIXWALL=1 bash $T/run_legA.sh $2 $C 0.325 0.0025 $3 > logs/$C.runleg 2>&1; local rc=$?
-  $P -I $W/openfoam/covloop/shadow_to_npz.py $R/$C/shadow.npz $R/$C/processor*/shadowDI.csv > $R/$C/shadow.txt 2>&1
-  echo "leg25 $1 rc=$rc $(date -Is) | $(head -1 $R/$C/shadow.txt) | $(grep 'NO (T0' $R/$C/shadow.txt)" >> $LOG; }
 # per-seed Case B 2 ms legs (spread), 2 at a time
 for n in D3 D4 D6 D6x12; do
   gateB ${n}_s0 $R/ablation7/${n}_s0 0-7 & gateB ${n}_s1 $R/ablation7/${n}_s1 8-15 & wait
