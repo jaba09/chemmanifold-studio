@@ -19,3 +19,12 @@ T bands [K]: 300-450-600-800-1000-1200-1400-1600-1800-2000-2400.
 | E0-s | 2026-12-06 11:30 | (input to H1) | s_k from ARC22 1D flames (scripts/40): sum over bands ~ 0.5 (ZFK); most weight in the 1400-2000 K reaction-zone bands; preheat bands (< 1000 K) small but nonzero. No pass/fail: these are measured constants. | cloud, results/e0/sk_sensitivity_*.csv | pending | - |
 | E1-a | (not started) | bench predicts burners | Rank correlation between 1D-bench front drift (premixed phi 1.0) and Case B 2 ms front drift >= 0.8 over the existing models. Refuted if < 0.5. | openfoam/bench1d | - | - |
 | E1-b | (not started) | H8 | Bench front drift per ms changes by less than the seed spread when the CFD time step is halved or doubled (maxDeltaT and maxCo x0.5, x2). | openfoam/bench1d | - | - |
+
+## Amendments (written before the results they concern)
+
+- 2026-12-06 12:20 CET, E0-b (H2): sim1 reports that ARC22 itself has spectral radius > 1.001 in about 23 % of the
+  mass (physical explosive modes in the preheat/reaction zone), so the pre-registered definition is kept as the
+  primary metric and one secondary metric is added before any H2 result is seen: excess growth
+  rho(J_model) - rho(J_ARC22) > 0.01 per cell, mass-weighted, same comparison (collapsed vs holding >= 10x).
+- 2026-12-06 12:20 CET, E0-s: base flames reproduce VALIDATION.md (phi 0.7 / 1.0 / 1.3: 19.086 / 37.013 /
+  22.910 cm/s). Perturbed flames restart from these and run 3 ms; s_k from the second half of each run.
