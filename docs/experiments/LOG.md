@@ -31,3 +31,13 @@ T bands [K]: 300-450-600-800-1000-1200-1400-1600-1800-2000-2400.
 - 2026-12-06 evening, correction: the E0-b prediction text names an ens_s0123 Case A cold pocket after 15 ms. The
   E0 outcome table finds none in the 25 ms FIXWALL leg (min T >= 299.99 K); only ens_iter6n2 has an in-flame cold
   pocket (from 20 ms). The earlier note came from the HRR swing, not from T.
+
+## E1 and projection test (pre-registered 2026-12-06 21:50 CET, before any run)
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E1-v | bench valid | ARC22 premixed S_L from the OpenFOAM bench within 2 % of 19.09 / 37.01 / 22.91 cm/s (phi 0.7 / 1.0 / 1.3) | any phi off by > 2 % (bench not usable until fixed) |
+| E1-a | bench predicts burners | Spearman(bench premixed phi 1.0 front drift, Case B 2 ms axis shift) >= 0.8 over the 23 models; bench mixlayer peak-T error ranks Case A legs the same way (rho >= 0.6, fewer models) | rho < 0.5 |
+| E1-b | H8 | bench front drift per ms changes by less than the 4-member spread of seed_s0..s3 when maxDeltaT and maxCo are halved or doubled, for both ARC22 and ens_s0123 | change > that spread for the surrogate only |
+| P-1 | H6 (projection bias) | with `uniform` or `clip` instead of `abundance`, the one-step Case B beta in the 1200-1800 K bands rises by 1-4 pp and the Case A 1000-1600 K beta by > 10 pp, for all 6 models | rise < 1 pp in Case B for the majority of models |
+| P-2 | projection -> drift | on the bench, `uniform` reduces the |front drift| of the 6 models relative to `abundance` (median reduction > 0, at least 5 of 6) | reduction in 3 or fewer of 6 |
