@@ -52,10 +52,15 @@ def flame_speed(args):
         t, fr, v, wall, sol = m.run()
         np.save(base, sol.y[:, -1])
         late = v[len(v) // 2:]
-    else:  # restart from the converged ARC22 flame; the speed relaxes within ~1 flame time (~1 ms)
+    else:  # restart (each result cached in CACHE/res_*.txt, so an interrupted run resumes)
+        rf = os.path.join(CACHE, "res_phi%.2f_%g_%g_%+g.txt" % (phi, lo, hi, eps))
+        if os.path.exists(rf):
+            return tuple(np.loadtxt(rf))
+ from the converged ARC22 flame; the speed relaxes within ~1 flame time (~1 ms)
         m.y0 = np.load(base)
         t, fr, v, wall, sol = m.run(tend=TEND_PERT, nout=16)
         late = v[len(v) // 2:]
+        np.savetxt(rf, [[phi, lo, hi, eps, late.mean(), late.std(), time.time() - t0]])
     return phi, lo, hi, eps, late.mean(), late.std(), time.time() - t0
 
 
