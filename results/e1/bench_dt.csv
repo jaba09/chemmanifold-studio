@@ -1,4 +1,7 @@
 case,t_last,complete,uin,fit_from,drift,S_L,y_front_end,Tmax_end,wall_s,rc,model,projection,dt_scale
 arc22_p10,0.01,True,0.3701,0.005,0.0137855,0.356314,0.00824548,2216.98,2042,0,arc22,abundance,1
 dt_arc22_x05,0.01,True,0.3701,0.005,0.00913739,0.360963,0.00819794,2216.91,2083,0,arc22,abundance,0.5
+dt_arc22_x2,0.01,True,0.3701,0.005,0.0168077,0.353292,0.00828611,2205.74,4462,0,arc22,abundance,2
+dt_ens_s0123_x05,0.01,True,0.3701,0.005,-0.0298481,0.399948,0.00787774,2281.92,1568,0,iter4b/ens_s0123,abundance,0.5
+dt_ens_s0123_x2,0.01,True,0.3701,0.005,0.0254396,0.34466,0.00836056,2289.9,525,0,iter4b/ens_s0123,abundance,2
 m_iter4b__ens_s0123_p10,0.01,True,0.3701,0.005,0.00535135,0.364749,0.00819785,2309.16,798,0,iter4b/ens_s0123,abundance,1
