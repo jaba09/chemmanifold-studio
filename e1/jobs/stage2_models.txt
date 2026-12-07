@@ -1,0 +1,46 @@
+m_iter4b__ens_s0123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/ens_s0123
+m_iter4b__ens_s0123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/ens_s0123
+m_iter4b__ens_s123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/ens_s123
+m_iter4b__ens_s123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/ens_s123
+m_iter4b__g10_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/g10_s0
+m_iter4b__g10_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/g10_s0
+m_iter4b__seed_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s0
+m_iter4b__seed_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s0
+m_iter4b__seed_s1_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s1
+m_iter4b__seed_s1_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s1
+m_iter4b__seed_s2_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s2
+m_iter4b__seed_s2_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s2
+m_iter4b__seed_s3_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s3
+m_iter4b__seed_s3_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s3
+m_iter5__ens_mix8_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter5/ens_mix8
+m_iter5__ens_mix8_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter5/ens_mix8
+m_iter5__ens_nox_s0123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter5/ens_nox_s0123
+m_iter5__ens_nox_s0123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter5/ens_nox_s0123
+m_iter5__nox_s1_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter5/nox_s1
+m_iter5__nox_s1_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter5/nox_s1
+m_iter5__nox_s2_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter5/nox_s2
+m_iter5__nox_s2_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter5/nox_s2
+m_iter5b__ens_noxb_s0123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter5b/ens_noxb_s0123
+m_iter5b__ens_noxb_s0123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter5b/ens_noxb_s0123
+m_iter6__ens_iter6_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter6/ens_iter6
+m_iter6__ens_iter6_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter6/ens_iter6
+m_iter6__ens_iter6n2_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter6/ens_iter6n2
+m_iter6__ens_iter6n2_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter6/ens_iter6n2
+m_iter2__elem_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter2/elem
+m_iter2__elem_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter2/elem
+m_iter3__elem_g_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter3/elem_g_s0
+m_iter3__elem_g_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter3/elem_g_s0
+m_iter3__elem_g_s1_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter3/elem_g_s1
+m_iter3__elem_g_s1_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter3/elem_g_s1
+m_iter1__rel05_hrr_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter1/rel05_hrr_s0
+m_iter1__rel05_hrr_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter1/rel05_hrr_s0
+m_ablate__ignmix_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/ablate/ignmix_s0
+m_ablate__ignmix_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/ablate/ignmix_s0
+m_iter3__elem_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter3/elem
+m_iter3__elem_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter3/elem
+m_iter4__elem_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4/elem_s0
+m_iter4__elem_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4/elem_s0
+m_iter4__elem_s1_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4/elem_s1
+m_iter4__elem_s1_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4/elem_s1
+m_iter2__proj_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter2/proj
+m_iter2__proj_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter2/proj

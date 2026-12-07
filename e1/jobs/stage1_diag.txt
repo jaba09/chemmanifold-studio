@@ -1,0 +1,2 @@
+diag_arc22_p07_x05 --mode premixed --phi 0.7 --maxDeltaT 5e-6 --maxCo 0.2
+diag_arc22_p10_x025 --mode premixed --phi 1.0 --maxDeltaT 2.5e-6 --maxCo 0.1

@@ -8,7 +8,7 @@ PY=/home/ubuntu/pc_moe_nox/.venv/bin/python
 rm -rf "$C"
 $PY "$HERE/make_case_1d.py" "$C" "$@" > /dev/null || exit 2
 set +u; . /opt/ofb/ofenv.sh >/dev/null 2>&1
-export LD_LIBRARY_PATH=/home/ubuntu/runs/covloop/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=${CHEMLIB:-/home/ubuntu/runs/covloop/lib}:$LD_LIBRARY_PATH   # CHEMLIB=/home/ubuntu/runs/bench1d/lib: E1 build (projection option)
 cd "$C"
 s=$(date +%s); echo "start $(date -Is) args: $*" > log.walltime
 nice -n 19 ./Allrun; rc=$?

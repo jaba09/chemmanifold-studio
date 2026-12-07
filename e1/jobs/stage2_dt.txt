@@ -1,0 +1,3 @@
+dt_arc22_x2 --mode premixed --phi 1.0 --maxDeltaT 2e-5 --maxCo 0.8
+dt_ens_s0123_x05 --mode premixed --phi 1.0 --maxDeltaT 5e-6 --maxCo 0.2 --model /home/ubuntu/runs/covloop/iter4b/ens_s0123
+dt_ens_s0123_x2 --mode premixed --phi 1.0 --maxDeltaT 2e-5 --maxCo 0.8 --model /home/ubuntu/runs/covloop/iter4b/ens_s0123

@@ -1,0 +1,28 @@
+pj_uniform_iter4b__ens_s0123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/ens_s0123 --projection uniform
+pj_uniform_iter4b__ens_s0123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/ens_s0123 --projection uniform
+pj_clip_iter4b__ens_s0123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/ens_s0123 --projection clip
+pj_clip_iter4b__ens_s0123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/ens_s0123 --projection clip
+pj_uniform_iter5b__ens_noxb_s0123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter5b/ens_noxb_s0123 --projection uniform
+pj_uniform_iter5b__ens_noxb_s0123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter5b/ens_noxb_s0123 --projection uniform
+pj_clip_iter5b__ens_noxb_s0123_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter5b/ens_noxb_s0123 --projection clip
+pj_clip_iter5b__ens_noxb_s0123_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter5b/ens_noxb_s0123 --projection clip
+pj_uniform_iter4b__seed_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s0 --projection uniform
+pj_uniform_iter4b__seed_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s0 --projection uniform
+pj_clip_iter4b__seed_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s0 --projection clip
+pj_clip_iter4b__seed_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s0 --projection clip
+pj_uniform_iter4b__seed_s1_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s1 --projection uniform
+pj_uniform_iter4b__seed_s1_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s1 --projection uniform
+pj_clip_iter4b__seed_s1_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s1 --projection clip
+pj_clip_iter4b__seed_s1_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s1 --projection clip
+pj_uniform_iter4b__seed_s2_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s2 --projection uniform
+pj_uniform_iter4b__seed_s2_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s2 --projection uniform
+pj_clip_iter4b__seed_s2_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s2 --projection clip
+pj_clip_iter4b__seed_s2_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s2 --projection clip
+pj_uniform_iter4b__seed_s3_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s3 --projection uniform
+pj_uniform_iter4b__seed_s3_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s3 --projection uniform
+pj_clip_iter4b__seed_s3_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4b/seed_s3 --projection clip
+pj_clip_iter4b__seed_s3_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4b/seed_s3 --projection clip
+pj_uniform_iter4__elem_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4/elem_s0 --projection uniform
+pj_uniform_iter4__elem_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4/elem_s0 --projection uniform
+pj_clip_iter4__elem_s0_p10 --mode premixed --phi 1.0 --model /home/ubuntu/runs/covloop/iter4/elem_s0 --projection clip
+pj_clip_iter4__elem_s0_mix --mode mixlayer --model /home/ubuntu/runs/covloop/iter4/elem_s0 --projection clip

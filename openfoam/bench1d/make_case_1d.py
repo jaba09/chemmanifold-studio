@@ -20,7 +20,7 @@ surrogate, T_freeze 450, no OOD fallback, as openfoam/covloop/caseA/run_legA.sh)
 Gravity is off. Fields are written in ASCII every --write seconds; analyse with bench1d_analyse.py.
 
 Usage: python3 make_case_1d.py OUT --mode premixed|mixlayer [--phi 1.0] [--uin auto] [--res 25e-6]
-                                   [--Ly 0.02] [--y0 0.008] [--end 0.01] [--write 2e-4] [--model arc22|DIR]
+                                   [--Ly 0.02] [--y0 8e-3|6e-3] [--delta0 3e-3] [--end 0.01] [--write 2e-4] [--model arc22|DIR]
                                    [--maxDeltaT 1e-5] [--maxCo 0.4]
 """
 import argparse, os, shutil, sys, warnings
@@ -72,17 +72,25 @@ def main():
     ap.add_argument("--mode", choices=("premixed", "mixlayer"), required=True)
     ap.add_argument("--phi", type=float, default=1.0)
     ap.add_argument("--uin", default="auto")
+    ap.add_argument("--Tu", type=float, default=298.0, help="premixed fresh-gas temperature [K]")
     ap.add_argument("--res", type=float, default=25e-6)
     ap.add_argument("--Ly", type=float, default=0.02)
-    ap.add_argument("--y0", type=float, default=0.008)
-    ap.add_argument("--delta0", type=float, default=5e-4, help="mixlayer initial erfc thickness [m]")
+    ap.add_argument("--y0", type=float, default=None, help="front / mixing-layer centre [m] (8 mm premixed, 6 mm mixlayer)")
+    ap.add_argument("--delta0", type=float, default=3e-3, help="mixlayer initial erfc thickness [m]")
     ap.add_argument("--end", type=float, default=0.01)
     ap.add_argument("--write", type=float, default=None, help="field write interval (default: end time only)")
     ap.add_argument("--profiles", type=float, default=1e-3, help="line-sample interval of T/Qdot/species [s]")
     ap.add_argument("--model", default="arc22")
     ap.add_argument("--maxDeltaT", type=float, default=1e-5)
     ap.add_argument("--maxCo", type=float, default=0.4)
+    ap.add_argument("--projection", choices=("abundance", "uniform", "clip"), default=None,
+                    help="userChemStep projection entry (needs the E1 build of libuserChemStep; omitted = default)")
+    ap.add_argument("--outlet", choices=("fixed", "wave"), default="wave",
+                    help="p_rgh outlet: fixed 101325 (reflecting) or waveTransmissive (default)")
+    ap.add_argument("--lInf", type=float, default=0.02, help="waveTransmissive relaxation length [m]")
     a = ap.parse_args()
+    if a.y0 is None:
+        a.y0 = 0.008 if a.mode == "premixed" else 0.006
     if a.write is None:
         a.write = a.end
     out = a.out
@@ -93,8 +101,8 @@ def main():
     g = ct.Solution(SKEL)
 
     if a.mode == "premixed":
-        g.TP = 298.0, ct.one_atm; g.set_equivalence_ratio(a.phi, "CH4", AIR)
-        fresh = {s: g.Y[g.species_index(s)] for s in SPECIES}; Tu = 298.0
+        g.TP = a.Tu, ct.one_atm; g.set_equivalence_ratio(a.phi, "CH4", AIR)
+        fresh = {s: g.Y[g.species_index(s)] for s in SPECIES}; Tu = a.Tu
         g.equilibrate("HP"); Tb = g.T
         burnt = {s: (g.Y[g.species_index(s)] if s in MAJORS else 0.0) for s in SPECIES}
         tb = sum(burnt.values()); burnt = {s: v / tb for s, v in burnt.items()}
@@ -111,7 +119,7 @@ def main():
                          "frontAndBack": ["type empty;"]}
         Ubc = "    inlet { type fixedValue; value uniform (0 %g 0); }\n" % uin
         inlet_type = "patch"
-        info = "premixed phi %g, u_in %.4f m/s, Tb %.1f K, Y_CH4_u %.8f" % (a.phi, uin, Tb, fresh["CH4"])
+        info = "premixed phi %g, u_in %.4f m/s, Tu %g K, Tb %.1f K, Y_CH4_u %.8f" % (a.phi, uin, Tu, Tb, fresh["CH4"])
     else:
         Zs = 0.5 * erfc((y - a.y0) / a.delta0)
         T = np.empty(N); Yf = {s: np.empty(N) for s in SPECIES}
@@ -143,7 +151,11 @@ def main():
             body += "    \".*\" { type calculated; value $internalField; }\n"
         else:
             body += "    inlet { type fixedFluxPressure; value $internalField; }\n"
-            body += "    outlet { type prghPressure; p uniform 101325; value $internalField; }\n"
+            if a.outlet == "fixed":
+                body += "    outlet { type prghPressure; p uniform 101325; value $internalField; }\n"
+            else:   # partially non-reflecting (advective wave) outlet: damps the duct's quarter-wave mode
+                body += ("    outlet { type waveTransmissive; field p_rgh; phi phi; rho rho; psi thermo:psi; "
+                         "gamma 1.3; fieldInf 101325; lInf %g; value $internalField; }\n" % a.lInf)
         body += "    frontAndBack { type empty; }\n}\n"
         open(os.path.join(o, nm), "w").write(body)
     open(os.path.join(o, "U"), "w").write(hdr("volVectorField", "U", "0") +
@@ -179,6 +191,7 @@ arcChemStepCoeffs { kernel original; solver Rosenbrock34; absTol 1e-9; relTol 1e
         libs = "arcChemStep"
     else:
         mdl = os.path.abspath(a.model)
+        proj = "\n    projection   %s;" % a.projection if a.projection else ""
         chem = f"""chemistryType {{ solver userChemStep; method standard; }}
 chemistry           on;
 initialChemicalTimeStep 1e-07;
@@ -192,7 +205,7 @@ userChemStepCoeffs
     checkOOD     true;
     oodFallback  false;
     reportCalls  0;
-    shadowEvery  0;
+    shadowEvery  0;{proj}
 }}
 """
         libs = "userChemStep"
@@ -269,7 +282,8 @@ rm -rf 0 && cp -r 0.orig 0
 rhoReactingBuoyantLeFoam > log.solver 2>&1
 """)
     os.chmod(os.path.join(out, "Allrun"), 0o755)
-    open(os.path.join(out, "CASE_INFO.txt"), "w").write("%s; cells %d at %g m; model %s; end %g s\n" % (info, N, a.res, a.model, a.end))
+    open(os.path.join(out, "CASE_INFO.txt"), "w").write("%s; cells %d at %g m; model %s%s; end %g s; outlet %s lInf %g; maxDeltaT %g maxCo %g\n"
+                                                        % (info, N, a.res, a.model, " projection " + a.projection if a.projection else "", a.end, a.outlet, a.lInf, a.maxDeltaT, a.maxCo))
     print(open(os.path.join(out, "CASE_INFO.txt")).read().strip())
 
 
