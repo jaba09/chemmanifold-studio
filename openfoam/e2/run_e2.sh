@@ -1,9 +1,10 @@
 #!/bin/bash
-# E2 driver on sim1 (LOG section E2). Start with: setsid nohup bash run_e2.sh > /home/ubuntu/runs/e2/logs/driver.out 2>&1 &
+# E2 driver on sim1 (LOG section E2). Start with: setsid nohup taskset -c 12-15 bash run_e2.sh > /home/ubuntu/runs/e2/logs/driver.out 2>&1 &
 # then cpuguard.py on that session id. At most 4 threads at any time: training (3 threads) runs beside one serial bench
 # of the previous model; the Case B leg (4 MPI ranks) and later the subset benches (4 serial at a time) run alone.
 # Each step is skipped if its output exists (restartable).
 E=/home/ubuntu/runs/e2; W=/home/ubuntu/e0-wt; T=/home/ubuntu/runs/covloop/tools; P=/home/ubuntu/pc_moe_nox/.venv/bin/python
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1   # whole session runs under taskset -c 12-15
 LOG=$E/logs/e2.walltime; PROG=$E/progress.tsv; export BENCH_ROOT=$E/bench
 SP="H2 H O O2 OH H2O HO2 H2O2 CH4 CH3 CO CO2 CH2O CH3OH C2H2 C2H4 C2H6 N2 NO NO2 N2O HCN"
 . $W/configs/e2/recipe_D6.sh; set +eu
@@ -34,7 +35,7 @@ for i in 0 1 2 3 4 5 6 7; do
   if [ ! -f $E/models/r$i/chemmanifold_model.txt ]; then
     bash $T/diskguard.sh $LOG 3
     echo "train r$i start $(date -Is)" >> $LOG
-    ( train_e2 $i > $E/logs/train_r$i.log 2>&1; echo "train r$i rc=$? $(date -Is)" >> $LOG ) &
+    ( OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 OPENBLAS_NUM_THREADS=3 train_e2 $i > $E/logs/train_r$i.log 2>&1; echo "train r$i rc=$? $(date -Is)" >> $LOG ) &
     tp=$!
   else tp=""; fi
   [ -n "$prev" ] && bench r$prev $E/models/r$prev
