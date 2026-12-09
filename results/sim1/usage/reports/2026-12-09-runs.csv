@@ -1,0 +1,9 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-09,python,/home/ubuntu/pc_moe_nox,51.51,8.47,11.91,14:00,23:45
+2026-12-09,openfoam,/home/ubuntu/pc_moe_nox,14.63,15.95,15.97,20:30,22:10
+2026-12-09,python,/home/ubuntu/pc_moe_nox/phase8/training/arc26,14.06,11.25,11.40,18:50,20:00
+2026-12-09,other,(system / other),5.68,0.89,16.00,13:45,23:55
+2026-12-09,python,/home/ubuntu/runs/covloop,2.97,2.74,2.96,22:30,23:30
+2026-12-09,openfoam,/home/ubuntu/runs/h9/arc22_p10_ref,0.50,1.00,1.00,19:10,19:35
+2026-12-09,python,(system / other),0.00,0.00,0.00,18:40,18:40
+2026-12-09,python,/home/ubuntu/runs/e2,0.00,0.00,0.00,22:30,23:55
