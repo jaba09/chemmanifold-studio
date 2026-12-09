@@ -46,3 +46,23 @@ T bands [K]: 300-450-600-800-1000-1200-1400-1600-1800-2000-2400.
 | P-1 RESULT | | Case B reference fields, 1200-1800 K one-step beta_HRR, uniform minus abundance: +0.6 (seed_s1), +1.7, +3.1, +3.5, +4.5, +6.5, +21.2 pp (elem_s0); clip minus abundance 0 to +3.6 pp. Case A not measured (no Case A fields in this stage). | **Supported for Case B** (6 of 7 rise >= 1 pp; 3 exceed the 1-4 pp range). Case A part untested. |
 | P-2 | projection -> drift | on the bench, `uniform` reduces the |front drift| of the 6 models relative to `abundance` (median reduction > 0, at least 5 of 6) | reduction in 3 or fewer of 6 |
 | P-2 RESULT | | Bench premixed |S_L/S_L,ARC22 - 1|, abundance -> uniform: ens_s0123 0.02->0.61, ens_noxb 0.01->0.21, seed_s0 0.26->0.51, seed_s1 0.10->0.40, seed_s2 0.30->0.74, seed_s3 0.27->0.08, elem_s0 0.87->1.09. Mixlayer Q/ARC22: ensembles 0.74/0.77 -> 0.06/0.09 (extinguish). clip: S_L errors +0.38/+0.14 for the ensembles, mixlayer overshoots (Q 2.1-2.8); element drift 2-5e-3 per ms (C, H). | **Refuted** (drift reduced in 1 of 7). Removing the projection heat-release bias makes the coupled flames much worse. The one-step heat-release bias is therefore not the controlling quantity. Working explanation, to be tested: the unit-weight correction moves minor species (H, O, OH) by amounts comparable to major ones, corrupting the radical pool and speeding chain branching; the abundance weighting protects them. |
+
+## H9 radical pool (pre-registered 2026-12-09 15:10 CET, before any run)
+
+Javier approved 2026-12-09 15:01 CET: H9 analysis on sim1 now, E2 after it; the bench becomes the first screen with a
+prospective check of the 0.35 threshold on the next batch (all of E2 still gets 2 ms Case B legs).
+
+H9: the coupled flame speed is set by the error in the radical pool (H, O, OH) in the reaction zone, not by the
+one-step heat-release error. Metric (fixed now): on fixed ARC22 reference states (the converged ARC22 bench premixed
+phi 1.0 flame at COVLOOP numerics, and the Case B reference snapshot caseB_smoke50 at 50 ms), at the cell dt of those
+runs, for each model and T band k: gamma_k = sum_cells m (dY_H/W_H + dY_O/W_O + dY_OH/W_OH)_model / same for ARC22 - 1
+(signed mole-increment bias of the pool), and e_k = mass-weighted median |dY_s,model - dY_s,ARC22| / |dY_s,ARC22| over
+s in {H, O, OH}. Reaction-zone value R = mean of gamma over 1400-1600, 1600-1800, 1800-2000 K weighted by s_k (phi 1.0).
+Models: the 23 with bench and Case B 2 ms results (E1-a), plus the 7 projection variants of P-2 (uniform, abundance).
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| H9-a | Spearman(|R|, bench |S_L/S_L,ARC22 - 1|) >= 0.8 over the 23 models, and larger than the same rho for the s_k-weighted heat-release bias P on the same states | rho < 0.5, or rho(|R|) <= rho(|P|) |
+| H9-b | sign(R) = sign(S_L error) in >= 80 % of the 23 models | sign match < 60 % |
+| H9-c | uniform minus abundance projection: |R| rises in the models whose bench |S_L error| rose (>= 5 of the 6 that got worse in P-2) | |R| rises in 3 or fewer of them |
+| H9-x | exploratory (no verdict): which single species (H, O, OH, also HO2, CH3, CH2O) best ranks S_L error; Case B reference-snapshot R vs Case B 2 ms max shift | - |
