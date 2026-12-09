@@ -1,0 +1,19 @@
+state,test,quantity,n,value,ci_lo,ci_hi
+bench,H9-a,"Spearman(|R|,|S_L err|)",23,0.3686,-0.1382,0.692
+bench,H9-a,"Spearman(|P|,|S_L err|)",23,0.4298,-0.003547,0.718
+bench,H9-a,rho(|R|) - rho(|P|),23,-0.06126,-0.4963,0.4056
+bench,H9-b,sign match R vs S_L err,23,0.5217,,
+bench,H9-a(extra),"Spearman(R,S_L err) signed",23,0.2134,,
+bench,H9-a(extra),"Spearman(e_RZ,|S_L err|)",23,0.6087,,
+bench,H9-x,"Spearman(|R|, Case B 2 ms max shift)",23,0.265,-0.2344,0.6183
+bench,H9-x,"Spearman(|P|, Case B 2 ms max shift)",23,0.3812,,
+bench,H9-c,|R| rises (uniform vs abundance) among P-2 models that got worse,6,6,,
+caseB,H9-a,"Spearman(|R|,|S_L err|)",23,0.5939,0.2689,0.8023
+caseB,H9-a,"Spearman(|P|,|S_L err|)",23,0.4219,-0.004651,0.7276
+caseB,H9-a,rho(|R|) - rho(|P|),23,0.1719,-0.2131,0.5481
+caseB,H9-b,sign match R vs S_L err,23,0.6957,,
+caseB,H9-a(extra),"Spearman(R,S_L err) signed",23,0.58,,
+caseB,H9-a(extra),"Spearman(e_RZ,|S_L err|)",23,0.253,,
+caseB,H9-x,"Spearman(|R|, Case B 2 ms max shift)",23,0.7209,0.4628,0.8723
+caseB,H9-x,"Spearman(|P|, Case B 2 ms max shift)",23,0.3624,,
+caseB,H9-c,|R| rises (uniform vs abundance) among P-2 models that got worse,6,1,,
