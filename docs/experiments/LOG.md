@@ -70,3 +70,23 @@ Models: the 23 with bench and Case B 2 ms results (E1-a), plus the 7 projection 
 | H9-b RESULT | sign(R) = sign(S_L err): bench 12/23 (52 %), Case B 16/23 (70 %). R has opposite signs on the two states for every good model (bench > 0, Case B < 0). | **Refuted on bench** (< 60 %); **inconclusive on Case B**. |
 | H9-c RESULT | \|R\| uniform > abundance among the 6 P-2 models whose \|S_L err\| rose: bench 6/6, Case B 1/6 (only elem_s0). | **Supported on bench, refuted on Case B**: contradictory, so inconclusive overall. |
 | H9-x RESULT | Case B snapshot \|R\| vs Case B 2 ms max shift: 0.72 [0.46, 0.87] (\|P\| 0.36); bench-state \|R\| 0.27. Single species \|R_s\| vs \|S_L err\| (bench / Case B): CH3 0.61/0.70, OH 0.25/0.56, H 0.28/0.50, CH2O 0.42/0.30, O 0.16/0.49, HO2 0.07/0.37; top 3: CH3, OH, H. Unsigned bench e_RZ (median relative \|error\| of H, O, OH) 0.61; e_H 0.66, e_OH 0.66. Not pre-registered: candidate for a new prediction. | exploratory |
+
+## E2 training-run scatter vs shared bias (pre-registered 2026-12-09 22:20 CET, before any run)
+
+Javier approved 2026-12-09 22:12 CET ("Start now", on the 4 cores free beside his pc_moe_nox training).
+H9 is recorded as not supported (rows above); its exploratory leads become E2-d/E2-e here.
+
+Frozen recipe (one file, committed before training, never edited during E2): the ablation2 "D6" recipe
+(iter1-4 + iter6 seeded data, --w-hrr 20, --w-nox 0, same epochs and architecture as ablation2), 8 training runs
+r0..r7 that differ only in the network random seed. Ensembles: every member subset of size M = 1, 2, 4, 8
+(plug-in `blend mean`, default `abundance` projection). Screening: bench premixed phi 1.0 at the CFD dt (COVLOOP
+numerics). Every single model AND the 8-member ensemble also get a 2 ms Case B leg (tools/leg_gate.py), whatever
+the bench says. fail = axis shift > 1 mm or HRR ratio < 0.5 at 2 ms (same as E1-a).
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E2-a | H5 | bench S_L error x_M of the mean of M members: E[x_M^2] = sb^2 + ss^2/M, fitted over M = 1, 2, 4, 8 (all subsets) with R^2 >= 0.8; sb, ss reported with bootstrap CI | R^2 < 0.5 |
+| E2-b | H5 | shared bias dominates for the 8-member ensemble: sb^2 > ss^2/8 | sb^2 < ss^2/8 with CI excluding equality |
+| E2-c | bench gate (prospective) | bench |S_L/S_L,ARC22 - 1| > 0.35 classifies Case B 2 ms pass/fail of the 9 new models with >= 8/9 correct | <= 6/9 correct |
+| E2-d | exploratory from H9 | Spearman(CH3 one-step bias on the Case B reference snapshot, bench |S_L err|) >= 0.6 over the 8 single models | rho < 0.3 |
+| E2-e | exploratory from H9 | Spearman(unsigned H/O/OH one-step error on the bench reference state, bench |S_L err|) >= 0.6 over the 8 single models | rho < 0.3 |
