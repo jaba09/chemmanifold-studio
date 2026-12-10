@@ -6,7 +6,8 @@ allowed CPU set: the first --level T:CPUS with others < T, else --keep (never fr
 inside the allowed set get SIGSTOP; the driver shells (bash/sleep, no CPU) are never stopped. A larger set is granted
 only after the others stayed below 0.7 x its threshold for --resume-hold s.
 History: 9 Dec single tier (others > 12.5 -> stop all); 10 Dec 12:20 tiers (> 1 core -> keep 12-15, > 12.5 -> stop all);
-10 Dec 17:20 (Javier: "load 11/16, use some cores"): 12-15 never frozen; 4-7 also while others < 8; all while others < 4."""
+10 Dec 17:20 (Javier: "load 11/16, use some cores"): 12-15 never frozen; 4-7 also while others < 8; all while others < 4;
+with --driver, frozen work is moved onto 12-15 whenever those cores sit idle (e.g. r5 leg/bench pinned to 0-3, then r6)."""
 import os, time, signal, argparse, collections
 def cpus(s):
     out = set()
@@ -15,7 +16,10 @@ def cpus(s):
     return out
 ap = argparse.ArgumentParser(); ap.add_argument("log"); ap.add_argument("sids", type=int, nargs="+")
 ap.add_argument("--level", action="append", default=None); ap.add_argument("--keep", default="12-15")
-ap.add_argument("--resume-hold", type=float, default=60); a = ap.parse_args()
+ap.add_argument("--resume-hold", type=float, default=60)
+ap.add_argument("--driver", type=int, default=0, help="driver pid: when --keep is idle, move the first frozen unit "
+                "(subtree of a direct child of the driver, lowest pid first) onto --keep")
+a = ap.parse_args()
 LEVELS = sorted((float(t), cpus(c), c) for t, c in (l.split(":") for l in (a.level or ["4:0-15", "8:4-7,12-15"])))
 LEVELS.append((float("inf"), cpus(a.keep), a.keep))
 HZ = os.sysconf("SC_CLK_TCK"); me = os.getpid(); SIDS = set(a.sids)
@@ -34,6 +38,7 @@ def procs():
     while grow:
         new = {p for p, (pp, sid, _) in allp.items() if p not in e2 and pp in e2}; e2 |= new; grow = bool(new)
     for p in e2: out[p] = allp[p][2]
+    procs.tree = allp
     return out
 def ok(p, allowed):
     try:
@@ -64,5 +69,29 @@ while True:
         else: low_since = None
     else: low_since = None
     allowed = LEVELS[cur][1]
+    KEEPSET = LEVELS[-1][1]
+    if a.driver and a.driver in p1:
+        tree = procs.tree
+        def cpu_proc(p):
+            try: return open(f"/proc/{p}/comm").read().strip() not in ("bash", "sleep")
+            except OSError: return False
+        def on_keep(p):
+            try: return os.sched_getaffinity(p) <= KEEPSET
+            except OSError: return False
+        keep_busy = any(cpu_proc(p) and on_keep(p) for p in p1)
+        idle_n = 0 if keep_busy else getattr(procs, "idle_n", 0) + 1; procs.idle_n = idle_n
+        if idle_n >= 3:   # keep cores idle for 15 s: move the first unit with frozen work onto them
+            for u in sorted(q for q, (pp, _, _) in tree.items() if pp == a.driver):
+                sub = {u}; grow = True
+                while grow:
+                    new = {q for q, (pp, _, _) in tree.items() if q not in sub and pp in sub}; sub |= new; grow = bool(new)
+                if any(cpu_proc(q) and not ok(q, allowed) for q in sub):
+                    for q in sub:   # every thread of every process
+                        try: tids = os.listdir(f"/proc/{q}/task")
+                        except OSError: tids = []
+                        for t in tids:
+                            try: os.sched_setaffinity(int(t), KEEPSET)
+                            except OSError: pass
+                    procs.idle_n = 0; log(f"moved unit {u} ({len(sub)} procs) onto {a.keep}"); break
     sig([p for p in p1 if not ok(p, allowed)], signal.SIGSTOP)
     sig([p for p in p1 if ok(p, allowed)], signal.SIGCONT)
