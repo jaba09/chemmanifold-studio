@@ -519,8 +519,21 @@ void Foam::userChemStep<ChemistryModel>::shadow
         // Yd = -1 (shadow_to_npz.py counts it as a fail and leaves it out of the NO ratio).
         fenv_t feSaved;
         feholdexcept(&feSaved);
-        arcSolver_->solve(0, deltaT, y, dtEst);
-        bool fpBad = fetestexcept(FE_OVERFLOW | FE_INVALID | FE_DIVBYZERO);
+        bool solveFailed = false;
+        // 2026-12-10: with traps held an overflow becomes inf/NaN and seulex then stops with a FatalError
+        // ("Integration steps greater than maximum"), which ended the Case A A-only leg at 0.3222 s:
+        // catch it as an exception and skip the sample as well.
+        const bool prevThrow = FatalError.throwing(true);
+        try
+        {
+            arcSolver_->solve(0, deltaT, y, dtEst);
+        }
+        catch (const Foam::error&)
+        {
+            solveFailed = true;
+        }
+        FatalError.throwing(prevThrow);
+        bool fpBad = solveFailed || fetestexcept(FE_OVERFLOW | FE_INVALID | FE_DIVBYZERO);
         feclearexcept(FE_ALL_EXCEPT);
         fesetenv(&feSaved);
         for (int k = 0; k <= ARC_N_ODE; k++) fpBad = fpBad || !std::isfinite(y[k]);
