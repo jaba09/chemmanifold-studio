@@ -8,3 +8,6 @@ bench	r1	0.2950063840080553	rc=0	2026-12-10T04:32:36+01:00
 train	r2	trained on 2184110 pairs in 9129 s -> /home/ubuntu/runs/e2/models/r2		2026-12-10T07:02:18+01:00
 leg	r2	max front shift 0.05 mm, final HRR ratio 0.947 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.314 FLAGGED (outside 0.5-2.0)	2026-12-10T07:07:43+01:00
 bench	r2	0.3664084252231734	rc=0	2026-12-10T07:11:04+01:00
+train	r3	trained on 2184110 pairs in 8637 s -> /home/ubuntu/runs/e2/models/r3		2026-12-10T09:31:48+01:00
+leg	r3	max front shift 0.60 mm, final HRR ratio 0.814 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment -0.092 FLAGGED (outside 0.5-2.0)	2026-12-10T09:36:29+01:00
+bench	r3	0.22442719574488018	rc=0	2026-12-10T09:38:56+01:00
