@@ -31,8 +31,10 @@ def procs():
         new = {p for p, (pp, sid, _) in allp.items() if p not in e2 and pp in e2}; e2 |= new; grow = bool(new)
     for p in e2: out[p] = allp[p][2]
     return out
-def kept(p):
-    try: return os.sched_getaffinity(p) <= KEEP
+def kept(p):   # tier 1 leaves alone: work pinned inside KEEP, and the driver shells (bash/sleep use no CPU; stopping
+    try:        # them would also block the pinned slot's next steps)
+        if open(f"/proc/{p}/comm").read().strip() in ("bash", "sleep"): return True
+        return os.sched_getaffinity(p) <= KEEP
     except OSError: return True
 def log(m):
     with open(a.log, "a") as f: f.write(f"cpuguard: {m} {time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n")
