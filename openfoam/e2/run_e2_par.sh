@@ -19,8 +19,11 @@ bench() { # cores name model_dir
   echo -e "bench\t$2\t$sl\trc=$rc\t$(date -Is)" >> $PROG; echo "bench $2 S_L $sl $(date -Is)" >> $LOG; }
 leg() { # cores name model_dir
   local C=caseB_e2_$2_2ms; [ -f $E/legs/$C/gate.txt ] && return 0
-  bash $T/diskguard.sh $LOG 3
-  taskset -c $1 bash $W/openfoam/e2/run_leg_e2.sh $3 $C > $E/logs/$C.runleg 2>&1
+  while pgrep -f "run_leg_e2.sh $3 $C" > /dev/null; do sleep 20; done   # leg already running (r4, started by run_e2.sh)
+  if ! grep -q "^end" $E/legs/$C/log.walltime 2>/dev/null; then
+    bash $T/diskguard.sh $LOG 3
+    taskset -c $1 bash $W/openfoam/e2/run_leg_e2.sh $3 $C > $E/logs/$C.runleg 2>&1
+  fi
   taskset -c $1 $P -I $T/leg_gate.py $E/legs/$C > $E/legs/$C/gate.txt 2>&1
   taskset -c $1 $P -I $W/../covloop-wt/openfoam/covloop/shadow_to_npz.py $E/legs/$C/shadow.npz $E/legs/$C/processor*/shadowDI.csv > $E/legs/$C/shadow.txt 2>&1
   echo -e "leg\t$2\t$(tail -1 $E/legs/$C/gate.txt)\t$(grep 'NO (T0' $E/legs/$C/shadow.txt)\t$(date -Is)" >> $PROG
