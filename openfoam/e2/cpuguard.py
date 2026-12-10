@@ -1,97 +1,92 @@
 #!/usr/bin/env python3
-"""usage: cpuguard.py LOG SID [SID ...] [--level 4:0-15 --level 8:4-7,12-15] [--keep 12-15] [--resume-hold 60]
-Makes E2 (every process of the given sessions and their descendants) yield to other jobs on sim1. Every 5 s it measures
-the CPU used by everything else (busy cores from /proc/stat minus E2's own), averaged over the last 15 s, and picks the
-allowed CPU set: the first --level T:CPUS with others < T, else --keep (never frozen). E2 processes whose affinity is not
-inside the allowed set get SIGSTOP; the driver shells (bash/sleep, no CPU) are never stopped. A larger set is granted
-only after the others stayed below 0.7 x its threshold for --resume-hold s.
-History: 9 Dec single tier (others > 12.5 -> stop all); 10 Dec 12:20 tiers (> 1 core -> keep 12-15, > 12.5 -> stop all);
-10 Dec 17:20 (Javier: "load 11/16, use some cores"): 12-15 never frozen; 4-7 also while others < 8; all while others < 4;
-with --driver, frozen work is moved onto 12-15 whenever those cores sit idle (e.g. r5 leg/bench pinned to 0-3, then r6)."""
-import os, time, signal, argparse, collections
-def cpus(s):
-    out = set()
-    for part in s.split(","):
-        lo, _, hi = part.partition("-"); out |= set(range(int(lo), int(hi or lo) + 1))
-    return out
-ap = argparse.ArgumentParser(); ap.add_argument("log"); ap.add_argument("sids", type=int, nargs="+")
-ap.add_argument("--level", action="append", default=None); ap.add_argument("--keep", default="12-15")
-ap.add_argument("--resume-hold", type=float, default=60)
-ap.add_argument("--driver", type=int, default=0, help="driver pid: when --keep is idle, move the first frozen unit "
-                "(subtree of a direct child of the driver, lowest pid first) onto --keep")
-a = ap.parse_args()
-LEVELS = sorted((float(t), cpus(c), c) for t, c in (l.split(":") for l in (a.level or ["4:0-15", "8:4-7,12-15"])))
-LEVELS.append((float("inf"), cpus(a.keep), a.keep))
-HZ = os.sysconf("SC_CLK_TCK"); me = os.getpid(); SIDS = set(a.sids)
-def busy():
-    v = list(map(int, open("/proc/stat").readline().split()[1:])); return sum(v) - v[3] - v[4]
-def procs():
-    out, allp = {}, {}
+"""usage: cpuguard.py LOG DRIVER_PID SID [SID ...] [--keep 12-15] [--hold 60]
+Makes E2 yield to other jobs on sim1 (v4, 10 Dec 18:05). E2 = the given sessions and all descendants; a "unit" = the
+subtree of one direct child of the E2 driver (a model slot: training -> leg -> bench; later one subset bench).
+Every 5 s:
+  * reserved cores = union of the affinities of busy (> 0.3 core) non-E2 processes pinned to < all cores, plus enough
+    extra cores (highest free first) to cover the busy non-E2 processes that are not pinned;
+  * free 4-core blocks = blocks 0-3, 4-7, 8-11, 12-15 with no reserved core, free for --hold s (shrink at once);
+    the --keep block is used, even if shared, only when no block is clean (Javier 17:15: E2 always keeps
+    4 cores), so E2 never shares cores with a pinned job while clean cores exist;
+  * every E2 unit with CPU work must sit inside one free block, one unit per block: a unit already inside a free block
+    stays, others get moved (all threads re-pinned) into an unused free block, or SIGSTOP if none is left.
+History: 9 Dec stop-all above 12.5 cores; 10 Dec 12:20 two tiers; 17:20 fixed core sets by load; 18:05 v4 (the
+other jobs pin themselves, e.g. Case B legs on 8-15 while 0-7 idle, so blocks follow their affinity)."""
+import os, time, signal, argparse
+ap = argparse.ArgumentParser(); ap.add_argument("log"); ap.add_argument("driver", type=int)
+ap.add_argument("sids", type=int, nargs="+"); ap.add_argument("--keep", default="12-15")
+ap.add_argument("--hold", type=float, default=60); a = ap.parse_args()
+HZ = os.sysconf("SC_CLK_TCK"); me = os.getpid(); SIDS = set(a.sids); NC = os.cpu_count(); ALL = set(range(NC))
+BLOCKS = [frozenset(range(i, i + 4)) for i in range(0, NC, 4)]
+lo, hi = map(int, a.keep.split("-")); KEEP = frozenset(range(lo, hi + 1))
+def log(m):
+    with open(a.log, "a") as f: f.write(f"cpuguard: {m} {time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n")
+def snap():
+    t = {}
     for p in os.listdir("/proc"):
         if not p.isdigit() or int(p) == me: continue
         try: s = open(f"/proc/{p}/stat").read()
         except OSError: continue
-        r = s[s.rindex(")") + 2:].split()
-        allp[int(p)] = (int(r[1]), int(r[3]), int(r[11]) + int(r[12]))
-    e2 = {p for p, (pp, sid, _) in allp.items() if sid in SIDS}
-    grow = True
+        r = s[s.rindex(")") + 2:].split(); t[int(p)] = (int(r[1]), int(r[3]), int(r[11]) + int(r[12]), s[s.index("(") + 1:s.rindex(")")])
+    return t
+def subtree(t, roots):
+    sub = set(roots); grow = True
     while grow:
-        new = {p for p, (pp, sid, _) in allp.items() if p not in e2 and pp in e2}; e2 |= new; grow = bool(new)
-    for p in e2: out[p] = allp[p][2]
-    procs.tree = allp
-    return out
-def ok(p, allowed):
-    try:
-        if open(f"/proc/{p}/comm").read().strip() in ("bash", "sleep"): return True
-        return os.sched_getaffinity(p) <= allowed
-    except OSError: return True
-def log(m):
-    with open(a.log, "a") as f: f.write(f"cpuguard: {m} {time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n")
+        new = {q for q, v in t.items() if q not in sub and v[0] in sub}; sub |= new; grow = bool(new)
+    return sub
+def aff(p):
+    try: return frozenset(os.sched_getaffinity(p))
+    except OSError: return frozenset(ALL)
+def tids(p):
+    try: return [int(x) for x in os.listdir(f"/proc/{p}/task")]
+    except OSError: return []
+def pin(ps, cpus):
+    for p in ps:
+        for t in tids(p):
+            try: os.sched_setaffinity(t, cpus)
+            except OSError: pass
 def sig(ps, s):
     for p in ps:
         try: os.kill(p, s)
         except OSError: pass
-cur, low_since, hist = len(LEVELS) - 1, None, collections.deque(maxlen=3)
-b0, p0 = busy(), procs(); log(f"start sids {sorted(SIDS)}, levels {[(t, c) for t, _, c in LEVELS]}")
+t0 = snap(); free_since = {b: time.time() for b in BLOCKS}; last_msg = None
+log(f"v4 start driver {a.driver} sids {sorted(SIDS)} keep {a.keep}")
 while True:
-    time.sleep(5); b1, p1 = busy(), procs()
-    if not p1: log("no E2 process left, exit"); break
-    ours = sum(p1[p] - p0.get(p, p1[p]) for p in p1) / HZ / 5; others = (b1 - b0) / HZ / 5 - ours
-    b0, p0 = b1, p1; hist.append(others); o = sum(hist) / len(hist)
-    want = next(i for i, (t, _, _) in enumerate(LEVELS) if o < t)
-    if want > cur:
-        cur, low_since = want, None; log(f"shrink to cpus {LEVELS[cur][2]} (others {o:.1f} cores)")
-    elif want < cur:
-        if o < 0.7 * LEVELS[cur - 1][0]:
-            low_since = low_since or time.time()
-            if time.time() - low_since >= a.resume_hold:
-                cur, low_since = cur - 1, None; log(f"grow to cpus {LEVELS[cur][2]} (others {o:.1f} cores)")
-        else: low_since = None
-    else: low_since = None
-    allowed = LEVELS[cur][1]
-    KEEPSET = LEVELS[-1][1]
-    if a.driver and a.driver in p1:
-        tree = procs.tree
-        def cpu_proc(p):
-            try: return open(f"/proc/{p}/comm").read().strip() not in ("bash", "sleep")
-            except OSError: return False
-        def on_keep(p):
-            try: return os.sched_getaffinity(p) <= KEEPSET
-            except OSError: return False
-        keep_busy = any(cpu_proc(p) and on_keep(p) for p in p1)
-        idle_n = 0 if keep_busy else getattr(procs, "idle_n", 0) + 1; procs.idle_n = idle_n
-        if idle_n >= 3:   # keep cores idle for 15 s: move the first unit with frozen work onto them
-            for u in sorted(q for q, (pp, _, _) in tree.items() if pp == a.driver):
-                sub = {u}; grow = True
-                while grow:
-                    new = {q for q, (pp, _, _) in tree.items() if q not in sub and pp in sub}; sub |= new; grow = bool(new)
-                if any(cpu_proc(q) and not ok(q, allowed) for q in sub):
-                    for q in sub:   # every thread of every process
-                        try: tids = os.listdir(f"/proc/{q}/task")
-                        except OSError: tids = []
-                        for t in tids:
-                            try: os.sched_setaffinity(int(t), KEEPSET)
-                            except OSError: pass
-                    procs.idle_n = 0; log(f"moved unit {u} ({len(sub)} procs) onto {a.keep}"); break
-    sig([p for p in p1 if not ok(p, allowed)], signal.SIGSTOP)
-    sig([p for p in p1 if ok(p, allowed)], signal.SIGCONT)
+    time.sleep(5); t1 = snap(); dt = 5.0
+    e2 = subtree(t1, [p for p, v in t1.items() if v[1] in SIDS])
+    if not e2: log("no E2 process left, exit"); break
+    use = {p: (t1[p][2] - t0[p][2]) / HZ / dt for p in t1 if p in t0}; t0 = t1
+    reserved, unpinned = set(), 0.0
+    for p, u in use.items():
+        if p in e2 or u < 0.3: continue
+        A = aff(p)
+        if len(A) < NC: reserved |= A
+        else: unpinned += u
+    spare = sorted(ALL - reserved, reverse=True); k = int(round(unpinned))
+    reserved |= set(spare[:k])
+    now = time.time(); free = []
+    for b in BLOCKS:
+        if b & reserved and b != KEEP: free_since[b] = None; continue
+        if free_since[b] is None: free_since[b] = now
+        if b == KEEP or now - free_since[b] >= a.hold: free.append(b)
+    units = sorted(q for q, v in t1.items() if v[0] == a.driver)
+    def is_cpu(p): return t1[p][3] not in ("bash", "sleep")
+    used, plan = set(), {}
+    work = {u: [q for q in subtree(t1, [u]) if is_cpu(q)] for u in units}
+    work = {u: w for u, w in work.items() if w}
+    clean = [b for b in free if not (b & reserved)]   # shared KEEP block only when no clean block exists
+    for u, w in work.items():   # oldest unit (lowest pid = earliest model) first
+        A = frozenset().union(*[aff(q) for q in w])
+        cur = next((b for b in clean if A <= b and b not in used), None)
+        b = cur or next((b for b in clean if b not in used), None) or (KEEP if (KEEP not in used and not clean) else None)
+        if b is None: plan[u] = ("stop", None); continue
+        used.add(b); plan[u] = ("stay" if A <= b else "move", b)
+    for u, (act, b) in plan.items():
+        sub = subtree(t1, [u])
+        if act == "move": pin(sub, b)
+        if act == "stop": sig(work[u], signal.SIGSTOP)
+        else: sig(work[u], signal.SIGCONT)
+    msg = " ".join(f"{u}:{act}{'' if b is None else min(b)}" for u, (act, b) in sorted(plan.items()) if act != "stay")
+    state = (tuple(sorted(min(b) for b in free)), tuple(sorted((u, act) for u, (act, _) in plan.items())))
+    if state != last_msg:
+        log(f"free blocks {[f'{min(b)}-{max(b)}' for b in free]}, reserved {len(reserved)} cores; units {msg or 'all in place'}"); last_msg = state
