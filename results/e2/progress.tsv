@@ -1,0 +1,4 @@
+kind	name	value	detail	time
+train	r0	trained on 2184110 pairs in 12758 s -> /home/ubuntu/runs/e2/models/r0		2026-12-10T01:54:20+01:00
+leg	r0	max front shift 0.45 mm, final HRR ratio 0.818 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.572 ok	2026-12-10T01:59:10+01:00
+bench	r0	0.28854313393993813	rc=0	2026-12-10T02:02:44+01:00
