@@ -64,7 +64,15 @@ EOD
   /opt/ofb/env/bin/mpirun -np 8 changeDictionary -parallel -time 0.3 > log.changeDictionary 2>&1 || exit 3
 fi
 echo "start $(date -Is) kind $KIND model $MOD nox ${NOX:-none} cores $CORES" > log.walltime
-taskset -c $CORES nice -n 10 /opt/ofb/env/bin/mpirun -np $NP rhoReactingBuoyantLeFoam -parallel > log.solver 2>&1; rc=$?
+# in-run pruning of this leg's own saves (disk): keep the FULL times, every 1 ms for Case B (front/HRR series), the
+# start time and the two newest saves (restart point / save being written); everything else is removed while it runs
+KEEPT=" $FULL 0.05 0.3 "; [ $KIND = B ] && KEEPT="$KEEPT $(seq -f '%g' 0.051 0.001 0.06 | tr '\n' ' ') "
+prune() { for p in processor[0-9]*; do
+    local ts=$(ls -d $p/[0-9]* 2>/dev/null | xargs -n1 basename | sort -g); local newest=$(echo "$ts" | tail -2)
+    for t in $ts; do case "$KEEPT" in *" $t "*) continue;; esac; echo "$newest" | grep -qx "$t" && continue
+      rm -rf -- "$L/${NAME:?}/$p/$t"; done; done; }
+taskset -c $CORES nice -n 10 /opt/ofb/env/bin/mpirun -np $NP rhoReactingBuoyantLeFoam -parallel > log.solver 2>&1 &
+SOLVER=$!; while kill -0 $SOLVER 2>/dev/null; do sleep 60; prune; done; wait $SOLVER; rc=$?
 echo "end $(date -Is) rc=$rc" >> log.walltime
 grep -m3 "NOx override\|userChemStep: ensemble" log.solver >> log.walltime
 if [ $KIND = B ]; then
