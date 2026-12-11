@@ -100,6 +100,15 @@ void cm_ood(const cm_model *m, const cm_options *o, const double *Y, double T, d
 int cm_advance(const cm_model *m, const cm_options *o, double *Y, double T, double P, double dt,
                cm_info *info);
 
+/* Raw network rate R = dY/dt [1/s] of an MoE model at (Y, T, dt), before the element projection, as
+ * cm_step uses it. Returns 0, or -1 for a non-MoE model or a non-finite rate. (E6 NOx override) */
+int cm_rate(const cm_model *m, const double *Y, double T, double dt, double *R);
+
+/* Element matrix (n_elements x n_species, mass of element per mass of species) and formation enthalpies [J/kg]. */
+int cm_n_elements(const cm_model *m);
+const double *cm_element_matrix(const cm_model *m);
+double cm_h_form(const cm_model *m, int k);
+
 /* Run the test vectors written by scripts/12_export_fluent.py (chemmanifold_tests.txt) with the
  * default options. Writes a one-paragraph report; returns the number of failed cases, or -1 if
  * the file cannot be read. */

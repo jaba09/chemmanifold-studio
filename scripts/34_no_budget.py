@@ -14,6 +14,10 @@ The shadow DI rows sample a few cells per (T, Z) bin, so their NO ratio is not m
 With --leg (the run directory, for its postProcessing monitors) the outlet NO flux is added:
   F_out = (flow-weighted mean NO at the outlet) * (outlet mass flow), and with --pairs (times given in pairs
   t, t + dt_save) the change of the domain NO mass between the two saves, so that dM/dt = S_MoE - F_out can be checked.
+With --nox DIRS (E6) the MoE step is followed by the plug-in's N-species override (chemmanifold.moe.nox_override, the
+numpy twin of cme_nox_apply: mean rate of the NOx members for NO, NO2, N2O, HCN; N2 closes the N balance).
+Per time it also reports the median over hot cells (T > 1500 K) of |dNO_model - dNO_arc| / |dNO_arc| (one-step NO
+increment relative error, E6-d).
 Comparison data only; nothing here is a training pair.
 """
 import argparse, glob, json, os, re, sys
@@ -24,7 +28,7 @@ import numpy as np
 import cantera as ct
 from scipy.integrate import solve_ivp
 from chemmanifold import general_sampling as gs
-from chemmanifold.moe import CPUFastMoE
+from chemmanifold.moe import CPUFastMoE, nox_override
 
 _W = {}
 
@@ -85,6 +89,7 @@ def main():
     ap.add_argument("--V", help="cell volume field file (default: V in one of the time directories)")
     ap.add_argument("--T-min", type=float, default=450.0)
     ap.add_argument("--np", type=int, default=4)
+    ap.add_argument("--nox", help="E6: NOx override model dirs, comma-separated (mean rate)")
     ap.add_argument("--out")
     a = ap.parse_args()
     arc = gs.ARC()
@@ -100,6 +105,7 @@ def main():
         vdir = [d for d in a.times + sorted(os.listdir(a.case)) if os.path.exists(f"{a.case}/{d}/V")]
         V = read_field(f"{a.case}/{vdir[0]}/V")
     fast = [CPUFastMoE.load(os.path.join(m, "moe.npz")) for m in a.model.split(",")]
+    nox = [CPUFastMoE.load(os.path.join(m, "moe.npz")) for m in a.nox.split(",")] if a.nox else None
     kNO, kNO2 = sp.index("NO"), sp.index("NO2")
     res = {}
     for t in a.times:
@@ -120,6 +126,8 @@ def main():
         mass_NO = float((rho * V * Y[:, kNO]).sum()) / a.depth
         act = np.where(T >= a.T_min)[0]
         Ym = np.mean([f.step(T[act], Y[act], np.full(len(act), dt), A=A)[0] for f in fast], 0)
+        if nox:
+            Ym = nox_override(nox, A, sp, Y[act], T[act], np.full(len(act), dt), Ym, T_freeze=a.T_min)
         with get_context("fork").Pool(a.np) as pool:
             ra = pool.map(_arc, [(T[i], Y[i], p[i], dt) for i in act], chunksize=64)
         ok = np.array([r is not None for r in ra])
@@ -134,6 +142,10 @@ def main():
             r[f"S_{name}_arc"] = float(sa[ok].sum())
             r[f"S_{name}_moe_hot"] = float(sm[ok & hot].sum())
             r[f"S_{name}_arc_hot"] = float(sa[ok & hot].sum())
+        dm, da = Ym[:, kNO] - Y[act, kNO], Ya[:, kNO] - Y[act, kNO]
+        hh = ok & hot & (np.abs(da) > 0)
+        r["NO_relerr_hot_median"] = float(np.median(np.abs(dm[hh] - da[hh]) / np.abs(da[hh]))) if hh.any() else float("nan")
+        r["n_hot"] = int(hh.sum())
         for kk in ("moe", "arc", "moe_hot", "arc_hot"):   # NOx as NO-equivalent mass (NO2 * 30/46)
             r[f"S_NOx_{kk}"] = r[f"S_NO_{kk}"] + r[f"S_NO2_{kk}"] * 30.006 / 46.005
         if a.leg:

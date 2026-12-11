@@ -121,3 +121,26 @@ The verdict applies the threshold as approved (0.227); the paired comparison wit
 | E2f-a RESULT | | c0..c3 bench x = +0.060, -0.279, -0.028, -0.078 (r0..r3: -0.190, -0.172, +0.028, -0.370). Sample sd 0.144 (r: 0.163), mean abs x 0.111 (r: 0.190), mean x -0.081 (r: -0.176). All four Case B legs pass (shift 0.25-0.70 mm, HRR 0.65-1.15). Ensemble c0123 x -0.045, leg 0.05 mm / 1.006. n = 4; pair 1 got worse (-0.17 -> -0.28). results/e2f. | **Supported as pre-registered** (sd <= 0.15 and mean abs x < 0.227). Weak: the r0..r3 sd was already 0.163; the clearer effect is the shared bias, which halved. |
 | E2f-b RESULT | | Full-subset loss (200k pairs) lower in all 4 pairs: total 0.375-0.402 vs 0.607-0.622 (-36 %), glob -50 %. End-of-training state rate ln(ep60/ep55)/5: c0 -1.9 %, c1 -10.7 %, c2 +4.0 %, c3 +0.1 %/epoch (last-mini-batch values). | As measured: better fit in every pair; the < 3 %/epoch criterion is met by 2 of 4 (noisy measure). |
 | E2f-c RESULT | | Own-flame median NN distance (1400-2400 K), c vs r: 3.23/1.97, 3.95/4.53, 2.75/1.60, 1.41/5.16 (mean 2.84 vs 3.32; ARC22 flame 0.066). Router top-1 = K-means 40-54 % (r: 48-54 %). | As measured: no systematic reduction of own-flame drift; router drift persists. |
+
+## E6 separate NOx model (pre-registered 2026-12-11 09:45 CET, before any run)
+
+Javier chose E6 on 2026-12-11 09:33 CET ("Run E6"). Context from E2: a 4-member ensemble is the unit "model" from
+now on; the D6 recipe (w-nox 0) holds Case B but makes too little NO (MoE/ARC22 0.17-0.57); NOx loss terms inside
+the main model hurt HRR/front in Case B and broke Case A (COVLOOP history). H7: NOx can be predicted by a separate
+model without changing the flame.
+
+Design (one factor): BASE = 4-member ensemble of E2 runs r0..r3 (frozen, `blend mean`, `abundance`). E6 = BASE for
+all non-nitrogen species + T, plus a separate NOx network that replaces the increments of every N-containing
+species except N2 (NO, NO2, N2O and the other ARC22 N species); N2 takes up the N-element balance. NOx network:
+same physics training data as D6 (iter1-4 + iter6 seeded pairs, ARC22 labels, no CFD data), inputs = full state +
+dt, loss only on N-species increments (scaled per species), 4 training runs (seeds 2000-2003) -> `blend mean`.
+Recipe file committed before training. Legs: Case B 2 ms + 10 ms and Case A 25 ms (FIXWALL setup) for BASE and E6,
+same numerics. NO metrics as before: outlet NO vs reference, mass-weighted NO source (T > 1500 K) vs ARC22 on the
+leg's own fields (scripts/34), and NO source on ARC22 reference fields.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| E6-a | Case B 10 ms: E6 hot-zone NO source 0.8-1.25x ARC22 and outlet NO at 10 ms within +-20 % of the ARC22 reference; BASE stays below 0.6x | E6 NO source outside 0.5-2x |
+| E6-b | flame unchanged: E6 minus BASE |front shift| change < 0.1 mm and HRR ratio change < 2 pp at 2 and 10 ms (Case B), hot |dT| change < 5 K at 25 ms (Case A) | any change > 2x these limits |
+| E6-c | Case A 25 ms: E6 NO source 0.5-2x ARC22 on ARC22 reference fields and the leg does not break down (hot |dT| < 30 K at 25 ms) | NO source outside 0.25-4x, or breakdown absent in BASE but present in E6 |
+| E6-d | one-step on ARC22 reference fields (Case B and A): NOx network NO-increment median relative error < 0.3 in T > 1500 K, and 4-run scatter (sd of member NO source ratio) < 0.2 | median error > 0.6 |

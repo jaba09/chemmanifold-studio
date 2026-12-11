@@ -51,6 +51,8 @@ def main():
     ap.add_argument("--nox-eps", type=float)
     ap.add_argument("--proj-loss", action="store_true", help="losses on the element-projected increment")
     ap.add_argument("--w-elem", type=float, help="raw-increment element-imbalance penalty weight")
+    ap.add_argument("--loss-species", default="",
+                    help="comma list: losses only on these species (E6 N-species override model); default all")
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
     ap.add_argument("--subset-from-first", action="store_true",
                     help="draw --subset only from the FIRST pairs file and keep every pair of the others (seeded data)")
@@ -92,6 +94,11 @@ def main():
             setattr(cfg, k, getattr(a, k))
     if a.proj_loss:
         cfg.proj_loss = True
+    if a.loss_species:
+        cfg.loss_species = [x for x in a.loss_species.split(",") if x]
+        bad = [x for x in cfg.loss_species if x not in species]
+        if bad:
+            sys.exit(f"--loss-species: {bad} not in the pairs' species")
     if a.subset and a.subset_from_first:
         rest = np.arange(n_first, len(D["T"]))
         sel = np.concatenate([np.random.default_rng(a.seed).choice(n_first, max(0, min(n_first, a.subset - len(rest))),
@@ -141,7 +148,9 @@ def main():
     print(f"trained on {len(D['T'])} pairs in {m.history['train_s']:.0f} s -> {a.out}")
     # selftest vectors for the plug-in / UDF (chemmanifold_tests.txt), checked against numpy
     subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                    "29_export_moe_tests.py"), a.out, a.pairs[0]], check=True)
+                    "29_export_moe_tests.py"), a.out, a.pairs[0]], check=not cfg.loss_species)
+    # (an N-species override model's untrained outputs make its full-state step meaningless, so its full-state
+    #  selftest may fail; its parity is checked on the override path by scripts/44_e6_nox.py parity)
 
 
 if __name__ == "__main__":

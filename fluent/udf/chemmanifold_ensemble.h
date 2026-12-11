@@ -67,6 +67,24 @@ void cme_ood(const cm_ensemble *e, const cm_options *o, const double *Y, double 
 int cme_advance(const cm_ensemble *e, const cm_options *o, double *Y, double T, double P, double dt,
                 cm_info *info, double *spread_T);
 
+/* E6 N-species override. `nox` is a second ensemble (blend mean of MoE members) whose rate replaces the
+ * increments of every nitrogen-containing species except N2 (found as the species that is pure N); N2 then
+ * takes up the N-element balance of the input state Y0 and the non-N species are rescaled so that sum Y = 1.
+ *   Y0, T0: the cell state before the step; Y (in/out): the base model's output (cme_advance / cm_advance);
+ *   T_base: the base model's T_out. Sub-steps follow cm_advance (n equal steps inside [dt_min, dt_max], one
+ *   dt_min step scaled to dt below it); in sub-step s the non-N species and T are interpolated linearly
+ *   between the input and the base output (fraction s/n), the N species are the override's own.
+ * New N species are clipped at 0. T_out (may be NULL) gets T at the input enthalpy; hrr (may be NULL) is
+ * corrected by the change of the formation enthalpy term. Cells below o->T_freeze are left as they are.
+ * Returns 0, 1 if N2 had to be clipped at 0 (N not conserved), or -1 if no member gave a finite rate
+ * (Y is then left as the base output). */
+int cme_nox_apply(const cm_ensemble *nox, const cm_options *o, const double *Y0, double T0, double P, double dt,
+                  double *Y, double T_base, double *T_out, double *hrr);
+
+/* Number of species cme_nox_apply overrides, and whether species k is one of them (k = N2 gives 0). */
+int cme_nox_n_override(const cm_ensemble *nox);
+int cme_nox_is_override(const cm_ensemble *nox, int k);
+
 #ifdef __cplusplus
 }
 #endif

@@ -113,6 +113,9 @@ class MoEConfig:
     long_batch: int = 16
     long_val: float = 0.2           # share of long segments held out; the joint epoch with the lowest held-out long
                                     # rollout loss is kept (last-epoch models had 10-20x glob-loss spikes, round 4)
+    loss_species: list = field(default_factory=list)  # E6: rate/local/state losses only on these species (names),
+                                    #  each in its own standardised units (per-species rate std); [] = all species.
+                                    #  The other outputs are untrained: used only as an N-species override model.
     threads: int = 8
     seed: int = 0
     species: list = field(default_factory=list)
@@ -230,6 +233,11 @@ def build_torch_model(n_feat, n_species, cfg: MoEConfig):
 
 # ----------------------------------------------------------------------------------------------- state loss
 
+def _cmean(e, mask):
+    """Mean of a (batch, species) loss over the batch and the masked species (all species if mask is None)."""
+    return e.mean() if mask is None else (e * mask).sum(-1).mean() / mask.sum()
+
+
 class _StateLoss:
     """One-step error of Y + dt R against Y + dY in the standardised Box-Cox space (+ negativity penalty)."""
 
@@ -239,6 +247,7 @@ class _StateLoss:
         self.Y, self.dt = torch.as_tensor(Y), torch.as_tensor(dt)[:, None]
         self.R_mu, self.R_sd = torch.as_tensor(sur.R_mu), torch.as_tensor(sur.R_sd)
         self.sd = torch.as_tensor(sur.x_sd[1:])
+        self.mask = getattr(sur, "loss_mask", None)
         self.ref = self.bc(self.Y + torch.as_tensor(dY))
         if cfg.state_mode == "rel":
             inc = (self.ref - self.bc(self.Y)).abs()
@@ -259,7 +268,7 @@ class _StateLoss:
         else:
             err = ((self.bc(Yn) - self.ref[idx]) / self.sd) ** 2
         neg = (torch.relu(-Yn) * 1e4) ** 2
-        return err.mean() + self.c.w_neg * neg.mean()
+        return _cmean(err, self.mask) + self.c.w_neg * _cmean(neg, self.mask)
 
 
 class _Projector:
@@ -452,6 +461,14 @@ class MoESurrogate:
         tw = torch.as_tensor(w)
         lab = torch.as_tensor(self.part.labels)
         hist = {}
+        self.loss_mask = None
+        if c.loss_species:
+            mk = np.zeros(S)
+            for nm in c.loss_species:
+                mk[list(c.species).index(nm)] = 1.0
+            self.loss_mask = torch.as_tensor(mk)
+            log(f"[moe] losses on species {list(c.loss_species)} only")
+        M = self.loss_mask
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
         hl = _HrrLoss(self, T, Y, dt, dY, thermo, c) if (c.w_hrr > 0 and thermo is not None) else None
         nl = _NoxLoss(self, T, dt, dY, list(c.species), c) if c.w_nox > 0 else None
@@ -491,7 +508,7 @@ class MoESurrogate:
                     e = ex(torch.cat([tx[ii[j]], tl[ii[j]]], -1))
                     g_raw = model.s[k] * e + model.b[k]
                     g = P(ii[j], g_raw)
-                    loss = c.w_rate * (((g - model.b[k]) / model.s[k] - tgt[j]) ** 2 * tw[ii[j], None]).mean()
+                    loss = c.w_rate * _cmean(((g - model.b[k]) / model.s[k] - tgt[j]) ** 2 * tw[ii[j], None], M)
                     if sl is not None:
                         loss = loss + c.w_state * sl(ii[j], g)
                     if hl is not None:
@@ -539,12 +556,12 @@ class MoESurrogate:
                 out_raw, z, (w1, w2, k1, k2) = model(tx[i], tl[i])
                 out = P(i, out_raw)
                 err = out - tR[i]
-                l_glob = (err ** 2 * tw[i, None]).mean()
+                l_glob = _cmean(err ** 2 * tw[i, None], M)
                 l_state = sl(i, out) if sl is not None else torch.zeros(())
                 l_hrr = hl(i, out) if hl is not None else torch.zeros(())
                 l_nox = nl(i, out) if nl is not None else torch.zeros(())
                 l_elem = pj.elem(i, out_raw) if (pj is not None and c.w_elem > 0) else torch.zeros(())
-                l_loc = ((err * (w1[:, None] * inv_s[k1] + w2[:, None] * inv_s[k2])) ** 2).mean()
+                l_loc = _cmean((err * (w1[:, None] * inv_s[k1] + w2[:, None] * inv_s[k2])) ** 2, M)
                 l_ce = ce(z, lab[i])
                 p = torch.softmax(z, -1).mean(0)
                 frac = torch.zeros(K, dtype=z.dtype).index_add_(0, k1, w1).index_add_(0, k2, w2) / len(i)
@@ -789,3 +806,40 @@ def write_core_model(path, arrays, species, mech="gri30.yaml", P_ref=101325.0, l
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
     return A
+
+
+def nox_override(members, A, species, Y0, T0, dt, Yb, Tb=None, T_freeze=450.0, max_sub=50):
+    """numpy twin of cme_nox_apply (fluent/udf/chemmanifold_ensemble.c, E6): the mean rate of the NOx `members`
+    (CPUFastMoE) replaces the increments of every N-containing species except N2 in the base output Yb; N2 closes
+    the N balance of Y0 and the non-N species are rescaled to sum Y = 1. Sub-steps as cm_advance; in sub-step s the
+    non-N species and T are interpolated between the input and the base output (Tb = T0 if not given).
+    Cells below T_freeze keep Yb. Returns the new Y (N, S)."""
+    Y0, Yb = np.asarray(Y0, float), np.asarray(Yb, float)
+    T0, dt = np.asarray(T0, float), np.asarray(dt, float)
+    Tb = T0 if Tb is None else np.asarray(Tb, float)
+    kN2 = species.index("N2")
+    rowN = int(np.argmax(A[:, kN2]))
+    ovr = (A[rowN] > 0) & (np.arange(len(species)) != kN2)
+    dt_min, dt_max = members[0].dt_min, members[0].dt_max
+    act = (dt > 0) & (T0 >= T_freeze)
+    small = dt < dt_min
+    n = np.where(small, 1, np.maximum(1, np.ceil(dt / dt_max * (1 - 1e-12)))).astype(int)
+    dts = np.where(small, dt_min, np.where(n > max_sub, dt_max, dt / n))
+    n = np.minimum(n, max_sub)
+    scale = np.where(small, dt / dt_min, 1.0)
+    Yn = Y0.copy()
+    for s in range(int(n[act].max()) if act.any() else 0):
+        i = np.where(act & (n > s))[0]
+        f = (s / n[i])[:, None]
+        X = np.where(ovr, Yn[i], Y0[i] + f * (Yb[i] - Y0[i]))
+        Ts = T0[i] + f[:, 0] * (Tb[i] - T0[i])
+        R = np.mean([m.rate(Ts, X, dts[i])[0] for m in members], 0)
+        Yn[np.ix_(i, ovr)] = np.maximum(Yn[np.ix_(i, ovr)] + (scale[i] * dts[i])[:, None] * R[:, ovr], 0.0)
+    Y = Yb.copy()
+    i = np.where(act)[0]
+    Y[np.ix_(i, ovr)] = Yn[np.ix_(i, ovr)]
+    Y[i, kN2] = np.maximum(0.0, (Y0[i] @ A[rowN] - Y[np.ix_(i, ovr)] @ A[rowN, ovr]) / A[rowN, kN2])
+    nz = ovr.copy(); nz[kN2] = True
+    sN, sO = Y[np.ix_(i, nz)].sum(1), Y[np.ix_(i, ~nz)].sum(1)
+    Y[np.ix_(i, ~nz)] *= ((1.0 - sN) / sO)[:, None]
+    return Y
