@@ -5,10 +5,13 @@
       C core cme_nox_apply (fluent/udf/chemmanifold_ensemble.c) vs a numpy twin (chemmanifold.moe.CPUFastMoE) on
       n physics pairs, and, with --ref-src (an unmodified copy of fluent/udf), cme_advance of the new core vs the
       old one (must be bit-identical: the override is off unless asked for).
-  python scripts/44_e6_nox.py onestep BASE_ENS NOX_ENS NOX_MEMBER_DIRS... --fields CASE:TIME[:label] ... OUT_DIR
-      one-step NO on ARC22 reference fields (E6-c, E6-d).
-  python scripts/44_e6_nox.py score RESULTS_DIR
-      reads the leg / budget / one-step outputs and scores E6-a..E6-d against the pre-registered thresholds.
+  python scripts/44_e6_nox.py score [RESULTS_DIR=results/e6]
+      reads /home/ubuntu/runs/e6 (legs: anal/ and *_full/; budget/*.json from scripts/34_no_budget.py, written by
+      openfoam/e6/run_e6.sh: the legs' own fields and the one-step NO on the ARC22 reference fields, Case B 50 ms and
+      Case A 0.31 s) and scores E6-a..E6-d against the pre-registered thresholds (LOG section "E6"):
+      e6_metrics.json/.csv and e6_verdicts.csv. Hot = T > 1500 K. E6-b "front shift change" = | max shift(E6) -
+      max shift(BASE) | (shift = max over x = 0, 1, 1.8 mm of |front - ARC22 front|, tools/leg_gate.py); the direct
+      front difference max |front_E6 - front_BASE| is reported too.
 """
 import argparse, ctypes, json, os, subprocess, sys
 from pathlib import Path
@@ -175,14 +178,147 @@ def cmd_parity(a):
     return 0 if res["pass"] else 1
 
 
+# ----------------------------------------------------------------------------------------------- scoring
+RUNS = "/home/ubuntu/runs/e6"
+COV = "/home/ubuntu/runs/covloop"
+FRONT_REF = np.array([3.975, 2.675, 1.225]); HREF = 4540.0       # tools/leg_gate.py (Case B ARC22 reference)
+OUT_NO_REF = 6.7710903325e-05   # ARC22 reference (caseB_smoke50) flow-weighted outlet NO at 50 ms, outletNOxMean
+
+
+def rd(p):
+    import re
+    s = open(p).read()
+    m = re.search(r"internalField\s+nonuniform\s+List<scalar>\s*\n?(\d+)\s*\n?\(", s)
+    return np.array(s[m.end():].split(None, int(m.group(1)))[:int(m.group(1))], float)
+
+
+def caseB_front_hrr(leg, t):
+    """front y(T = 1500 K) at x = 0, 1, 1.8 mm [mm] and HRR / ARC22 (tools/leg_gate.py definitions)."""
+    x, y = rd(f"{COV}/caseB_anal/0.001/Cx"), rd(f"{COV}/caseB_anal/0.001/Cy")
+    xs = np.unique(np.round(x, 10)); V = rd(f"{COV}/caseB_moe_hrr/anal/0.052/V")
+    T, Q = rd(f"{leg}/anal/{t}/T"), rd(f"{leg}/anal/{t}/Qdot")
+    f = []
+    for xc in (0, 1e-3, 1.8e-3):
+        sel = np.isclose(x, xs[np.argmin(abs(xs - xc))]); o = np.argsort(y[sel])
+        f.append(y[sel][o][np.argmax(T[sel][o] > 1500)] * 1e3)
+    f = np.array(f)
+    return f, float(np.abs(f - FRONT_REF).max()), float((Q * V).sum() / 50e-6 / HREF)
+
+
+def caseA_hot_dT(full, t):
+    """V-weighted mean |T - T_ARC22 control| over cells hot (> 1500 K) in either field (scoreA.py)."""
+    V = rd(f"{COV}/caseA_diag/0.3075/V"); c = rd(f"{COV}/caseA_arc22_ctrl_fix_ascii/{t}/T"); f = rd(f"{full}/{t}/T")
+    e = (f > 1500) | (c > 1500)
+    return float((np.abs(f - c)[e] * V[e]).sum() / V[e].sum())
+
+
+def bj(name):
+    p = f"{RUNS}/budget/{name}.json"
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def hot_ratio(d, t):
+    return d[t]["S_NO_moe_hot"] / d[t]["S_NO_arc_hot"]
+
+
+def cmd_score(a):
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    M, rows = {}, []
+    legs = f"{RUNS}/legs"
+    # Case B legs: front / HRR at 2 and 10 ms; NO budget and outlet NO at 10 ms
+    for lab in ("base", "e6"):
+        leg = f"{legs}/caseB_{lab}_10ms"
+        for t, tl in (("0.052", "2ms"), ("0.06", "10ms")):
+            if os.path.exists(f"{leg}/anal/{t}/T"):
+                f, sh, h = caseB_front_hrr(leg, t)
+                M[f"B_{lab}_{tl}_front_mm"] = f.round(3).tolist(); M[f"B_{lab}_{tl}_maxshift_mm"] = sh; M[f"B_{lab}_{tl}_hrr"] = h
+        d = bj(f"caseB_{lab}_10ms")
+        if d and "0.06" in d:
+            M[f"B_{lab}_10ms_NOsrc_hot_ratio"] = hot_ratio(d, "0.06")
+            M[f"B_{lab}_10ms_NOsrc_ratio"] = d["0.06"]["S_NO_moe"] / d["0.06"]["S_NO_arc"]
+            r = d["0.06"]
+            if r.get("outlet_mass_flow_kg_s_per_m"):
+                M[f"B_{lab}_10ms_outletNO"] = r["F_NO_out"] / r["outlet_mass_flow_kg_s_per_m"]
+                M[f"B_{lab}_10ms_outletNO_rel"] = M[f"B_{lab}_10ms_outletNO"] / OUT_NO_REF - 1.0
+    # Case A legs
+    for lab in ("base", "e6"):
+        full = f"{legs}/caseA25_{lab}_full"
+        if os.path.exists(f"{full}/0.325/T"):
+            M[f"A_{lab}_25ms_hot_dT_K"] = caseA_hot_dT(full, "0.325")
+        d = bj(f"caseA25_{lab}")
+        if d and "0.31" in d:
+            M[f"A_{lab}_leg_NOsrc_hot_ratio_0.31"] = hot_ratio(d, "0.31")
+    # one-step on ARC22 reference fields
+    for c, t in (("B", "0.05"), ("A", "0.31")):
+        for lab in ("base", "e6", "n0", "n1", "n2", "n3"):
+            d = bj(f"ref_{c}_{lab}")
+            if d and t in d:
+                M[f"ref{c}_{lab}_NOsrc_hot_ratio"] = hot_ratio(d, t)
+                M[f"ref{c}_{lab}_NO_relerr_hot_median"] = d[t]["NO_relerr_hot_median"]
+        mem = [M.get(f"ref{c}_n{i}_NOsrc_hot_ratio") for i in range(4)]
+        if all(v is not None for v in mem):
+            M[f"ref{c}_member_ratio_sd"] = float(np.std(mem, ddof=1))
+
+    def g(k):
+        return M.get(k)
+
+    def verdict(sup, ref):
+        return "pending" if sup is None else ("refuted" if ref else ("supported" if sup else "not supported"))
+
+    # E6-a
+    e, b, o = g("B_e6_10ms_NOsrc_hot_ratio"), g("B_base_10ms_NOsrc_hot_ratio"), g("B_e6_10ms_outletNO_rel")
+    sup = None if None in (e, b, o) else (0.8 <= e <= 1.25 and abs(o) <= 0.20 and b < 0.6)
+    rows.append(("E6-a", verdict(sup, e is not None and not (0.5 <= e <= 2.0)),
+                 f"E6 hot NO source {e and round(e, 3)}x, outlet NO {o and round(100 * o, 1)} %, BASE {b and round(b, 3)}x"))
+    # E6-b
+    ch = []
+    for tl in ("2ms", "10ms"):
+        s1, s0 = g(f"B_e6_{tl}_maxshift_mm"), g(f"B_base_{tl}_maxshift_mm")
+        h1, h0 = g(f"B_e6_{tl}_hrr"), g(f"B_base_{tl}_hrr")
+        if None not in (s1, s0, h1, h0):
+            M[f"B_{tl}_dshift_mm"] = abs(s1 - s0); M[f"B_{tl}_dhrr_pp"] = abs(h1 - h0) * 100
+            f1, f0 = np.array(g(f"B_e6_{tl}_front_mm")), np.array(g(f"B_base_{tl}_front_mm"))
+            M[f"B_{tl}_front_diff_max_mm"] = float(np.abs(f1 - f0).max())
+            ch += [(M[f"B_{tl}_dshift_mm"], 0.1), (M[f"B_{tl}_dhrr_pp"], 2.0)]
+    if None not in (g("A_e6_25ms_hot_dT_K"), g("A_base_25ms_hot_dT_K")):
+        M["A_25ms_d_hot_dT_K"] = abs(g("A_e6_25ms_hot_dT_K") - g("A_base_25ms_hot_dT_K")); ch.append((M["A_25ms_d_hot_dT_K"], 5.0))
+    sup = None if len(ch) < 5 else all(v < lim for v, lim in ch)
+    rows.append(("E6-b", verdict(sup, any(v > 2 * lim for v, lim in ch)),
+                 "; ".join(f"{k} {round(M[k], 3)}" for k in ("B_2ms_dshift_mm", "B_2ms_dhrr_pp", "B_10ms_dshift_mm", "B_10ms_dhrr_pp", "A_25ms_d_hot_dT_K") if k in M)))
+    # E6-c
+    e, dt6, dt0 = g("refA_e6_NOsrc_hot_ratio"), g("A_e6_25ms_hot_dT_K"), g("A_base_25ms_hot_dT_K")
+    sup = None if None in (e, dt6, dt0) else (0.5 <= e <= 2.0 and dt6 < 30.0)
+    ref = (e is not None and not (0.25 <= e <= 4.0)) or (None not in (dt6, dt0) and dt6 >= 30.0 and dt0 < 30.0)
+    rows.append(("E6-c", verdict(sup, ref), f"Case A ref-field E6 hot NO source {e and round(e, 3)}x; hot |dT| 25 ms E6 {dt6 and round(dt6, 1)} K, BASE {dt0 and round(dt0, 1)} K"))
+    # E6-d
+    eB, eA, sB, sA = g("refB_e6_NO_relerr_hot_median"), g("refA_e6_NO_relerr_hot_median"), g("refB_member_ratio_sd"), g("refA_member_ratio_sd")
+    sup = None if None in (eB, eA, sB, sA) else (eB < 0.3 and eA < 0.3 and sB < 0.2 and sA < 0.2)
+    rows.append(("E6-d", verdict(sup, any(v is not None and v > 0.6 for v in (eB, eA))),
+                 f"median rel error B {eB and round(eB, 3)}, A {eA and round(eA, 3)}; member ratio sd B {sB and round(sB, 3)}, A {sA and round(sA, 3)}"))
+    json.dump(M, open(out / "e6_metrics.json", "w"), indent=1)
+    with open(out / "e6_metrics.csv", "w") as f:
+        f.write("metric,value\n")
+        for k, v in M.items():
+            f.write(f"{k},{json.dumps(v) if isinstance(v, list) else v}\n")
+    with open(out / "e6_verdicts.csv", "w") as f:
+        f.write("id,verdict,numbers\n")
+        for r in rows:
+            f.write(f"{r[0]},{r[1]},\"{r[2]}\"\n")
+    for r in rows:
+        print(f"| {r[0]} | {r[1]} | {r[2]} |")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("parity")
     p.add_argument("base"); p.add_argument("nox"); p.add_argument("pairs"); p.add_argument("out")
     p.add_argument("--ref-src"); p.add_argument("--n", type=int, default=2000)
+    p = sub.add_parser("score")
+    p.add_argument("out", nargs="?", default=str(ROOT / "results" / "e6"))
     a = ap.parse_args()
-    sys.exit({"parity": cmd_parity}[a.cmd](a))
+    sys.exit({"parity": cmd_parity, "score": cmd_score}[a.cmd](a))
 
 
 if __name__ == "__main__":
