@@ -95,3 +95,26 @@ the bench says. fail = axis shift > 1 mm or HRR ratio < 0.5 at 2 ms (same as E1-
 | E2-c RESULT | | Bench |x| > 0.35 vs Case B 2 ms (fail = shift > 1 mm or HRR < 0.5) on r0..r7 + 8-member: 7/9 correct. r5 x -0.424 fails (1.10 mm, HRR 0.551), predicted. Misses: r3 x -0.370 (0.60 mm, 0.814) and r4 x -0.726 (0.10 mm, 1.000) pass. Single-seed x spans -0.726..+0.297 at one frozen recipe. | **Inconclusive** (7/9: neither >= 8/9 nor <= 6/9). The 0.35 gate is not trustworthy on its own: a -0.73 bench error held perfectly in Case B. |
 | E2-d RESULT | | Spearman(|R_CH3| on the Case B reference snapshot, |x|) = 0.17 [-0.85, 0.92], 8 singles. | **Refuted** (< 0.3). |
 | E2-e RESULT | | Spearman(e_RZ unsigned H/O/OH one-step error on the bench reference state, |x|) = -0.05 [-0.83, 0.92], 8 singles. | **Refuted** (< 0.3). |
+
+## E6 separate NOx model (pre-registered 2026-12-11 09:45 CET, before any run)
+
+Javier chose E6 on 2026-12-11 09:33 CET ("Run E6"). Context from E2: a 4-member ensemble is the unit "model" from
+now on; the D6 recipe (w-nox 0) holds Case B but makes too little NO (MoE/ARC22 0.17-0.57); NOx loss terms inside
+the main model hurt HRR/front in Case B and broke Case A (COVLOOP history). H7: NOx can be predicted by a separate
+model without changing the flame.
+
+Design (one factor): BASE = 4-member ensemble of E2 runs r0..r3 (frozen, `blend mean`, `abundance`). E6 = BASE for
+all non-nitrogen species + T, plus a separate NOx network that replaces the increments of every N-containing
+species except N2 (NO, NO2, N2O and the other ARC22 N species); N2 takes up the N-element balance. NOx network:
+same physics training data as D6 (iter1-4 + iter6 seeded pairs, ARC22 labels, no CFD data), inputs = full state +
+dt, loss only on N-species increments (scaled per species), 4 training runs (seeds 2000-2003) -> `blend mean`.
+Recipe file committed before training. Legs: Case B 2 ms + 10 ms and Case A 25 ms (FIXWALL setup) for BASE and E6,
+same numerics. NO metrics as before: outlet NO vs reference, mass-weighted NO source (T > 1500 K) vs ARC22 on the
+leg's own fields (scripts/34), and NO source on ARC22 reference fields.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| E6-a | Case B 10 ms: E6 hot-zone NO source 0.8-1.25x ARC22 and outlet NO at 10 ms within +-20 % of the ARC22 reference; BASE stays below 0.6x | E6 NO source outside 0.5-2x |
+| E6-b | flame unchanged: E6 minus BASE |front shift| change < 0.1 mm and HRR ratio change < 2 pp at 2 and 10 ms (Case B), hot |dT| change < 5 K at 25 ms (Case A) | any change > 2x these limits |
+| E6-c | Case A 25 ms: E6 NO source 0.5-2x ARC22 on ARC22 reference fields and the leg does not break down (hot |dT| < 30 K at 25 ms) | NO source outside 0.25-4x, or breakdown absent in BASE but present in E6 |
+| E6-d | one-step on ARC22 reference fields (Case B and A): NOx network NO-increment median relative error < 0.3 in T > 1500 K, and 4-run scatter (sd of member NO source ratio) < 0.2 | median error > 0.6 |
