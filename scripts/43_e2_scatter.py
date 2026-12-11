@@ -28,7 +28,7 @@ THR = 0.35
 
 def h9():
     spec = importlib.util.spec_from_file_location("h9", os.path.join(ROOT, "scripts", "42_h9_radicals.py"))
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+    m = importlib.util.module_from_spec(spec); sys.modules["h9"] = m; spec.loader.exec_module(m); return m
 
 
 def bench_table():
