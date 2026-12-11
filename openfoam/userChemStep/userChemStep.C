@@ -17,6 +17,50 @@ namespace
     const int nShadowT = 18;
 }
 
+#ifdef USERCHEMSTEP_ARC
+// * * * * * * * * * * * * * * * * userArcODE  * * * * * * * * * * * * * * * //
+
+void Foam::userArcODE::derivatives
+(
+    const scalar x,
+    const scalarField& y,
+    scalarField& dydx
+) const
+{
+    double yy[ARC_N_ODE + 1], dd[ARC_N_ODE + 1];
+    for (int k = 0; k <= ARC_N_ODE; k++) yy[k] = y[k];
+    if (yy[ARC_N_ODE] < 200) yy[ARC_N_ODE] = 200;
+    rhs_(p_, yy, dd);
+    for (int k = 0; k <= ARC_N_ODE; k++) dydx[k] = dd[k];
+}
+
+
+void Foam::userArcODE::jacobian
+(
+    const scalar x,
+    const scalarField& y,
+    scalarField& dfdx,
+    scalarSquareMatrix& dfdy
+) const
+{
+    const label n = ARC_N_ODE + 1;
+    double yy[ARC_N_ODE + 1], f0[ARC_N_ODE + 1], f1[ARC_N_ODE + 1];
+    for (int k = 0; k < n; k++) yy[k] = y[k];
+    if (yy[ARC_N_ODE] < 200) yy[ARC_N_ODE] = 200;
+    rhs_(p_, yy, f0);
+    for (label j = 0; j < n; j++)
+    {
+        const double y0 = yy[j];
+        const double h = (j == ARC_N_ODE) ? 1e-6*max(y0, 300.0) : 1e-7*max(fabs(y0), 1e-9);
+        yy[j] = y0 + h;
+        rhs_(p_, yy, f1);
+        yy[j] = y0;
+        for (label i = 0; i < n; i++) dfdy(i, j) = (f1[i] - f0[i])/h;
+    }
+    for (label i = 0; i < n; i++) dfdx[i] = 0;
+}
+#endif
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class ChemistryModel>
@@ -48,6 +92,7 @@ Foam::userChemStep<ChemistryModel>::userChemStep
     shadowPerBin_(coeffsDict_.getOrDefault<label>("shadowPerBin", 2)),
     shadowIndex_(-1),
     shadowCount_(),
+    shadowSkipped_(0),
     dtHist_(2*80, 0),
     isann_(coeffsDict_.found("isann")),
     isannDict_(coeffsDict_.subOrEmptyDict("isann")),
@@ -211,6 +256,51 @@ Foam::userChemStep<ChemistryModel>::userChemStep
             << " coordinates, " << st.cap << " pairs per box" << endl;
     }
 
+#ifdef USERCHEMSTEP_ARC
+    shadowArc_ = coeffsDict_.getOrDefault<word>("shadowKernel", "arc") == "arc";
+    if (shadowArc_)
+    {
+        dictionary arcDict(coeffsDict_.subOrEmptyDict("arcCoeffs"));
+        if (!arcDict.found("solver")) arcDict.add("solver", "seulex");
+        if (!arcDict.found("absTol")) arcDict.add("absTol", 1e-12);
+        if (!arcDict.found("relTol")) arcDict.add("relTol", 1e-6);
+        const word kernel(arcDict.getOrDefault<word>("kernel", "original"));
+        if (kernel == "rebuilt") arcOde_.rhs_ = arc_rhs;
+        else if (kernel != "original")
+        {
+            FatalErrorInFunction << "arcCoeffs/kernel " << kernel << ": original or rebuilt"
+                << exit(FatalError);
+        }
+        arcSolver_ = ODESolver::New(arcOde_, arcDict);
+        const auto& th = this->specieThermo();
+        if (this->nSpecie() != ARC_N_ODE)
+        {
+            FatalErrorInFunction << "shadowKernel arc needs exactly the " << ARC_N_ODE
+                << " ARC_GRI30_NOx22 species, the case has " << this->nSpecie() << exit(FatalError);
+        }
+        toArc_.setSize(this->nSpecie(), -1);
+        forAll(toArc_, i)
+        {
+            for (int k = 0; k < ARC_N_ODE; k++)
+            {
+                if (th[i].name() == word(arc_species_name(k))) { toArc_[i] = k; break; }
+            }
+            if (toArc_[i] < 0 || mag(th[i].W() - arc_species_W(toArc_[i])) > 1e-3)
+            {
+                FatalErrorInFunction << "species " << th[i].name()
+                    << " missing from ARC_GRI30_NOx22 or with another molecular weight" << exit(FatalError);
+            }
+        }
+        if (shadowEvery_ > 0)
+        {
+            Info<< "userChemStep: shadow DI reference = ARC_GRI30_NOx22 kernel (" << kernel
+                << "), ODE solver " << arcDict.get<word>("solver") << ", absTol "
+                << arcDict.get<scalar>("absTol") << ", relTol " << arcDict.get<scalar>("relTol")
+                << ", element projection" << endl;
+        }
+    }
+#endif
+
     if (shadowEvery_ > 0)
     {
         Info<< "userChemStep: shadow DI check every " << shadowEvery_
@@ -240,6 +330,12 @@ Foam::userChemStep<ChemistryModel>::userChemStep
 template<class ChemistryModel>
 Foam::userChemStep<ChemistryModel>::~userChemStep()
 {
+    if (model_ && nCalls_ > 0) report();     // final counters of this rank (also writes the histogram)
+    if (shadowSkipped_ > 0)
+    {
+        Pout<< "userChemStep: " << shadowSkipped_ << " shadow samples skipped (ARC22 reference FP exception or "
+            << "non-finite state; rows with T_DI = -1)" << endl;
+    }
     writeDtHistogram();
     if (store_)
     {
@@ -321,7 +417,14 @@ void Foam::userChemStep<ChemistryModel>::writeDtHistogram() const
     label total = 0;
     forAll(dtHist_, i) total += dtHist_[i];
     if (total == 0) return;
-    OFstream f(this->mesh().time().path()/"dtHistogram.csv");
+    // case root: dtHistogram.csv in serial, dtHistogram_processorN.csv per rank in parallel
+    const word name
+    (
+        Pstream::parRun()
+      ? word("dtHistogram_processor" + Foam::name(Pstream::myProcNo()) + ".csv")
+      : word("dtHistogram.csv")
+    );
+    OFstream f(this->mesh().time().globalPath()/name);
     f << "log10_dt_lo,log10_dt_hi,cells_below_T_freeze,cells_above_T_freeze" << nl;
     for (label b=0; b<80; b++)
     {
@@ -395,25 +498,83 @@ void Foam::userChemStep<ChemistryModel>::shadow
     cm_info si{};
     surrogateAdvance(Ys, T, p, deltaT, &si);
 
-    // GA18 (odeCoeffs) from the same state
-    scalarField cd(c);
-    scalar Td = T, pd = p, dtd = deltaT, subd = deltaT;
-    ode<ChemistryModel>::solve(cd, Td, pd, dtd, subd);
-    scalar rhod = 0;
-    for (label i=0; i<nSpecie; i++) rhod += cd[i]*thermos[i].W();
+    // Reference from the same state: ARC22 kernel (shadowKernel arc) or GA18 (odeCoeffs)
+    scalar Td = T;
+    double Yd[CM_MAX_SPECIES];
+    bool done = false;
+#ifdef USERCHEMSTEP_ARC
+    if (shadowArc_)
+    {
+        double Ya[ARC_N_ODE], el0[4];
+        for (label i=0; i<nSpecie; i++) Ya[toArc_[i]] = max(c[i], 0.0)*thermos[i].W()/rho;
+        scalarField y(ARC_N_ODE + 1);
+        for (int k = 0; k < ARC_N_ODE; k++) y[k] = Ya[k];
+        y[ARC_N_ODE] = T;
+        arc_elements(Ya, el0);
+        arcOde_.p_ = p;
+        scalar dtEst = deltaT;
+        // Guard (2026-12-06): an extreme surrogate-driven state made exp() in arc_rhs overflow inside seulex and
+        // FOAM_SIGFPE killed the run (Case A ens_noxb, 0.3116 s). The reference solve runs with FP traps held;
+        // an FP exception or a non-finite/unphysical result skips the sample: the row is written with T_DI = -1 and
+        // Yd = -1 (shadow_to_npz.py counts it as a fail and leaves it out of the NO ratio).
+        fenv_t feSaved;
+        feholdexcept(&feSaved);
+        bool solveFailed = false;
+        // 2026-12-10: with traps held an overflow becomes inf/NaN and seulex then stops with a FatalError
+        // ("Integration steps greater than maximum"), which ended the Case A A-only leg at 0.3222 s:
+        // catch it as an exception and skip the sample as well.
+        const bool prevThrow = FatalError.throwing(true);
+        try
+        {
+            arcSolver_->solve(0, deltaT, y, dtEst);
+        }
+        catch (const Foam::error&)
+        {
+            solveFailed = true;
+        }
+        FatalError.throwing(prevThrow);
+        bool fpBad = solveFailed || fetestexcept(FE_OVERFLOW | FE_INVALID | FE_DIVBYZERO);
+        feclearexcept(FE_ALL_EXCEPT);
+        fesetenv(&feSaved);
+        for (int k = 0; k <= ARC_N_ODE; k++) fpBad = fpBad || !std::isfinite(y[k]);
+        fpBad = fpBad || y[ARC_N_ODE] < 200 || y[ARC_N_ODE] > 5000;
+        if (fpBad)
+        {
+            shadowSkipped_++;
+            for (label i=0; i<nSpecie; i++) Yd[map_[i]] = -1;
+            Td = -1;
+        }
+        else
+        {
+            for (int k = 0; k < ARC_N_ODE; k++) Ya[k] = max(y[k], 0.0);
+            arc_project(Ya, el0);
+            for (label i=0; i<nSpecie; i++) Yd[map_[i]] = max(Ya[toArc_[i]], 0.0);
+            Td = y[ARC_N_ODE];
+        }
+        done = true;
+    }
+#endif
+    if (!done)
+    {
+        scalarField cd(c);
+        scalar pd = p, dtd = deltaT, subd = deltaT;
+        ode<ChemistryModel>::solve(cd, Td, pd, dtd, subd);
+        scalar rhod = 0;
+        for (label i=0; i<nSpecie; i++) rhod += cd[i]*thermos[i].W();
+        for (label i=0; i<nSpecie; i++) Yd[map_[i]] = cd[i]*thermos[i].W()/max(rhod, VSMALL);
+    }
+    const label shadowBin = (ood*nShadowT + bt)*nShadowZ + bz;
 
     if (!shadowFile_)
     {
         shadowFile_.reset(new OFstream(this->mesh().time().path()/"shadowDI.csv"));
         OFstream& f = shadowFile_();
-        f << "time,T,p,dt,Z,ood_flags,manifold_ratio,data_ratio,T_surrogate,T_DI";
+        f << "time,T,p,dt,Z,ood_flags,bin,manifold_ratio,data_ratio,T_surrogate,T_DI";
         for (label k=0; k<nSpecie; k++) f << ",Y0_" << cm_species_name(model_, k);
         for (label k=0; k<nSpecie; k++) f << ",Ys_" << cm_species_name(model_, k);
         for (label k=0; k<nSpecie; k++) f << ",Yd_" << cm_species_name(model_, k);
         f << nl;
     }
-    double Yd[CM_MAX_SPECIES];
-    for (label i=0; i<nSpecie; i++) Yd[map_[i]] = cd[i]*thermos[i].W()/max(rhod, VSMALL);
     if (isann_ && isannActive_)
     {
         // The shadow pair is a GA18 label too; and it rates the network in this bin
@@ -433,7 +594,7 @@ void Foam::userChemStep<ChemistryModel>::shadow
     OFstream& f = shadowFile_();
     f.precision(9);
     f << this->mesh().time().value() << ',' << T << ',' << p << ',' << deltaT << ','
-      << oi.Z << ',' << oi.flags << ',' << oi.manifold_ratio << ',' << oi.data_ratio << ','
+      << oi.Z << ',' << oi.flags << ',' << shadowBin << ',' << oi.manifold_ratio << ',' << oi.data_ratio << ','
       << si.T_out << ',' << Td;
     for (label k=0; k<nSpecie; k++) f << ',' << Y0[k];
     for (label k=0; k<nSpecie; k++) f << ',' << Ys[k];
