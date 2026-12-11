@@ -1,0 +1,26 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-11,python,/home/ubuntu/runs/covloop,84.84,11.07,12.00,00:00,23:55
+2026-12-11,openfoam,/home/ubuntu/runs/e2/legs/caseB_e2_e01234567_2ms,0.67,3.99,4.00,00:20,00:25
+2026-12-11,openfoam,/home/ubuntu/runs/e2f/legs/caseB_e2f_c0_2ms,0.31,3.74,3.74,23:10,23:10
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e04_p10,0.08,1.00,1.00,00:20,00:20
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0135_p10,0.08,1.00,1.00,00:30,00:30
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0257_p10,0.08,1.00,1.00,00:40,00:40
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0267_p10,0.08,1.00,1.00,00:40,00:40
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0345_p10,0.08,1.00,1.00,00:40,00:40
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0567_p10,0.08,1.00,1.00,00:45,00:45
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e1267_p10,0.08,1.00,1.00,00:50,00:50
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e2345_p10,0.08,1.00,1.00,00:55,00:55
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e2457_p10,0.08,1.00,1.00,01:00,01:00
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e3457_p10,0.08,1.00,1.00,01:00,01:00
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e01234567_p10,0.08,1.00,1.00,01:05,01:05
+2026-12-11,openfoam,/home/ubuntu/runs/e2f/bench/c0123_p10,0.08,1.00,1.00,16:45,16:45
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0157_p10,0.08,1.00,1.00,00:35,00:35
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0234_p10,0.08,1.00,1.00,00:35,00:35
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0235_p10,0.08,1.00,1.00,00:35,00:35
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0236_p10,0.08,1.00,1.00,00:35,00:35
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0237_p10,0.08,1.00,1.00,00:35,00:35
+2026-12-11,openfoam,/home/ubuntu/runs/e2/bench/e0457_p10,0.08,0.99,0.99,00:45,00:45
+2026-12-11,other,(system / other),0.01,0.06,0.06,23:10,23:40
+2026-12-11,python,/home/ubuntu/chemmanifold-studio,0.00,0.00,0.01,00:20,01:05
+2026-12-11,python,/home/ubuntu/e0-wt/openfoam/e2,0.00,0.00,0.00,00:00,00:10
+2026-12-11,python,/home/ubuntu/e6-wt,0.00,0.00,0.00,23:25,23:55
