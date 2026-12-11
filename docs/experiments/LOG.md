@@ -95,3 +95,26 @@ the bench says. fail = axis shift > 1 mm or HRR ratio < 0.5 at 2 ms (same as E1-
 | E2-c RESULT | | Bench |x| > 0.35 vs Case B 2 ms (fail = shift > 1 mm or HRR < 0.5) on r0..r7 + 8-member: 7/9 correct. r5 x -0.424 fails (1.10 mm, HRR 0.551), predicted. Misses: r3 x -0.370 (0.60 mm, 0.814) and r4 x -0.726 (0.10 mm, 1.000) pass. Single-seed x spans -0.726..+0.297 at one frozen recipe. | **Inconclusive** (7/9: neither >= 8/9 nor <= 6/9). The 0.35 gate is not trustworthy on its own: a -0.73 bench error held perfectly in Case B. |
 | E2-d RESULT | | Spearman(|R_CH3| on the Case B reference snapshot, |x|) = 0.17 [-0.85, 0.92], 8 singles. | **Refuted** (< 0.3). |
 | E2-e RESULT | | Spearman(e_RZ unsigned H/O/OH one-step error on the bench reference state, |x|) = -0.05 [-0.83, 0.92], 8 singles. | **Refuted** (< 0.3). |
+
+## E2f converged joint training (pre-registered 2026-12-11 09:30 CET, before any run)
+
+Javier approved 2026-12-11 09:25 CET ("Converged runs only": the 4 converged-training runs, one factor at a time).
+Motivation: the E2 seed-noise diagnostics (results/e2/diag, 11 Dec) found every E2 run still descending when the cosine
+schedule ended (state term -10 to -29 %/epoch over joint epochs 15-20), equal full-data losses across seeds that do not
+rank the bench (r4: lowest loss, worst x), a router that drifts from the K-means partition, and own flames 3-20x further
+from the training data than the ARC22 flame. E2f tests the single factor "under-training".
+
+Frozen recipe: configs/e2/recipe_D6_conv.sh = configs/e2/recipe_D6.sh with ONLY --epochs-joint 20 -> 60 (cosine
+schedule scales with it). Runs c0..c3 with seeds 1000..1003 (= E2 r0..r3, paired). Evaluation as E2: bench premixed
+phi 1.0 at COVLOOP numerics, x = S_L / 0.356314 - 1; 2 ms Case B leg (fail = max shift > 1 mm or HRR ratio < 0.5);
+4-member ensemble c0123 (plug-in blend mean, abundance projection) bench + leg.
+E2 reference values (r0..r3): x = -0.190, -0.172, +0.028, -0.370; mean |x| 0.190; sample sd(x) 0.163.
+Note on the threshold (written before any E2f result): the approved plan gives 0.227 as "mean |x| of r0..r3". The
+measured r0..r3 mean |x| is 0.190 (0.227 is close to the signed mean x of r0..r7, -0.228; r0..r7 mean |x| is 0.309).
+The verdict applies the threshold as approved (0.227); the paired comparison with r0..r3 (0.190) is reported beside it.
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E2f-a | under-training drives run scatter | sample sd of bench x over c0..c3 <= 0.15 AND mean |x| of c0..c3 < 0.227 | sd >= 0.25 or mean |x| >= 0.227 (otherwise inconclusive) |
+| E2f-b | convergence check (reported as measured) | full-subset loss (scorer of results/e2/diag d1b: 200k pairs, rng 0, total = glob + 0.05 state + 20 hrr + 10 elem) of c_i lower than r_i for each pair; state term changes < 3 %/epoch at the end of the joint stage, measured from train.log as ln(state_ep60 / state_ep55) / 5 (27_train_moe.py logs only epochs 1, 7, ..., 55, 60, last mini-batch values) | - |
+| E2f-c | own-flame drift (reported) | own-flame median NN distance to the 200k training states, 1400-2400 K (scorer of results/e2/diag d3b), c_i vs r_i | - |

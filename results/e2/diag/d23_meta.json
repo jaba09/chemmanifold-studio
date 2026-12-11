@@ -1,0 +1,16 @@
+{
+ "same_scaling": true,
+ "n_pairs": 2184110,
+ "own_flames": [
+  "r0",
+  "r1",
+  "r2",
+  "r3",
+  "r4",
+  "r5",
+  "r6",
+  "r7"
+ ],
+ "median_intercentroid": 6.133722693958731,
+ "wall_s": 147.00404286384583
+}
