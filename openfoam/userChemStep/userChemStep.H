@@ -165,11 +165,32 @@ class userChemStep
         //- Ensemble of surrogates (chemmanifold_ensemble.txt), or nullptr
         mutable cm_ensemble* ens_;
 
+        //- E6 N-species override (noxModel, an ensemble file of MoE members), or nullptr (default:
+        //  off, the step is exactly the base model's)
+        mutable cm_ensemble* nox_;
+
         //- One surrogate step / OOD check, through the ensemble when there is one
         int surrogateAdvance(double* Y, double T, double p, double dt, cm_info* info) const
         {
-            return ens_ ? cme_advance(ens_, &options_, Y, T, p, dt, info, nullptr)
-                        : cm_advance(model_, &options_, Y, T, p, dt, info);
+            if (!nox_)
+            {
+                return ens_ ? cme_advance(ens_, &options_, Y, T, p, dt, info, nullptr)
+                            : cm_advance(model_, &options_, Y, T, p, dt, info);
+            }
+            double Y0[CM_MAX_SPECIES];
+            const int Ns = cm_n_species(model_);
+            for (int k = 0; k < Ns; k++) Y0[k] = Y[k];
+            const int rc = ens_ ? cme_advance(ens_, &options_, Y, T, p, dt, info, nullptr)
+                                : cm_advance(model_, &options_, Y, T, p, dt, info);
+            if (rc == 0 && !(info->flags & (CM_FROZEN | CM_OOD_SKIPPED)))
+            {
+                double To = info->T_out;
+                if (cme_nox_apply(nox_, &options_, Y0, T, p, dt, Y, info->T_out, &To, &info->hrr) >= 0)
+                {
+                    info->T_out = To;
+                }
+            }
+            return rc;
         }
         void surrogateOOD(const double* Y, double T, double p, cm_info* info) const
         {

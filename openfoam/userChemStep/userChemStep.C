@@ -74,6 +74,7 @@ Foam::userChemStep<ChemistryModel>::userChemStep
     Y_(this->nSpecie()),
     model_(nullptr),
     ens_(nullptr),
+    nox_(nullptr),
     map_(this->nSpecie(), -1),
     oodFallback_(coeffsDict_.getOrDefault<bool>("oodFallback", false)),
     odeAbove_(coeffsDict_.getOrDefault<scalar>("odeAbove", GREAT)),
@@ -162,6 +163,55 @@ Foam::userChemStep<ChemistryModel>::userChemStep
             << "cannot load " << modelFile << ": " << err << exit(FatalError);
     }
 
+    // E6: optional N-species override (a second model whose rate replaces the increments of every
+    // N-containing species except N2; N2 closes the N balance). Absent = off, bit-identical to before.
+    fileName noxFile;
+    if (coeffsDict_.readIfPresent("noxModel", noxFile))
+    {
+        noxFile.expand();
+        if (!cme_is_ensemble_file(noxFile.c_str()))
+        {
+            FatalErrorInFunction
+                << "noxModel " << noxFile << " must be an ensemble file (chemmanifold_ensemble)" << exit(FatalError);
+        }
+        nox_ = cme_load(noxFile.c_str(), err, sizeof(err));
+        if (!nox_)
+        {
+            FatalErrorInFunction
+                << "cannot load noxModel " << noxFile << ": " << err << exit(FatalError);
+        }
+        if (cme_n_species(nox_) != cm_n_species(model_))
+        {
+            FatalErrorInFunction << "noxModel species count differs from the model" << exit(FatalError);
+        }
+        for (label k=0; k<cm_n_species(model_); k++)
+        {
+            if (word(cme_species_name(nox_, k)) != word(cm_species_name(model_, k)))
+            {
+                FatalErrorInFunction
+                    << "noxModel species " << k << " (" << cme_species_name(nox_, k) << ") differs from the model's ("
+                    << cm_species_name(model_, k) << ")" << exit(FatalError);
+            }
+        }
+        double Rtest[CM_MAX_SPECIES], Ytest[CM_MAX_SPECIES];
+        for (label k=0; k<cm_n_species(model_); k++) Ytest[k] = 1.0/cm_n_species(model_);
+        for (label i=0; i<cme_n_members(nox_); i++)
+        {
+            if (cm_rate(cme_member(nox_, i), Ytest, 1500.0, cm_dt_max(cme_member(nox_, i)), Rtest) != 0
+             && std::string(cm_arch(cme_member(nox_, i))) != "moe_top2")
+            {
+                FatalErrorInFunction << "noxModel member " << i << " is not an MoE model" << exit(FatalError);
+            }
+        }
+        Info<< "userChemStep: NOx override from " << noxFile << " (" << cme_n_members(nox_)
+            << " members) on " << cme_nox_n_override(nox_) << " N species:";
+        for (label k=0; k<cm_n_species(model_); k++)
+        {
+            if (cme_nox_is_override(nox_, k)) Info<< " " << cm_species_name(model_, k);
+        }
+        Info<< ", N2 takes the N balance" << endl;
+    }
+
     // Projection of the surrogate output (experiment E1): abundance (default, as trained) | uniform | clip
     const word projection(coeffsDict_.getOrDefault<word>("projection", "abundance"));
     int projMode = CM_PROJ_ABUNDANCE;
@@ -223,6 +273,10 @@ Foam::userChemStep<ChemistryModel>::userChemStep
             << "oodFallback needs checkOOD true" << exit(FatalError);
     }
 
+    if (isann_ && nox_)
+    {
+        FatalErrorInFunction << "isann does not support noxModel" << exit(FatalError);
+    }
     if (isann_ && ens_)
     {
         FatalErrorInFunction
@@ -361,6 +415,10 @@ Foam::userChemStep<ChemistryModel>::~userChemStep()
         std::vector<std::string> names;
         for (label k=0; k<cm_n_species(model_); k++) names.push_back(cm_species_name(model_, k));
         store_->write(this->mesh().time().path()/"isannPairs.csv", names);
+    }
+    if (nox_)
+    {
+        cme_free(nox_);
     }
     if (ens_)
     {

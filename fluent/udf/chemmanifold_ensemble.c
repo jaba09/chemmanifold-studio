@@ -304,3 +304,105 @@ int cme_advance(const cm_ensemble *e, const cm_options *o, double *Y, double T, 
     }
     return 0;
 }
+
+/* ------------------------------------------------------------------------------------------ */
+/* E6: N-species override                                                                     */
+
+/* N element row and the N2 index of model m (N2 = the species whose mass is all N); -1 if absent. */
+static int nox_layout(const cm_model *m, int *rowN, int *kN2)
+{
+    const int Ns = cm_n_species(m), Ne = cm_n_elements(m);
+    const double *A = cm_element_matrix(m);
+    int e, k;
+    *rowN = *kN2 = -1;
+    for (k = 0; k < Ns; k++)
+        if (strcmp(cm_species_name(m, k), "N2") == 0) *kN2 = k;
+    if (*kN2 < 0) return -1;
+    for (e = 0; e < Ne; e++)
+        if (A[e * Ns + *kN2] > 0.999) *rowN = e;
+    return *rowN < 0 ? -1 : 0;
+}
+
+int cme_nox_is_override(const cm_ensemble *nox, int k)
+{
+    int rowN, kN2;
+    if (nox_layout(nox->m[0], &rowN, &kN2) != 0 || k == kN2) return 0;
+    return cm_element_matrix(nox->m[0])[rowN * nox->Ns + k] > 0.0;
+}
+
+int cme_nox_n_override(const cm_ensemble *nox)
+{
+    int k, n = 0;
+    for (k = 0; k < nox->Ns; k++) n += cme_nox_is_override(nox, k);
+    return n;
+}
+
+int cme_nox_apply(const cm_ensemble *nox, const cm_options *o, const double *Y0, double T0, double P, double dt,
+                  double *Y, double T_base, double *T_out, double *hrr)
+{
+    const cm_model *m0 = nox->m[0];
+    const int Ns = nox->Ns;
+    const double *A = cm_element_matrix(m0);
+    const double dt_min = cm_dt_min(m0), dt_max = cm_dt_max(m0);
+    double X[CM_MAX_SPECIES], R[CM_MAX_SPECIES], Rm[CM_MAX_SPECIES], Yn[CM_MAX_SPECIES], Yb[CM_MAX_SPECIES];
+    double dts, scale = 1.0, Nt = 0.0, Nr = 0.0, sN = 0.0, sO = 0.0, h0, f, Ts;
+    int ovr[CM_MAX_SPECIES], rowN, kN2, n, s, i, k, n_ok, rc = 0;
+    (void)P;
+    if (T_out) *T_out = T_base;
+    if (!(dt > 0.0) || !isfinite(T0) || T0 < o->T_freeze) return 0;
+    if (nox_layout(m0, &rowN, &kN2) != 0) return -1;
+    for (k = 0; k < Ns; k++) {
+        ovr[k] = k != kN2 && A[rowN * Ns + k] > 0.0;
+        Yn[k] = Y0[k];
+        Yb[k] = Y[k];
+    }
+    if (dt < dt_min) {
+        n = 1; dts = dt_min; scale = dt / dt_min;
+    } else {
+        n = (int)ceil(dt / dt_max * (1.0 - 1e-12));
+        if (n < 1) n = 1;
+        if (n > o->max_substeps) { n = o->max_substeps; dts = dt_max; }
+        else dts = dt / n;
+    }
+    for (s = 0; s < n; s++) {
+        f = (double)s / n;
+        for (k = 0; k < Ns; k++) X[k] = ovr[k] ? Yn[k] : Y0[k] + f * (Yb[k] - Y0[k]);
+        Ts = T0 + f * (T_base - T0);
+        for (k = 0; k < Ns; k++) Rm[k] = 0.0;
+        n_ok = 0;
+        for (i = 0; i < nox->n; i++) {
+            if (cm_rate(nox->m[i], X, Ts, dts, R) != 0) continue;   /* a failed member is left out */
+            for (k = 0; k < Ns; k++) Rm[k] += R[k];
+            n_ok++;
+        }
+        if (n_ok == 0) return -1;
+        for (k = 0; k < Ns; k++)
+            if (ovr[k]) {
+                Yn[k] += scale * dts * Rm[k] / n_ok;
+                if (Yn[k] < 0.0) Yn[k] = 0.0;
+            }
+    }
+    for (k = 0; k < Ns; k++) {
+        Nt += A[rowN * Ns + k] * Y0[k];
+        if (ovr[k]) { Y[k] = Yn[k]; Nr += A[rowN * Ns + k] * Y[k]; }
+    }
+    Y[kN2] = (Nt - Nr) / A[rowN * Ns + kN2];
+    if (Y[kN2] < 0.0) { Y[kN2] = 0.0; rc = 1; }
+    for (k = 0; k < Ns; k++) {
+        if (ovr[k] || k == kN2) sN += Y[k];
+        else sO += Y[k];
+    }
+    if (sO > 0.0)
+        for (k = 0; k < Ns; k++)
+            if (!(ovr[k] || k == kN2)) Y[k] *= (1.0 - sN) / sO;
+    if (hrr) {
+        double d = 0.0;
+        for (k = 0; k < Ns; k++) d -= cm_h_form(m0, k) * (Y[k] - Yb[k]);
+        *hrr += d / dt;
+    }
+    if (T_out) {
+        h0 = cm_enthalpy(m0, Y0, T0);
+        *T_out = cm_temperature(m0, Y, h0, T_base);
+    }
+    return rc;
+}

@@ -797,6 +797,21 @@ int cm_step(const cm_model *m, const double *Y, double T, double P, double h, do
     return cm_finite(*T_out) ? 0 : -1;
 }
 
+int cm_rate(const cm_model *m, const double *Y, double T, double dt, double *R)
+{
+    double pr, disc;
+    int k;
+    if (m->arch != ARCH_MOE) return -1;
+    moe_rate(m, Y, T, dt, R, &pr, &disc);
+    for (k = 0; k < m->Ns; k++)
+        if (!cm_finite(R[k])) return -1;
+    return 0;
+}
+
+int cm_n_elements(const cm_model *m) { return m->Ne; }
+const double *cm_element_matrix(const cm_model *m) { return m->A; }
+double cm_h_form(const cm_model *m, int k) { return m->h_form[k]; }
+
 /* ------------------------------------------------------------------------------------------ */
 /* out-of-distribution checks                                                                 */
 

@@ -1,0 +1,9 @@
+E6 step 1 plug-in check (2026-12-11 23:09 CET), Case B from caseB_smoke50 0.05 s, BASE = E2 ensemble e0123, 4 ranks,
+endTime 0.05003 (6 CFD steps of 5e-6 s), openfoam/e6/run_leg_e6.sh:
+  t_ref: libuserChemStep built from 66d3517 (before the change), no noxModel
+  t_off: libuserChemStep of this commit, no noxModel
+  t_nox: libuserChemStep of this commit, noxModel = 2-member smoke NOx ensemble (pipeline test only)
+Reconstructed ASCII fields at 0.05003 (T p Qdot + 22 species), cmp byte by byte:
+  t_ref vs t_off: all 25 fields identical (only uniform/profiling timings differ)  -> default off is bit-identical
+  t_nox vs t_off: all fields differ (the override is active; log: "NOx override ... on 4 N species: NO NO2 N2O HCN,
+  N2 takes the N balance")
