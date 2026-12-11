@@ -1,0 +1,34 @@
+driver start 2026-12-11T09:27:50+01:00 02601fb
+train c1 start 2026-12-11T09:27:50+01:00 cores 7-9
+train c2 start 2026-12-11T09:27:50+01:00 cores 10-12
+train c0 start 2026-12-11T09:27:50+01:00 cores 4-6
+train c3 start 2026-12-11T09:27:50+01:00 cores 13-15
+train c3 rc=0 2026-12-11T16:13:20+01:00
+train c1 rc=0 2026-12-11T16:18:51+01:00
+train c2 rc=1 2026-12-11T16:23:09+01:00
+train c0 rc=1 2026-12-11T16:29:59+01:00
+leg c0: TypeError: '<=' not supported between instances of 'float' and 'NoneType' 2026-12-11T16:30:10+01:00
+cleanleg caseB_e2f_c0_2ms: removed 1 time dirs, kept processor*/0.05 2026-12-11T16:30:10+01:00
+leg c2: TypeError: '<=' not supported between instances of 'float' and 'NoneType' 2026-12-11T16:30:10+01:00
+cleanleg caseB_e2f_c2_2ms: removed 1 time dirs, kept processor*/0.05 2026-12-11T16:30:10+01:00
+bench c0 S_L 0.37769590519112883 2026-12-11T16:33:56+01:00
+leg c1: max front shift 0.70 mm, final HRR ratio 0.653 -> GATE FAIL 2026-12-11T16:34:56+01:00
+cleanleg caseB_e2f_c1_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-11T16:34:57+01:00
+bench c2 S_L 0.3461685073637729 2026-12-11T16:35:15+01:00
+bench c1 S_L 0.25693403662150804 2026-12-11T16:37:50+01:00
+leg c0123: TypeError: '<=' not supported between instances of 'float' and 'NoneType' 2026-12-11T16:38:01+01:00
+cleanleg caseB_e2f_c0123_2ms: removed 1 time dirs, kept processor*/0.05 2026-12-11T16:38:01+01:00
+leg c3: max front shift 0.25 mm, final HRR ratio 0.982 -> GATE PASS 2026-12-11T16:43:19+01:00
+cleanleg caseB_e2f_c3_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-11T16:43:20+01:00
+bench c0123 S_L 0.340182082665086 2026-12-11T16:45:08+01:00
+bench c3 S_L 0.3286189183009103 2026-12-11T16:47:51+01:00
+driver done 2026-12-11T16:47:51+01:00
+rerun legs c0 c2 c0123 after selftest files regenerated (29_export_moe_tests.py --seed 1 for c0, --seed 2 for c2; seed 0 draw hit an unphysical model step at a 665 K state) 2026-12-11T23:02:26+01:00
+driver start 2026-12-11T23:02:26+01:00 02601fb
+leg c2: max front shift 0.30 mm, final HRR ratio 1.145 -> GATE PASS 2026-12-11T23:08:46+01:00
+cleanleg caseB_e2f_c2_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-11T23:08:47+01:00
+leg c0: max front shift 0.40 mm, final HRR ratio 0.989 -> GATE PASS 2026-12-11T23:10:24+01:00
+cleanleg caseB_e2f_c0_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-11T23:10:25+01:00
+leg c0123: max front shift 0.05 mm, final HRR ratio 1.006 -> GATE PASS 2026-12-11T23:19:30+01:00
+cleanleg caseB_e2f_c0123_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-11T23:19:31+01:00
+driver done 2026-12-11T23:19:31+01:00
