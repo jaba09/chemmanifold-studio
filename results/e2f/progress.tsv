@@ -1,0 +1,17 @@
+train	c3	trained on 2184110 pairs in 24322 s -> /home/ubuntu/runs/e2f/models/c3		2026-12-11T16:13:20+01:00
+train	c1	trained on 2184110 pairs in 24653 s -> /home/ubuntu/runs/e2f/models/c1		2026-12-11T16:18:51+01:00
+train	c2	trained on 2184110 pairs in 24911 s -> /home/ubuntu/runs/e2f/models/c2		2026-12-11T16:23:09+01:00
+train	c0	trained on 2184110 pairs in 25322 s -> /home/ubuntu/runs/e2f/models/c0		2026-12-11T16:29:59+01:00
+leg	c0	TypeError: '<=' not supported between instances of 'float' and 'NoneType'		2026-12-11T16:30:10+01:00
+leg	c2	TypeError: '<=' not supported between instances of 'float' and 'NoneType'		2026-12-11T16:30:10+01:00
+bench	c0	0.37769590519112883	rc=0	2026-12-11T16:33:56+01:00
+leg	c1	max front shift 0.70 mm, final HRR ratio 0.653 -> GATE FAIL	NO (T0 > 1500 K): sum MoE / sum DI increment 0.016 FLAGGED (outside 0.5-2.0)	2026-12-11T16:34:56+01:00
+bench	c2	0.3461685073637729	rc=0	2026-12-11T16:35:15+01:00
+bench	c1	0.25693403662150804	rc=0	2026-12-11T16:37:50+01:00
+leg	c0123	TypeError: '<=' not supported between instances of 'float' and 'NoneType'		2026-12-11T16:38:01+01:00
+leg	c3	max front shift 0.25 mm, final HRR ratio 0.982 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.445 FLAGGED (outside 0.5-2.0)	2026-12-11T16:43:19+01:00
+bench	c0123	0.340182082665086	rc=0	2026-12-11T16:45:08+01:00
+bench	c3	0.3286189183009103	rc=0	2026-12-11T16:47:51+01:00
+leg	c2	max front shift 0.30 mm, final HRR ratio 1.145 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.395 FLAGGED (outside 0.5-2.0)	2026-12-11T23:08:46+01:00
+leg	c0	max front shift 0.40 mm, final HRR ratio 0.989 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment -0.197 FLAGGED (outside 0.5-2.0)	2026-12-11T23:10:24+01:00
+leg	c0123	max front shift 0.05 mm, final HRR ratio 1.006 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.222 FLAGGED (outside 0.5-2.0)	2026-12-11T23:19:30+01:00

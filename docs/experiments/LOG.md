@@ -96,6 +96,32 @@ the bench says. fail = axis shift > 1 mm or HRR ratio < 0.5 at 2 ms (same as E1-
 | E2-d RESULT | | Spearman(|R_CH3| on the Case B reference snapshot, |x|) = 0.17 [-0.85, 0.92], 8 singles. | **Refuted** (< 0.3). |
 | E2-e RESULT | | Spearman(e_RZ unsigned H/O/OH one-step error on the bench reference state, |x|) = -0.05 [-0.83, 0.92], 8 singles. | **Refuted** (< 0.3). |
 
+## E2f converged joint training (pre-registered 2026-12-11 09:30 CET, before any run)
+
+Javier approved 2026-12-11 09:25 CET ("Converged runs only": the 4 converged-training runs, one factor at a time).
+Motivation: the E2 seed-noise diagnostics (results/e2/diag, 11 Dec) found every E2 run still descending when the cosine
+schedule ended (state term -10 to -29 %/epoch over joint epochs 15-20), equal full-data losses across seeds that do not
+rank the bench (r4: lowest loss, worst x), a router that drifts from the K-means partition, and own flames 3-20x further
+from the training data than the ARC22 flame. E2f tests the single factor "under-training".
+
+Frozen recipe: configs/e2/recipe_D6_conv.sh = configs/e2/recipe_D6.sh with ONLY --epochs-joint 20 -> 60 (cosine
+schedule scales with it). Runs c0..c3 with seeds 1000..1003 (= E2 r0..r3, paired). Evaluation as E2: bench premixed
+phi 1.0 at COVLOOP numerics, x = S_L / 0.356314 - 1; 2 ms Case B leg (fail = max shift > 1 mm or HRR ratio < 0.5);
+4-member ensemble c0123 (plug-in blend mean, abundance projection) bench + leg.
+E2 reference values (r0..r3): x = -0.190, -0.172, +0.028, -0.370; mean |x| 0.190; sample sd(x) 0.163.
+Note on the threshold (written before any E2f result): the approved plan gives 0.227 as "mean |x| of r0..r3". The
+measured r0..r3 mean |x| is 0.190 (0.227 is close to the signed mean x of r0..r7, -0.228; r0..r7 mean |x| is 0.309).
+The verdict applies the threshold as approved (0.227); the paired comparison with r0..r3 (0.190) is reported beside it.
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E2f-a | under-training drives run scatter | sample sd of bench x over c0..c3 <= 0.15 AND mean |x| of c0..c3 < 0.227 | sd >= 0.25 or mean |x| >= 0.227 (otherwise inconclusive) |
+| E2f-b | convergence check (reported as measured) | full-subset loss (scorer of results/e2/diag d1b: 200k pairs, rng 0, total = glob + 0.05 state + 20 hrr + 10 elem) of c_i lower than r_i for each pair; state term changes < 3 %/epoch at the end of the joint stage, measured from train.log as ln(state_ep60 / state_ep55) / 5 (27_train_moe.py logs only epochs 1, 7, ..., 55, 60, last mini-batch values) | - |
+| E2f-c | own-flame drift (reported) | own-flame median NN distance to the 200k training states, 1400-2400 K (scorer of results/e2/diag d3b), c_i vs r_i | - |
+| E2f-a RESULT | | c0..c3 bench x = +0.060, -0.279, -0.028, -0.078 (r0..r3: -0.190, -0.172, +0.028, -0.370). Sample sd 0.144 (r: 0.163), mean abs x 0.111 (r: 0.190), mean x -0.081 (r: -0.176). All four Case B legs pass (shift 0.25-0.70 mm, HRR 0.65-1.15). Ensemble c0123 x -0.045, leg 0.05 mm / 1.006. n = 4; pair 1 got worse (-0.17 -> -0.28). results/e2f. | **Supported as pre-registered** (sd <= 0.15 and mean abs x < 0.227). Weak: the r0..r3 sd was already 0.163; the clearer effect is the shared bias, which halved. |
+| E2f-b RESULT | | Full-subset loss (200k pairs) lower in all 4 pairs: total 0.375-0.402 vs 0.607-0.622 (-36 %), glob -50 %. End-of-training state rate ln(ep60/ep55)/5: c0 -1.9 %, c1 -10.7 %, c2 +4.0 %, c3 +0.1 %/epoch (last-mini-batch values). | As measured: better fit in every pair; the < 3 %/epoch criterion is met by 2 of 4 (noisy measure). |
+| E2f-c RESULT | | Own-flame median NN distance (1400-2400 K), c vs r: 3.23/1.97, 3.95/4.53, 2.75/1.60, 1.41/5.16 (mean 2.84 vs 3.32; ARC22 flame 0.066). Router top-1 = K-means 40-54 % (r: 48-54 %). | As measured: no systematic reduction of own-flame drift; router drift persists. |
+
 ## E6 separate NOx model (pre-registered 2026-12-11 09:45 CET, before any run)
 
 Javier chose E6 on 2026-12-11 09:33 CET ("Run E6"). Context from E2: a 4-member ensemble is the unit "model" from

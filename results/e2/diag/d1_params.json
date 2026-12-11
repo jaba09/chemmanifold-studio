@@ -1,0 +1,10 @@
+{
+ "router": 1926.0,
+ "expert_each": 39062.0,
+ "experts": 6.0,
+ "total_trainable": 236298.0,
+ "train_pairs": 2184110.0,
+ "targets(pairs x 22)": 48050420.0,
+ "targets_per_param": 203.34670627766633,
+ "pairs_per_param_per_expert(buffer mean)": 11.937785870325808
+}
