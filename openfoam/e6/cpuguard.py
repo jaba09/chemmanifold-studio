@@ -17,7 +17,9 @@ other jobs pin themselves, e.g. Case B legs on 8-15 while 0-7 idle, so blocks fo
 import os, time, signal, argparse
 ap = argparse.ArgumentParser(); ap.add_argument("log"); ap.add_argument("driver", type=int)
 ap.add_argument("sids", type=int, nargs="+"); ap.add_argument("--keep", default="12-15")
-ap.add_argument("--hold", type=float, default=60); a = ap.parse_args()
+ap.add_argument("--hold", type=float, default=60)
+ap.add_argument("--extra-driver", type=int, nargs="*", default=[], help="more driver pids (their sids go in SIDS)"); a = ap.parse_args()
+DRIVERS = {a.driver, *a.extra_driver}
 HZ = os.sysconf("SC_CLK_TCK"); me = os.getpid(); SIDS = set(a.sids); NC = os.cpu_count(); ALL = set(range(NC))
 BLOCKS = [frozenset(range(i, i + 4)) for i in range(0, NC, 4)]
 lo, hi = map(int, a.keep.split("-")); KEEP = frozenset(range(lo, hi + 1))
@@ -71,7 +73,7 @@ while True:
         if b & reserved and b != KEEP: free_since[b] = None; continue
         if free_since[b] is None: free_since[b] = now
         if b == KEEP or now - free_since[b] >= a.hold: free.append(b)
-    units = sorted(q for q, v in t1.items() if v[0] == a.driver)
+    units = sorted(q for q, v in t1.items() if v[0] in DRIVERS)
     def is_cpu(p): return t1[p][3] not in ("bash", "sleep")
     used, plan = set(), {}
     work = {u: [q for q in subtree(t1, [u]) if is_cpu(q)] for u in units}
