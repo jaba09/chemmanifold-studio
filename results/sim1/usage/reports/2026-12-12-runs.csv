@@ -1,0 +1,12 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-12,python,/home/ubuntu/runs/covloop,212.91,10.61,13.40,00:00,23:55
+2026-12-12,openfoam,/home/ubuntu/runs/e6/legs/caseA25_e6,15.00,7.50,7.97,01:45,03:45
+2026-12-12,openfoam,/home/ubuntu/runs/e6/legs/caseA25_base,14.27,7.78,7.97,00:40,02:25
+2026-12-12,openfoam,/home/ubuntu/runs/e6/legs/caseB_e6_10ms,3.98,3.98,3.99,00:45,01:40
+2026-12-12,openfoam,/home/ubuntu/runs/e6/legs/caseB_base_10ms,3.31,3.62,3.99,01:00,01:50
+2026-12-12,python,/home/ubuntu/e6-wt,2.34,0.19,13.99,00:00,12:55
+2026-12-12,python,/home/ubuntu/runs/annbench,0.43,1.04,1.11,14:35,14:55
+2026-12-12,openfoam,/home/ubuntu/runs/e8/legs/caseB_e8_e3_2ms,0.33,3.98,3.98,12:40,12:40
+2026-12-12,other,(system / other),0.14,0.06,0.07,00:40,09:55
+2026-12-12,openfoam,/home/ubuntu/runs/e8/bench/e0123_p10,0.08,1.00,1.00,12:55,12:55
+2026-12-12,openfoam,/home/ubuntu/runs/e8/legs/caseB_e8_e0123_2ms,0.00,0.00,0.00,12:40,12:40
