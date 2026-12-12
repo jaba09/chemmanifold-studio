@@ -171,3 +171,37 @@ Predictions E6b-a..E6b-d: same wording and thresholds as E6-a..E6-d above, with 
 | --- | --- | --- | --- |
 | E6b gate RESULT | held-out hot pairs: ensemble sum NO / ARC22 0.8-1.25 and median rel. error < 0.3 | 50 000 T > 1500 K pairs of general/pairs.npz (never drawn in training): 4-run ensemble sum ratio 0.0014, median relative NO error 1.000 (members 4e-5..0.004). Same set, E6 nets: 0.24 / 0.999. Training loss of b0 (2.63) is worse than an all-zero prediction (0.42): optimisation failure, the per-sample gradient scale dt R_sd/(abs(dY)+eps_s) spans decades. results/e6b. | **Gate failed: E6b refuted at L0.** No legs run (as pre-registered). |
 | E6b-a..d RESULT | as E6-a..d | not run (gate failed) | **Refuted at L0.** |
+
+## E8 physics coverage of the own-flame drift directions (pre-registered 2026-12-12 05:30 CET, before any run)
+
+Javier left the next steps to Claude (11 Dec 23:34 CET, "Proceed as you wish"); the coordinator relayed the order
+E6 -> this exploration -> E7. E6 and E6b are refuted (rows above); the NOx network is set aside as an offline (L0)
+engineering task, to be re-tested only once a NOx net passes the E6b offline gate.
+
+H10: the run-to-run scatter and part of the shared bias come from the closed-loop flames drifting off the training
+data along trace-species directions (results/e2/diag finding 5: own flames 2-35x farther from the data than the ARC22
+flame, carried by HO2, H2O2, N2O, NO2, HCN, H2; E2f-c: converged training does not reduce the drift). Physics-only
+data that cover those directions should pull the drift back and cut the scatter.
+
+Exploration (labels ARC22 only, never CFD data; model/bench states used ONLY as starting states, excluded from
+training): starting states = the own bench flames (premixed phi 1.0) of E2 r0..r7 and E2f c0..c3, cells with
+600-2400 K. Families, each from every starting state: (X1) ARC22 0D constant-pressure trajectories (dt grid as D6
+pairs); (X2) trace perturbation: multiply each of HO2, H2O2, N2O, NO2, HCN, H2 by a log-uniform factor in [0.1, 10]
+(one or several at a time), re-close H/O/N/C element balance on H2O/O2/N2/CO2, then X1 from the perturbed state;
+(X3) random-pair mixing of a starting state with an ARC22 bench-flame state, then X1. Total new pairs N_new =
+300,000 (equal thirds), balanced over T bands. Fixed pair count: the training set is D6 with 300,000 D6 pairs
+removed at random (rng 0) and the new pairs added, so the size equals D6 (2,184,110).
+
+Recipe: configs/e2/recipe_D6_conv.sh (E2f) with ONLY the data set changed (configs/e8/recipe.sh, committed before
+training). Runs e0..e3 with seeds 1000..1003, paired with E2f c0..c3. Evaluation as E2f: bench x, own-flame median NN
+distance 1400-2400 K (scorer of results/e2/diag d3b, against the run's own training states), 2 ms Case B legs
+(fail = shift > 1 mm or HRR ratio < 0.5), 4-member ensemble bench + leg. E2f reference: x = +0.060, -0.279, -0.028,
+-0.078 (sd 0.144, mean |x| 0.111), ensemble -0.045, own-flame distance mean 2.84.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| E8-a | own-flame median NN distance (1400-2400 K) mean over e0..e3 <= 1.4 (half of E2f) | mean >= 0.8 x 2.84 = 2.27 |
+| E8-b | sample sd of bench x over e0..e3 <= 0.07 | sd >= 0.144 |
+| E8-c | mean |x| over e0..e3 < 0.111 and ensemble |x| <= 0.045 | mean |x| >= 0.15 |
+| E8-d | reference fit not degraded: one-step band HRR bias on the ARC22 bench flame within 2 pp of the paired c_i in 1400-2000 K | > 4 pp worse in any of those bands for >= 2 runs |
+| E8-e | (reported) Case B 2 ms legs of e0..e3 and the ensemble; Spearman(own-flame distance, |x|) over the 12 runs r0..r7, c0..c3 plus e0..e3 | - |
