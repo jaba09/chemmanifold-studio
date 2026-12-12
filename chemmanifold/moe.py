@@ -113,6 +113,10 @@ class MoEConfig:
     long_batch: int = 16
     long_val: float = 0.2           # share of long segments held out; the joint epoch with the lowest held-out long
                                     # rollout loss is kept (last-epoch models had 10-20x glob-loss spikes, round 4)
+    w_relinc: float = 0.0           # E6b: per-sample relative increment error on the loss_species,
+    relinc_eps: float = 1e-3        #  e = (dY_model - dY_ref) / (|dY_ref| + eps_s), eps_s = relinc_eps x median |dY_ref,s|
+    band_balance: bool = False      #  over the training pairs, Huber(1); with band_balance each T band (LOG notation)
+                                    #  carries equal total weight
     loss_species: list = field(default_factory=list)  # E6: rate/local/state losses only on these species (names),
                                     #  each in its own standardised units (per-species rate std); [] = all species.
                                     #  The other outputs are untrained: used only as an N-species override model.
@@ -269,6 +273,50 @@ class _StateLoss:
             err = ((self.bc(Yn) - self.ref[idx]) / self.sd) ** 2
         neg = (torch.relu(-Yn) * 1e4) ** 2
         return _cmean(err, self.mask) + self.c.w_neg * _cmean(neg, self.mask)
+
+
+T_BANDS = np.array([300, 450, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2400.0])
+
+
+def band_weights(T):
+    """Per-pair weights (mean 1) so that each T band of T_BANDS carries equal total weight (pairs outside 300-2400 K
+    count in the edge bands; empty bands are skipped)."""
+    b = np.clip(np.searchsorted(T_BANDS, np.asarray(T, float), side="right") - 1, 0, len(T_BANDS) - 2)
+    n = np.bincount(b, minlength=len(T_BANDS) - 1).astype(float)
+    w = 1.0 / n[b]
+    return w * len(w) / w.sum()
+
+
+class _RelIncLoss:
+    """E6b: Huber(1) of the per-sample relative increment error on the masked species, optionally band-balanced."""
+
+    def __init__(self, sur, T, dt, dY, cfg, log=print):
+        torch = _torch()
+        self.torch = torch
+        self.R_mu, self.R_sd = torch.as_tensor(sur.R_mu), torch.as_tensor(sur.R_sd)
+        self.k = [list(cfg.species).index(n) for n in cfg.loss_species] if cfg.loss_species else list(range(dY.shape[1]))
+        d = np.asarray(dY, float)[:, self.k]
+        med = np.median(np.abs(d), 0)
+        self.eps = cfg.relinc_eps * med
+        log(f"[moe] relative increment loss on {[cfg.species[k] for k in self.k]}, eps_s = {cfg.relinc_eps} x median |dY| "
+            f"= {np.array2string(self.eps, precision=3)}")
+        if (self.eps <= 0).any():
+            raise ValueError("relinc: median |dY| is 0 for some species (eps_s would be 0)")
+        self.dY = torch.as_tensor(d)
+        self.scale = torch.as_tensor(np.abs(d) + self.eps)
+        self.dt = torch.as_tensor(np.asarray(dt, float))[:, None]
+        self.w = torch.as_tensor(band_weights(T) if cfg.band_balance else np.ones(len(T)))
+        if cfg.band_balance:
+            b = np.clip(np.searchsorted(T_BANDS, np.asarray(T, float), side="right") - 1, 0, len(T_BANDS) - 2)
+            log(f"[moe] band-balanced weights, pairs per band {np.bincount(b, minlength=len(T_BANDS) - 1).tolist()}")
+
+    def __call__(self, idx, Rs_pred):
+        torch = self.torch
+        R = Rs_pred[:, self.k] * self.R_sd[self.k] + self.R_mu[self.k]
+        e = (R * self.dt[idx] - self.dY[idx]) / self.scale[idx]
+        h = torch.where(e.abs() < 1.0, 0.5 * e ** 2, e.abs() - 0.5).mean(-1)
+        w = self.w[idx]
+        return (w * h).sum() / w.sum()
 
 
 class _Projector:
@@ -470,6 +518,7 @@ class MoESurrogate:
             log(f"[moe] losses on species {list(c.loss_species)} only")
         M = self.loss_mask
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
+        ril = _RelIncLoss(self, T, dt, dY, c, log) if c.w_relinc > 0 else None
         hl = _HrrLoss(self, T, Y, dt, dY, thermo, c) if (c.w_hrr > 0 and thermo is not None) else None
         nl = _NoxLoss(self, T, dt, dY, list(c.species), c) if c.w_nox > 0 else None
         if nl is not None:
@@ -515,6 +564,8 @@ class MoESurrogate:
                         loss = loss + c.w_hrr * hl(ii[j], g)
                     if nl is not None:
                         loss = loss + c.w_nox * nl(ii[j], g)
+                    if ril is not None:
+                        loss = loss + c.w_relinc * ril(ii[j], g)
                     if pj is not None and c.w_elem > 0:
                         loss = loss + c.w_elem * pj.elem(ii[j], g_raw)
                     loss.backward()
@@ -560,13 +611,14 @@ class MoESurrogate:
                 l_state = sl(i, out) if sl is not None else torch.zeros(())
                 l_hrr = hl(i, out) if hl is not None else torch.zeros(())
                 l_nox = nl(i, out) if nl is not None else torch.zeros(())
+                l_ri = ril(i, out) if ril is not None else torch.zeros(())
                 l_elem = pj.elem(i, out_raw) if (pj is not None and c.w_elem > 0) else torch.zeros(())
                 l_loc = _cmean((err * (w1[:, None] * inv_s[k1] + w2[:, None] * inv_s[k2])) ** 2, M)
                 l_ce = ce(z, lab[i])
                 p = torch.softmax(z, -1).mean(0)
                 frac = torch.zeros(K, dtype=z.dtype).index_add_(0, k1, w1).index_add_(0, k2, w2) / len(i)
                 l_bal = K * (p * frac).sum()
-                loss = (c.w_rate * l_glob + c.w_state * l_state + c.w_hrr * l_hrr + c.w_nox * l_nox + c.w_elem * l_elem + c.w_local * l_loc + c.w_anchor * l_ce
+                loss = (c.w_rate * l_glob + c.w_state * l_state + c.w_hrr * l_hrr + c.w_nox * l_nox + c.w_relinc * l_ri + c.w_elem * l_elem + c.w_local * l_loc + c.w_anchor * l_ce
                         + c.w_balance * l_bal)
                 if use_roll and nb % c.rollout_every == 0:
                     l_roll = roll()
@@ -587,7 +639,7 @@ class MoESurrogate:
                 log(f"[moe] epoch {ep + 1} held-out long rollout {v:.4g} (best {best[0]:.4g} @ {best[2]})")
             if ep % max(1, c.epochs_joint // 10) == 0 or ep == c.epochs_joint - 1:
                 log(f"[moe] stage 2 epoch {ep + 1}/{c.epochs_joint} glob {l_glob.item():.4g} loc {l_loc.item():.4g}"
-                    f" state {l_state.item():.4g} hrr {l_hrr.item():.4g} nox {l_nox.item():.4g} elem {l_elem.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
+                    f" state {l_state.item():.4g} hrr {l_hrr.item():.4g} nox {l_nox.item():.4g} relinc {l_ri.item():.4g} elem {l_elem.item():.4g} roll {l_roll.item():.4g} long {l_long.item():.4g}")
         if lval is not None and best[1] is not None:
             model.load_state_dict(best[1])
             hist["best_epoch"], hist["best_long_val"] = best[2], best[0]
