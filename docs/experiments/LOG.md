@@ -149,6 +149,35 @@ leg's own fields (scripts/34), and NO source on ARC22 reference fields.
 | E6-c RESULT | | Case A, one-step on the ARC22 control field at 0.31 s, hot NO source: E6 -0.13x (net NO consumption), BASE 0.33x. No breakdown: hot |dT| at 25 ms E6 21.0 K, BASE 23.2 K (both < 30 K). On the legs' own Case A fields at 0.31 s the hot NO source is 0.04x (E6) and 0.001x (BASE). | **Refuted** (-0.13x is outside 0.25-4x). |
 | E6-d RESULT | | One-step on the ARC22 reference fields, T > 1500 K: E6 NO-increment median relative error 0.97 (Case B), 0.83 (Case A); BASE 0.39 / 0.74. Member hot NO source ratios: Case B 0.17/0.04/0.23/0.05 (sd 0.09), Case A sd 0.31. The NOx networks also miss NO on their own hot training pairs (n0: sum 0.15x, median error 0.98): the recipe did not learn NO. | **Refuted** (median error > 0.6 in both cases). |
 
+## E2g drift-direction exploration (pre-registered 2026-12-12 00:10 CET, before any sampling or training)
+
+Javier said "Proceed" on 2026-12-11 23:35 CET to the follow-up of E2f (push, then test the off-data drift fix).
+Hypothesis (from results/e2/diag and E2f-c): run scatter comes from each model's own flame drifting into trace-species
+directions absent from the training data (own-flame NN distance 1.4-5.2 vs 0.066 for the ARC22 flame; drift carried by
+HO2, H2O2, N2O, NO2, HCN, H2). Adding physics-labelled states along those directions should reduce both drift and scatter.
+
+Data (physics only; no CFD/DI states, no model-generated labels): scripts/45_drift_sampling.py. Starting states are
+ARC22 reference flame states: the ARC22 OpenFOAM bench flame phi 1.0 (/home/ubuntu/runs/h9/arc22_p10_ref/0.01) and
+Cantera skel43 free flames phi 0.7 and 1.3 (Tu 298 K, projected to the 22 ARC species; the phi 0.7/1.3 and
+mixing-layer bench fields were deleted after their runs, so they are not available). Drift directions = per-species
+log10 offsets of the own bench flames of E2 r0..r7 and E2f c0..c3 against the ARC22 phi 1.0 profile at the same T;
+each new state applies a bootstrapped offset vector (own-flame cell within +-100 K) times U(0, 1.5) to a reference
+state, N2 closes the mass sum, same T and p. Labels: ARC22 kernel at 2 log-uniform dt in [1e-6, 1e-3] s (as
+scripts/28). Target 125k states -> ~250k pairs, /home/ubuntu/runs/e2g/pairs_drift.npz. Coverage check: NN distance of
+the own flames to the 200k training subsample + the drift states, reported.
+Recipe: configs/e2/recipe_D6_conv_drift.sh = recipe_D6_conv.sh (60 joint epochs) + pairs_drift.npz appended
+(subset NS = all seeded + drift pairs, 0 general pairs). Runs g0..g3, seeds 1000..1003 (paired with r0..r3, c0..c3).
+Evaluation exactly as E2f: bench premixed phi 1.0, 2 ms Case B leg, d1b loss (on the same 200k original pairs),
+d3b own-flame distance (to the same 200k original pairs), ensemble g0123 bench + leg.
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E2g-a | drift directions drive run scatter | sample sd of bench x over g0..g3 <= 0.10 (c0..c3: 0.144) | sd >= 0.144 (otherwise inconclusive) |
+| E2g-b | the added states pull the own flames back | mean own-flame median NN distance (d3b, 1400-2400 K) of g0..g3 <= 1.42 (half of c0..c3, 2.84) | mean >= 2.84 (otherwise inconclusive) |
+| E2g-c | reported | mean abs x of g0..g3 (c0..c3: 0.111), Case B 2 ms legs, ensemble g0123 | - |
+
+SUPERSEDED by E8 (bf00c44) before any sampling or training; E2g never ran.
+
 ## E6b NOx loss rescaled (pre-registered 2026-12-12 03:10 CET, before any run)
 
 Reason: E6 refuted on all four rows because the frozen NOx recipe did not learn NO (on its own hot training pairs
