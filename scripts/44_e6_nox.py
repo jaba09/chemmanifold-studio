@@ -263,7 +263,9 @@ def cmd_score(a):
         return M.get(k)
 
     def verdict(sup, ref):
-        return "pending" if sup is None else ("refuted" if ref else ("supported" if sup else "not supported"))
+        if ref:   # a refutation is final even while other inputs are pending
+            return "refuted"
+        return "pending" if sup is None else ("supported" if sup else "not supported")
 
     # E6-a
     e, b, o = g("B_e6_10ms_NOsrc_hot_ratio"), g("B_base_10ms_NOsrc_hot_ratio"), g("B_e6_10ms_outletNO_rel")
