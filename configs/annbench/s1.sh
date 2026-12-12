@@ -26,11 +26,11 @@ job() {
   if [ "$f" = moe ]; then
     (cd $R && nice -n 19 $P -I $W/scripts/27_train_moe.py $d $O/split/train.npz --segments general/segments.npz \
       --seed 1000 --threads 2 --experts 6 --dt-min 1e-6 --dt-max 1e-3 --epochs-expert 15 --epochs-joint 20 \
-      --w-rate 1 --w-state 0.05 --state-mode rel --w-hrr 20 --w-elem 10 --w-nox 0) > $d/stdout.log 2>&1
+      --w-rate 1 --w-state 0.05 --state-mode rel --w-hrr 20 --w-elem 10 --w-nox 0) > $d/stdout.log 2>&1 || return 1
   else
     local form=""; case $f in mlp_dy) form="--form dy"; f=mlp;; mlp_state) form="--form state"; f=mlp;; esac
     (cd $R && nice -n 19 $P -I $W/scripts/51_annbench_train.py $d $O/split/train.npz --family $f $form --seed 1000 \
-      --threads 2 --epochs 30 --time-cap-h 3 --segments general/segments.npz) > $d/stdout.log 2>&1
+      --threads 2 --epochs 30 --time-cap-h 3 --segments general/segments.npz) > $d/stdout.log 2>&1 || return 1
   fi
   touch $d/DONE
 }
@@ -38,7 +38,7 @@ export -f job; export R P W O
 # slowest first so the queue ends together
 printf "%s\n" transformer node latent moe deeponet resfilm pgmoe kan mlp fourier hetero wide mlp_dy mlp_state gbt \
   | xargs -P $JOBS -I{} bash -c 'job {} || echo "FAILED {}" >> $O/failed.txt'
-M=$(ls -d $O/models/*/ | tr "\n" " ")
+M=$(ls -d $O/models/*/DONE | xargs -n1 dirname | tr "\n" " ")
 nice -n 19 $P -I $W/scripts/52_annbench_score.py $O/split/heldout.npz --models $M --g0 --out $O/scores_s1.csv \
   > $O/score.log 2>&1
 echo "S1 done $(date)" >> $O/progress.txt
