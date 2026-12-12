@@ -166,3 +166,8 @@ Offline gate (checked BEFORE any CFD leg; legs are run only if it passes): on he
 E6b is scored "refuted at L0" and no legs are run.
 
 Predictions E6b-a..E6b-d: same wording and thresholds as E6-a..E6-d above, with E6b in place of E6.
+
+| ID | Prediction | RESULT | Verdict |
+| --- | --- | --- | --- |
+| E6b gate RESULT | held-out hot pairs: ensemble sum NO / ARC22 0.8-1.25 and median rel. error < 0.3 | 50 000 T > 1500 K pairs of general/pairs.npz (never drawn in training): 4-run ensemble sum ratio 0.0014, median relative NO error 1.000 (members 4e-5..0.004). Same set, E6 nets: 0.24 / 0.999. Training loss of b0 (2.63) is worse than an all-zero prediction (0.42): optimisation failure, the per-sample gradient scale dt R_sd/(abs(dY)+eps_s) spans decades. results/e6b. | **Gate failed: E6b refuted at L0.** No legs run (as pre-registered). |
+| E6b-a..d RESULT | as E6-a..d | not run (gate failed) | **Refuted at L0.** |
