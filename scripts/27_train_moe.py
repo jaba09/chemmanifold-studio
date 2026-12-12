@@ -57,6 +57,10 @@ def main():
     ap.add_argument("--w-local", type=float, help="expert-local standardised rate loss weight (default 0.25)")
     ap.add_argument("--loss-species", default="",
                     help="comma list: losses only on these species (E6 N-species override model); default all")
+    ap.add_argument("--drop", type=int, default=0,
+                    help="E8: after --subset, remove this many random pairs (rng --drop-seed) before --add")
+    ap.add_argument("--drop-seed", type=int, default=0)
+    ap.add_argument("--add", nargs="*", default=[], help="E8: pairs files appended after --drop (kept whole)")
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
     ap.add_argument("--subset-from-first", action="store_true",
                     help="draw --subset only from the FIRST pairs file and keep every pair of the others (seeded data)")
@@ -114,6 +118,23 @@ def main():
     elif a.subset and a.subset < len(D["T"]):
         sel = np.random.default_rng(a.seed).choice(len(D["T"]), a.subset, replace=False)
         D = {k: v[sel] for k, v in D.items()}
+    if a.drop:
+        n0 = len(D["T"])
+        keep = np.sort(np.random.default_rng(a.drop_seed).choice(n0, n0 - a.drop, replace=False))
+        D = {k: v[keep] for k, v in D.items()}
+        print(f"drop: removed {a.drop} of {n0} pairs (rng {a.drop_seed})")
+    for p in a.add:
+        d = np.load(p, allow_pickle=True)
+        if "origin" in d and any(str(o).lower() in ("cfd", "di", "shadow") for o in np.unique(d["origin"])):
+            sys.exit(f"{p}: contains CFD/DI pairs; COVLOOP trains on physics exploration only")
+        if [str(x) for x in d["species"]] != species:
+            sys.exit(f"{p}: species order differs")
+        keep = ~d["excluded"] if "excluded" in d else np.ones(len(d["T"]), bool)
+        for k in ("T", "Y", "dt", "dY"):
+            D[k] = np.concatenate([D[k], d[k][keep]])
+        D["family"] = np.concatenate([D["family"], np.asarray(d["family"]).astype(str)[keep] if "family" in d
+                                      else np.full(int(keep.sum()), "added")])
+        print(f"add: {int(keep.sum())} pairs from {p} -> {len(D['T'])}")
     if a.family_repeat:
         idx = [np.arange(len(D["T"]))]
         for tok in a.family_repeat.split(","):

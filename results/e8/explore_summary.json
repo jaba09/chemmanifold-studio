@@ -1,0 +1,63 @@
+{
+ "starts": 5358,
+ "trajectories": 48222,
+ "traj_failed": 0,
+ "families": {
+  "X1": {
+   "pool_states": 273258,
+   "selected_states": 51500,
+   "pairs": 100000,
+   "label_failures": 0,
+   "pairs_per_band": [
+    0,
+    0,
+    4900,
+    3407,
+    2798,
+    2198,
+    2564,
+    4359,
+    13374,
+    66400
+   ]
+  },
+  "X2": {
+   "pool_states": 273258,
+   "selected_states": 51500,
+   "pairs": 100000,
+   "label_failures": 0,
+   "pairs_per_band": [
+    532,
+    1021,
+    4291,
+    3238,
+    2586,
+    2449,
+    3007,
+    6811,
+    20931,
+    55134
+   ]
+  },
+  "X3": {
+   "pool_states": 273258,
+   "selected_states": 51500,
+   "pairs": 100000,
+   "label_failures": 0,
+   "pairs_per_band": [
+    10023,
+    9992,
+    10005,
+    10001,
+    9997,
+    9984,
+    10020,
+    9986,
+    9988,
+    10004
+   ]
+  }
+ },
+ "pairs": 300000,
+ "wall_s": 1902.8613913059235
+}
