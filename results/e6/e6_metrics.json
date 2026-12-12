@@ -37,6 +37,8 @@
  "B_e6_10ms_outletNO_rel": -0.004060834053272289,
  "A_base_25ms_hot_dT_K": 23.18552932838487,
  "A_base_leg_NOsrc_hot_ratio_0.31": 0.0010976366647376782,
+ "A_e6_25ms_hot_dT_K": 20.99215805008438,
+ "A_e6_leg_NOsrc_hot_ratio_0.31": 0.04024574055051317,
  "refB_base_NOsrc_hot_ratio": 1.0831698264496294,
  "refB_base_NO_relerr_hot_median": 0.39352009046624864,
  "refB_e6_NOsrc_hot_ratio": 0.12501332684518426,
@@ -68,5 +70,6 @@
  "B_2ms_front_diff_max_mm": 0.1499999999999999,
  "B_10ms_dshift_mm": 0.39999999999999947,
  "B_10ms_dhrr_pp": 0.4183896937435927,
- "B_10ms_front_diff_max_mm": 0.3999999999999999
+ "B_10ms_front_diff_max_mm": 0.3999999999999999,
+ "A_25ms_d_hot_dT_K": 2.1933712783004893
 }
