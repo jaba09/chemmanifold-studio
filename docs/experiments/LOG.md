@@ -148,3 +148,21 @@ leg's own fields (scripts/34), and NO source on ARC22 reference fields.
 | E6-b RESULT | | E6 minus BASE, Case B: |max front shift| change 0.05 mm (2 ms), 0.40 mm (10 ms; fronts 4.93/3.53/1.78 vs 4.53/3.13/1.53 mm); HRR ratio change 3.6 pp (2 ms: 0.883 vs 0.919), 0.4 pp (10 ms). Case A 25 ms: pending (E6 leg running). | **Refuted** (10 ms shift change 0.40 mm > 2 x 0.1 mm). |
 | E6-c RESULT | | Case A, one-step on the ARC22 control field at 0.31 s, hot NO source: E6 -0.13x (net NO consumption), BASE 0.33x. Leg breakdown check: pending (BASE hot |dT| 23.2 K at 25 ms). | **Refuted** (-0.13x is outside 0.25-4x). |
 | E6-d RESULT | | One-step on the ARC22 reference fields, T > 1500 K: E6 NO-increment median relative error 0.97 (Case B), 0.83 (Case A); BASE 0.39 / 0.74. Member hot NO source ratios: Case B 0.17/0.04/0.23/0.05 (sd 0.09), Case A sd 0.31. The NOx networks also miss NO on their own hot training pairs (n0: sum 0.15x, median error 0.98): the recipe did not learn NO. | **Refuted** (median error > 0.6 in both cases). |
+
+## E6b NOx loss rescaled (pre-registered 2026-12-12 03:10 CET, before any run)
+
+Reason: E6 refuted on all four rows because the frozen NOx recipe did not learn NO (on its own hot training pairs
+0.15x the ARC22 NO increment, median error 0.98): the per-species standardised loss is dominated by flame-front
+spikes, so post-flame thermal-NO rates are invisible. Javier left the order of next steps to Claude ("Proceed as
+you wish", 11 Dec 23:34 CET). One factor changes vs E6: the NOx loss. Everything else (data, inputs, architecture,
+epochs, seeds 2000-2003, BASE, plug-in override, legs, metrics) is identical.
+
+E6b loss: per sample and N species s, e = (dY_model - dY_ARC22) / (|dY_ARC22| + eps_s), eps_s = 1e-3 x the median
+|dY_ARC22,s| over the training pairs, Huber(1) on e; pairs re-weighted so that each T band (bands as in the LOG
+notation) carries equal total weight. Recipe file committed before training.
+
+Offline gate (checked BEFORE any CFD leg; legs are run only if it passes): on held-out hot pairs (T > 1500 K) the
+4-run NOx ensemble gives sum NO increment / ARC22 in 0.8-1.25 and median relative NO error < 0.3. If the gate fails,
+E6b is scored "refuted at L0" and no legs are run.
+
+Predictions E6b-a..E6b-d: same wording and thresholds as E6-a..E6-d above, with E6b in place of E6.
