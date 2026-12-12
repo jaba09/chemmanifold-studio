@@ -51,6 +51,10 @@ def main():
     ap.add_argument("--nox-eps", type=float)
     ap.add_argument("--proj-loss", action="store_true", help="losses on the element-projected increment")
     ap.add_argument("--w-elem", type=float, help="raw-increment element-imbalance penalty weight")
+    ap.add_argument("--w-relinc", type=float, help="E6b relative increment loss weight (on --loss-species)")
+    ap.add_argument("--relinc-eps", type=float, help="eps_s = relinc_eps x median |dY_s| (default 1e-3)")
+    ap.add_argument("--band-balance", action="store_true", help="E6b: equal total weight per T band in the relinc loss")
+    ap.add_argument("--w-local", type=float, help="expert-local standardised rate loss weight (default 0.25)")
     ap.add_argument("--loss-species", default="",
                     help="comma list: losses only on these species (E6 N-species override model); default all")
     ap.add_argument("--subset", type=int, help="train on a random subset of this many pairs (ablations)")
@@ -89,11 +93,13 @@ def main():
         cfg.w_rollout = a.w_rollout
     if a.rollout_every is not None:
         cfg.rollout_every = a.rollout_every
-    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps", "w_long", "long_every", "w_hrr", "hrr_eps", "hrr_tail", "w_elem", "w_nox", "nox_tmin", "nox_eps"):
+    for k in ("epochs_joint", "epochs_expert", "w_rate", "w_state", "state_floor", "state_mode", "rel_eps", "w_long", "long_every", "w_hrr", "hrr_eps", "hrr_tail", "w_elem", "w_nox", "nox_tmin", "nox_eps", "w_relinc", "relinc_eps", "w_local"):
         if getattr(a, k) is not None:
             setattr(cfg, k, getattr(a, k))
     if a.proj_loss:
         cfg.proj_loss = True
+    if a.band_balance:
+        cfg.band_balance = True
     if a.loss_species:
         cfg.loss_species = [x for x in a.loss_species.split(",") if x]
         bad = [x for x in cfg.loss_species if x not in species]

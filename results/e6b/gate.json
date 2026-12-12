@@ -1,0 +1,31 @@
+{
+ "pairs": "/home/ubuntu/runs/covloop/general/pairs.npz",
+ "n": 50000,
+ "members": [
+  "/home/ubuntu/runs/e6/models/b0",
+  "/home/ubuntu/runs/e6/models/b1",
+  "/home/ubuntu/runs/e6/models/b2",
+  "/home/ubuntu/runs/e6/models/b3"
+ ],
+ "members_stats": [
+  {
+   "sum_ratio": 0.00023774974944237008,
+   "median_relerr": 0.9999294759358843
+  },
+  {
+   "sum_ratio": 4.201378439155384e-05,
+   "median_relerr": 0.9999996218419063
+  },
+  {
+   "sum_ratio": 0.003903730425349867,
+   "median_relerr": 1.0001654510783133
+  },
+  {
+   "sum_ratio": 0.0014338865716324405,
+   "median_relerr": 0.9999672183975331
+  }
+ ],
+ "sum_ratio": 0.0014043451327040578,
+ "median_relerr": 0.9999596324192832,
+ "pass": false
+}

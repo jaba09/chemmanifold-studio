@@ -1,0 +1,22 @@
+{
+ "n": 2000,
+ "n_active": 1874,
+ "override_species": [
+  "NO",
+  "NO2",
+  "N2O",
+  "HCN"
+ ],
+ "max_abs_dY_C_vs_numpy": 2.220446049250313e-16,
+ "max_rel_dN_C_vs_numpy": 2.086483024579108e-11,
+ "median_rel_dN_C_vs_numpy": 0.0,
+ "max_N_imbalance": 2.2111838266901486e-16,
+ "max_sumY_dev": 4.440892098500626e-16,
+ "frozen_cells_unchanged": true,
+ "rc_counts": {
+  "0": 2000
+ },
+ "T_change_max_K": 40.19240698361341,
+ "T_change_median_K": 0.00023071954979059228,
+ "pass": true
+}
