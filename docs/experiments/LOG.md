@@ -205,3 +205,8 @@ distance 1400-2400 K (scorer of results/e2/diag d3b, against the run's own train
 | E8-c | mean |x| over e0..e3 < 0.111 and ensemble |x| <= 0.045 | mean |x| >= 0.15 |
 | E8-d | reference fit not degraded: one-step band HRR bias on the ARC22 bench flame within 2 pp of the paired c_i in 1400-2000 K | > 4 pp worse in any of those bands for >= 2 runs |
 | E8-e | (reported) Case B 2 ms legs of e0..e3 and the ensemble; Spearman(own-flame distance, |x|) over the 12 runs r0..r7, c0..c3 plus e0..e3 | - |
+| E8-a RESULT | | Own-flame median NN distance 1400-2400 K (vs each run's own training set): e0..e3 2.47 / 2.58 / 3.07 / 4.87, mean 3.25 (E2f 2.84). Ensemble 2.13 (E2f 2.33). Exploration: 300,000 ARC22 pairs from 5,358 own-flame cells; X3 band-balanced, X1/X2 not (2000-2400 K holds 66 % / 55 %: trajectories burn out fast; deviation). results/e8. | **Refuted** (3.25 >= 2.27). |
+| E8-b RESULT | | Bench x e0..e3 = -0.118, -0.755, -0.176, -0.114 (E2f c: +0.060, -0.279, -0.028, -0.078); sd 0.311. e1's flame is too slow (front drifts at +0.28 m/s). | **Refuted** (sd 0.311 >= 0.144). |
+| E8-c RESULT | | mean abs x 0.290 (E2f 0.111), mean x -0.290; ensemble e0123 x -0.026 (E2f -0.045). | **Refuted** (mean abs x >= 0.15); only the ensemble improved. |
+| E8-d RESULT | | One-step band HRR bias on the ARC22 bench flame, abs(beta_e) - abs(beta_c): 1800-2000 K +5.0 / +6.0 / +9.3 / +12.1 pp (e runs +7 to +14 % hot); 1400-1600 K better in 3 of 4 pairs (-15.7 to +1.1 pp). | **Refuted** (> 4 pp worse in 1800-2000 K for all 4 runs). |
+| E8-e RESULT | | Case B 2 ms: e0 0.50 mm / 0.750, e1 0.15 / 0.964, e2 0.60 / 0.668, e3 1.05 / 1.032 (fail: shift > 1 mm), ensemble 0.30 / 0.854. Spearman(dNN, abs x) over r0..r7, c0..c3, e0..e3 = 0.29 (n 16, p 0.27). | Reported. |

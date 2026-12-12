@@ -1,0 +1,25 @@
+driver start 2026-12-12T05:28:06+01:00 3c80019
+train e0 start 2026-12-12T05:28:06+01:00 cores 0-3
+train e1 start 2026-12-12T05:28:07+01:00 cores 4-7
+train e2 start 2026-12-12T05:28:08+01:00 cores 8-11
+train e3 start 2026-12-12T05:28:09+01:00 cores 12-15
+train e2 rc=0 2026-12-12T12:21:44+01:00
+train e3 rc=0 2026-12-12T12:22:00+01:00
+train e0 rc=0 2026-12-12T12:30:37+01:00
+train e1 rc=0 2026-12-12T12:33:02+01:00
+leg e2: max front shift 0.60 mm, final HRR ratio 0.668 -> GATE FAIL 2026-12-12T12:38:24+01:00
+cleanleg caseB_e8_e2_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-12T12:38:26+01:00
+leg e0: max front shift 0.50 mm, final HRR ratio 0.750 -> GATE FAIL 2026-12-12T12:38:42+01:00
+cleanleg caseB_e8_e0_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-12T12:38:43+01:00
+leg e1: max front shift 0.15 mm, final HRR ratio 0.964 -> GATE PASS 2026-12-12T12:39:49+01:00
+cleanleg caseB_e8_e1_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-12T12:39:50+01:00
+leg e3: max front shift 1.05 mm, final HRR ratio 1.032 -> GATE FAIL 2026-12-12T12:40:37+01:00
+cleanleg caseB_e8_e3_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-12T12:40:39+01:00
+bench e1 S_L 0.08743061873482655 2026-12-12T12:41:48+01:00
+bench e2 S_L 0.29377764481268787 2026-12-12T12:42:58+01:00
+bench e0 S_L 0.3142623462569953 2026-12-12T12:43:10+01:00
+bench e3 S_L 0.3158468173437713 2026-12-12T12:45:28+01:00
+leg e0123: max front shift 0.30 mm, final HRR ratio 0.854 -> GATE PASS 2026-12-12T12:49:43+01:00
+cleanleg caseB_e8_e0123_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-12T12:49:45+01:00
+bench e0123 S_L 0.3471022144006433 2026-12-12T12:57:41+01:00
+driver done 2026-12-12T12:57:41+01:00
