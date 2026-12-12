@@ -234,3 +234,41 @@ distance 1400-2400 K (scorer of results/e2/diag d3b, against the run's own train
 | E8-c | mean |x| over e0..e3 < 0.111 and ensemble |x| <= 0.045 | mean |x| >= 0.15 |
 | E8-d | reference fit not degraded: one-step band HRR bias on the ARC22 bench flame within 2 pp of the paired c_i in 1400-2000 K | > 4 pp worse in any of those bands for >= 2 runs |
 | E8-e | (reported) Case B 2 ms legs of e0..e3 and the ensemble; Spearman(own-flame distance, |x|) over the 12 runs r0..r7, c0..c3 plus e0..e3 | - |
+
+## ANNBENCH: which ANN family is best for ARC22 chemistry on D6 (pre-registered 2026-12-12 08:40 CET, before any run)
+
+Javier (12 Dec 08:17 CET): take the best COVLOOP data set and train as many supervised ANN families as possible to
+find the best model for chemical kinetics; run on sim1 in parallel with the current simulations, using idle cores
+(08:18 CET). Plan doc: https://claude.ai/artifact/DyG1k6rt377n5a93JXK5V8
+
+Data: D6 (iter1-4 + iter6 seeded ARC22 pairs, physics exploration only; CFD states were starting states only).
+Code: chemmanifold/annbench.py, scripts/50 (split), 51 (train), 52 (score). Every family outputs the substep-mean rate
+in the MoE's standardised units, so the D6 loss terms are identical (w_rate 1, w_state 0.05 rel, w_hrr 20, w_elem 10,
+rollout 0.1 on general/segments.npz).
+
+Families (all ~0.1-0.3 M parameters unless noted): mlp (4x256), resfilm (3 FiLM blocks x 192), pgmoe (6 experts,
+fixed T partition of unity), deeponet (branch 3x256 x 32, trunk on log dt), node (neural ODE in Box-Cox feature
+space, RK4 x 4, no dt input), latent (8-dim latent ODE), kan (RBF KAN 2x128), fourier (96 random Fourier features +
+3x256), transformer (one token per input, d 32, 2 layers, 19k params), hetero (mlp with log-variance), wide
+(1 x 4096), output forms mlp_dy (O2) and mlp_state (O1) against mlp (O3, rate x dt), COVLOOP MoE (reference, E2 D6
+recipe flags) and a gradient-boosted-tree floor (gbt, offline only).
+
+Stage S1 (screen): configs/annbench/s1.sh, 400k-pair subset (rng 0) -> 360k train / 40k held-out, one seed (1000),
+30 epochs max, 3 h cap. PRIMARY STATE SET: the 40k held-out D6 pairs (never used in training or early stopping).
+Metrics (scripts/52): nrmse_all, dT_hot_K, hrr_med_rel, |sk_bias| (s_k-weighted band HRR bias), us_per_state; G0
+reported as a diagnostic only.
+Selection rule (fixed now): rank every ANN family on each of nrmse_all, dT_hot_K, hrr_med_rel, |sk_bias|; the 4
+families with the best mean rank go to S3 together with the MoE reference (if the MoE is in the top 4, the 5th goes
+too). Output form: the best of mlp / mlp_dy / mlp_state by the same mean rank is applied in S2 to the best two
+backbones.
+Stage S3: 4 seeds (1000-1003) per selected family on full D6, ensemble = unit (blend mean); same L0 on a held-out
+10 % of D6. Stage S4: C plug-in export, bench S_L (phi 0.7/1.0/1.3) + 2 ms Case B leg (fail = shift > 1 mm or HRR
+< 0.5) for the 5 ensembles, Case A 25 ms for the top 3.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| AB-a | the MoE is NOT the best S1 family by mean rank (a plain dense family matches it at equal parameters) | MoE has the best mean rank |
+| AB-b | ODE cores (node, latent) have the lowest |sk_bias| and G0 tau error (dt-exact by construction) | neither is in the best 3 on |sk_bias| |
+| AB-c | output form O3 (rate x dt) beats O1 and O2 on dT_hot_K and hrr_med_rel | mlp_dy or mlp_state better on both |
+| AB-d | every S1 ANN beats the gbt floor on nrmse_all | any ANN worse than gbt |
+| AB-e | (S3/S4, reported) Spearman between S1 mean rank and Case B 2 ms HRR ratio of the ensembles | - |
