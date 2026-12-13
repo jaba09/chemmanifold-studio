@@ -4,6 +4,5 @@
 - Data: `results/annbench/{s1,s3,s4}` and `docs/experiments/LOG.md` section ANNBENCH (pre-registration 6824cb4,
   S4 verdicts 5434177, S5 pre-registration 725fe57).
 - Figures: `python make_figs.py ../../results/annbench figs` (S4 numbers copied from `s4/summary.md`).
-- Section 6 (S5 long legs: Case B 10 ms, Case A 25 ms, ResNet-FiLM vs MoE) is a placeholder until S5 finishes;
-  AB-j and AB-k verdicts are marked TODO in Table 6.
+- Section 6 = S5 long legs (Case B 10 ms, Case A 25 ms, ResNet-FiLM vs MoE), from the benchmark thread (sim1 edc1420).
 - Red `[TODO]` = before submission. Build: `pdflatex; bibtex; pdflatex; pdflatex`.
