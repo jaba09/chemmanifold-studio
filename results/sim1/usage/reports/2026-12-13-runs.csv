@@ -1,0 +1,22 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-13,python,/home/ubuntu/runs/covloop,78.01,9.86,11.51,00:00,07:50
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s5/legs/caseA25_ab_ens_resfilm,19.83,7.93,7.99,12:10,14:35
+2026-12-13,openfoam,/home/ubuntu/runs/e6/legs/caseA25_e9,14.37,7.84,7.98,09:05,10:50
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s5/legs/caseA25_ab_ens_moe,11.95,7.97,7.98,14:25,15:50
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s5/legs/caseB_ab_ens_resfilm_10ms,8.60,3.97,4.00,12:10,14:15
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s5/legs/caseB_ab_ens_moe_10ms,3.27,3.92,3.99,12:10,12:55
+2026-12-13,openfoam,/home/ubuntu/runs/e6/legs/caseB_e9_10ms,2.99,3.98,3.99,09:00,09:40
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/legs/caseB_ab_ens_latent_2ms,1.33,3.99,3.99,10:45,11:00
+2026-12-13,python,/home/ubuntu/runs/annbench,1.30,1.20,1.95,08:00,09:00
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/legs/caseB_ab_ens_resfilm_2ms,0.99,3.97,3.97,09:40,09:50
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/legs/caseB_ab_ens_moe_2ms,0.33,3.99,3.99,10:15,10:15
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s4/bench/ens_latent_p10,0.33,0.99,1.00,09:15,09:30
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s4/bench/ens_latent_p13,0.33,0.99,1.00,09:15,09:30
+2026-12-13,other,(system / other),0.32,0.07,0.28,09:05,14:55
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s4/bench/ens_latent_p07,0.25,0.99,1.00,09:15,09:25
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s4/bench/ens_resfilm_p10,0.17,1.00,1.00,10:00,10:05
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s4/bench/ens_resfilm_p07,0.08,1.00,1.00,10:00,10:00
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s4/bench/ens_resfilm_p13,0.08,1.00,1.00,10:00,10:00
+2026-12-13,openfoam,/home/ubuntu/runs/annbench/s4/bench/ens_latent_mix,0.08,0.99,0.99,09:20,09:20
+2026-12-13,python,/home/ubuntu/chemmanifold-studio,0.01,0.03,0.05,11:00,12:15
+2026-12-13,python,/home/ubuntu/e6-wt,0.00,0.00,0.03,09:00,11:00
