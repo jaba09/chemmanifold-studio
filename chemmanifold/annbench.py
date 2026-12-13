@@ -624,3 +624,53 @@ def load_any(d, threads=1):
     if os.path.exists(os.path.join(d, "gbt.pkl")):
         return GBTFloor(d)
     raise FileNotFoundError(f"{d}: no bench.pt, moe.npz or gbt.pkl")
+
+
+# ---------------------------------------------------------------------------------------------------- C export
+
+def write_bench_core(path, sur, mech="gri30.yaml", P_ref=101325.0):
+    """Write a trained latent-ODE or ResNet-FiLM bench model as a CHEMMANIFOLD_SURROGATE v1 file (arch
+    bench_latent / bench_resfilm) for fluent/udf/chemmanifold_core.c (OpenFOAM userChemStep, Fluent UDF).
+    Thermo and element matrix as moe.write_core_model. Returns the element matrix A."""
+    import cantera as ct
+    c, k = sur.cfg, sur.consts
+    if c.family == "latent" and c.form == "xstate":
+        arch = "bench_latent"
+    elif c.family == "resfilm" and c.form == "rate":
+        arch = "bench_resfilm"
+    else:
+        raise ValueError(f"no C core for family {c.family} / form {c.form}")
+    species = list(c.species)
+    full = ct.Solution(mech)
+    gas = ct.Solution(thermo="ideal-gas", species=[full.species(s) for s in species])
+    Ns, Ne = gas.n_species, gas.n_elements
+    A = np.array([[gas.n_atoms(i, e) * gas.atomic_weights[e] / gas.molecular_weights[i] for i in range(Ns)]
+                  for e in range(Ne)])
+    lines = ["CHEMMANIFOLD_SURROGATE 1", f"S arch 1 {arch}", f"S species {Ns} " + " ".join(species),
+             f"S elements {Ne} " + " ".join(gas.element_names)]
+
+    def arr(name, v):
+        v = np.atleast_1d(np.asarray(v, dtype=float)).ravel()
+        lines.append(f"A {name} {v.size} " + " ".join("%.17g" % x for x in v))
+
+    arr("n_species", Ns); arr("n_elements", Ne); arr("boxcox_lambda", BC_LAMBDA)
+    arr("dt_base", np.sqrt(c.dt_min * c.dt_max)); arr("dt_min", c.dt_min); arr("dt_max", c.dt_max); arr("P_ref", P_ref)
+    arr("mu_y", np.zeros(Ns)); arr("sigma_y", np.ones(Ns))
+    arr("ctx_mu", [1000.0, P_ref, 0.0, -4.0]); arr("ctx_sigma", [1.0, 1e-12, 1.0, 1.0])
+    arr("A", A); arr("W", gas.molecular_weights)
+    arr("T_mid", [sp.thermo.coeffs[0] for sp in gas.species()])
+    arr("a_lo", np.array([sp.thermo.coeffs[8:15] for sp in gas.species()]))
+    arr("a_hi", np.array([sp.thermo.coeffs[1:8] for sp in gas.species()]))
+    arr("bench.bc_floor", BC_FLOOR); arr("bench.ldt_mu", k["ldt_mu"]); arr("bench.ldt_sd", k["ldt_sd"])
+    arr("bench.dt_max", c.dt_max); arr("bench.x_mu", k["x_mu"]); arr("bench.x_sd", k["x_sd"])
+    arr("bench.R_mu", k["R_mu"]); arr("bench.R_sd", k["R_sd"]); arr("moe.T_frozen", c.T_frozen)
+    sd = {n: v.detach().numpy() for n, v in sur.net.core.state_dict().items()}
+    if arch == "bench_latent":
+        arr("bench.hidden", sd["enc.0.bias"].size); arr("bench.latent", sd["enc.4.bias"].size); arr("bench.n_sub", c.n_sub)
+    else:
+        arr("bench.hidden", sd["inp.bias"].size); arr("bench.n_blocks", len(sur.net.core.blocks))
+    for n, v in sd.items():
+        arr("bench.core." + n, v)
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    return A
