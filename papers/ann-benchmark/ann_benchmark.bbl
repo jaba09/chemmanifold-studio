@@ -1,0 +1,109 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{christo1996ann}
+F.~C. Christo, A.~R. Masri, E.~M. Nebot, Artificial neural network
+  implementation of chemistry with pdf simulation of {H2/CO2} flames,
+  Combustion and Flame 106 (1996) 406--427.
+
+\bibitem{blasco1998ann}
+J.~A. Blasco, N.~Fueyo, C.~Dopazo, J.~Ballester, Modelling the temporal
+  evolution of a reduced combustion chemical system with an artificial neural
+  network, Combustion and Flame 113 (1998) 38--52.
+
+\bibitem{ihme2009ann}
+M.~Ihme, C.~Schmitt, H.~Pitsch, Optimal artificial neural networks and
+  tabulation methods for chemistry representation in {LES} of a bluff-body
+  swirl-stabilized flame, Proceedings of the Combustion Institute 32 (2009)
+  1527--1535.
+
+\bibitem{sen2010les}
+B.~A. Sen, S.~Menon, Linear eddy mixing based tabulation and artificial neural
+  networks for large eddy simulations of turbulent flames, Combustion and Flame
+  157 (2010) 62--74.
+
+\bibitem{franke2017rcce}
+L.~L.~C. Franke, A.~K. Chatzopoulos, S.~Rigopoulos, Tabulation of combustion
+  chemistry via artificial neural networks ({ANNs}): Methodology and
+  application to {LES-PDF} simulation of {Sydney} flame {L}, Combustion and
+  Flame 185 (2017) 245--260.
+
+\bibitem{ding2021hybrid}
+T.~Ding, T.~Readshaw, S.~Rigopoulos, W.~P. Jones, Machine learning tabulation
+  of thermochemistry in turbulent combustion: An approach based on hybrid
+  flamelet/random data, Combustion and Flame 231 (2021) 111493.
+
+\bibitem{readshaw2021hybrid}
+T.~Readshaw, T.~Ding, S.~Rigopoulos, W.~P. Jones, Modeling of turbulent flames
+  with the large eddy simulation--probability density function ({LES--PDF})
+  approach, stochastic fields, and artificial neural networks, Physics of
+  Fluids 33 (2021) 035154.
+
+\bibitem{owoyele2022chemnode}
+O.~Owoyele, P.~Pal, {ChemNODE}: A neural ordinary differential equations
+  framework for efficient chemical kinetic solvers, Energy and AI 7 (2022)
+  100118.
+
+\bibitem{chen2018node}
+R.~T.~Q. Chen, Y.~Rubanova, J.~Bettencourt, D.~Duvenaud, Neural ordinary
+  differential equations, in: Advances in Neural Information Processing
+  Systems, Vol.~31, 2018.
+
+\bibitem{lu2021deeponet}
+L.~Lu, P.~Jin, G.~Pang, Z.~Zhang, G.~E. Karniadakis, Learning nonlinear
+  operators via {DeepONet} based on the universal approximation theorem of
+  operators, Nature Machine Intelligence 3 (2021) 218--229.
+
+\bibitem{jacobs1991moe}
+R.~A. Jacobs, M.~I. Jordan, S.~J. Nowlan, G.~E. Hinton, Adaptive mixtures of
+  local experts, Neural Computation 3 (1991) 79--87.
+
+\bibitem{liu2024kan}
+Z.~Liu, Y.~Wang, S.~Vaidya, F.~Ruehle, J.~Halverson, M.~Solja\v{c}i\'{c}, T.~Y.
+  Hou, M.~Tegmark, {KAN}: Kolmogorov--arnold networks, arXiv:2404.19756 (2024).
+
+\bibitem{jaravel2018arc}
+T.~Jaravel, E.~Riber, B.~Cuenot, P.~Pepiot, Prediction of flame structure and
+  pollutant formation of {Sandia} flame {D} using large eddy simulation with
+  direct integration of chemical kinetics, Combustion and Flame 188 (2018)
+  180--198.
+
+\bibitem{perez2018film}
+E.~Perez, F.~Strub, H.~de~Vries, V.~Dumoulin, A.~Courville, {FiLM}: Visual
+  reasoning with a general conditioning layer, in: Proceedings of the AAAI
+  Conference on Artificial Intelligence, Vol.~32, 2018.
+
+\bibitem{he2016resnet}
+K.~He, X.~Zhang, S.~Ren, J.~Sun, Deep residual learning for image recognition,
+  Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition
+  (2016) 770--778.
+
+\bibitem{tancik2020fourier}
+M.~Tancik, P.~P. Srinivasan, B.~Mildenhall, et~al., Fourier features let
+  networks learn high frequency functions in low dimensional domains, in:
+  Advances in Neural Information Processing Systems, Vol.~33, 2020.
+
+\bibitem{vaswani2017attention}
+A.~Vaswani, N.~Shazeer, N.~Parmar, et~al., Attention is all you need, in:
+  Advances in Neural Information Processing Systems, Vol.~30, 2017.
+
+\bibitem{nix1994hetero}
+D.~A. Nix, A.~S. Weigend, Estimating the mean and variance of the target
+  probability distribution, in: Proceedings of the IEEE International
+  Conference on Neural Networks, 1994, pp. 55--60.
+
+\bibitem{ke2017lightgbm}
+G.~Ke, Q.~Meng, T.~Finley, et~al., {LightGBM}: A highly efficient gradient
+  boosting decision tree, in: Advances in Neural Information Processing
+  Systems, Vol.~30, 2017.
+
+\bibitem{lakshminarayanan2017ensembles}
+B.~Lakshminarayanan, A.~Pritzel, C.~Blundell, Simple and scalable predictive
+  uncertainty estimation using deep ensembles, in: Advances in Neural
+  Information Processing Systems, Vol.~30, 2017.
+
+\end{thebibliography}

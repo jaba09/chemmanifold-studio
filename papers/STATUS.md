@@ -33,6 +33,7 @@ Suggested order: **1, 2, 5 first**, then 3, 7, 6, 4, 8.
 | 5 | A CFD evaluation protocol for chemistry surrogates (offline benchmarks do not predict CFD ranking) | Combustion and Flame or Combust. Theory Model. (alt. Energy and AI) | **Draft v0** (21 Nov) | `papers/cfd-protocol/` (outline `papers/p5-cfd-protocol/OUTLINE.md`) | Spearman done, n = 20 (no offline metric predicts S); ready to draft |
 | 6 | Same flame, two codes: OpenFOAM vs Fluent differences | Combust. Theory Model. or Flow Turb. Combust. | Material only | results in Library `fluent-vs-openfoam-simple/`, `comparacion-T-openfoam-fluent/`, sim1 A1/A1r G1 | Fluent F1/F2/F3 reruns at dt 1e-4; write outline |
 | 7 | 22-species ARC from GRI-Mech 3.0 in a laminar burner | Combustion and Flame or Fuel | **Two drafts** (Claude Docs) | https://claude.ai/artifact/RjFHRJUX3q3qmztavmHjWT and https://claude.ai/artifact/RpamXr1iSLYWMr9eVUakDh | Same-code OpenFOAM GRI-53 leg (~06 CET Tue 17 Nov); ARC ignition leg (Tue); choose one draft |
+| 10 | The most accurate chemistry network is not the one that holds the flame: pre-registered ANN-family benchmark (ARC22, D6) | Combustion and Flame (alt. Energy and AI) | **Draft v0** (13 Dec) | `papers/ann-benchmark/` | S5 long legs (Case B 10 ms, Case A 25 ms) running on sim1; Section 6 placeholder |
 | 8 | Reduced mechanism and coverage-hole exploration methods | later | Ideas only | memory `reduced-mechanism`, hole methods doc https://claude.ai/artifact/W8RXBwYEJpXiqN8THz4Eb7 | Hole methods M1-M7 runs (PR #27) |
 
 ## Per paper
@@ -89,6 +90,7 @@ Suggested order: **1, 2, 5 first**, then 3, 7, 6, 4, 8.
 - Later. Depends on M1-M7 runs and the DRGEP -> QSSA roadmap.
 
 ## Change log
+- 2026-12-13: paper 10 (ANN-family benchmark on COVLOOP D6) draft v0 in `papers/ann-benchmark/`; S5 section pending.
 - 2026-11-16: file created; outlines for papers 1, 2 and 5 added.
 - 2026-11-21: drafts written: paper 1 v0, paper 2 v2, paper 5 v0 (compiled PDFs in the paper folders).
 - 2026-11-21: phase D done (isann_D S 1.04 vs ITERML C3 2.22/2.15, same parent family).
