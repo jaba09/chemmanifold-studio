@@ -323,3 +323,14 @@ References: D6 ensemble (ablation7) Case B 10 ms front +0.25 mm, Case A 25 ms ho
 | --- | --- | --- |
 | AB-j | ens_resfilm holds Case B 10 ms: max front shift <= 0.5 mm and HRR ratio 0.8-1.25 at 10 ms | shift > 1 mm or HRR outside 0.5-2 |
 | AB-k | ens_resfilm Case A 25 ms hot-zone mean |dT| <= ens_moe's + 5 K, and no flame collapse (Vhot >= 0.8) | |dT| > ens_moe + 15 K or Vhot < 0.5 |
+
+### ANNBENCH S5 results (13 Dec 2026 15:52 CET, results/annbench/s5/summary.md on sim1 commit edc1420)
+
+| ID | RESULT | Verdict |
+| --- | --- | --- |
+| AB-j | ens_resfilm Case B 10 ms: max shift 0.65 mm (+0.65/+0.40/+0.20 mm axis/x1/x1.8), HRR 1.017, outlet NO +73 % (1.18e-4 vs 6.77e-5). ens_moe: 0.70 mm, HRR 1.004, NO +8 % | **inconclusive** (between 0.5 confirm and 1 mm refute) |
+| AB-k | Case A 25 ms hot |dT| ens_resfilm 25-26 K flat, Vhot 0.97, HRR 0.93-0.95, hot NO 0.92 -> 0.73; ens_moe 33 -> 356 K, Vhot 0.36, NO 105x (collapse) | **SUPPORTED** |
+
+ens_resfilm is the only S3 ensemble that holds both long legs, but it is worse than the COVLOOP D6 ensemble of ablation 7
+(Case B +0.25 mm, Case A 12 K) and carries no NO chemistry (flame-zone NO increment 5-9 % of DI). The S3 MoE
+ensemble (3/4 members with large NO errors offline) collapses in Case A through a NO runaway.
