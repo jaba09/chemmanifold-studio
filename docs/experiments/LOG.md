@@ -239,3 +239,20 @@ distance 1400-2400 K (scorer of results/e2/diag d3b, against the run's own train
 | E8-c RESULT | | mean abs x 0.290 (E2f 0.111), mean x -0.290; ensemble e0123 x -0.026 (E2f -0.045). | **Refuted** (mean abs x >= 0.15); only the ensemble improved. |
 | E8-d RESULT | | One-step band HRR bias on the ARC22 bench flame, abs(beta_e) - abs(beta_c): 1800-2000 K +5.0 / +6.0 / +9.3 / +12.1 pp (e runs +7 to +14 % hot); 1400-1600 K better in 3 of 4 pairs (-15.7 to +1.1 pp). | **Refuted** (> 4 pp worse in 1800-2000 K for all 4 runs). |
 | E8-e RESULT | | Case B 2 ms: e0 0.50 mm / 0.750, e1 0.15 / 0.964, e2 0.60 / 0.668, e3 1.05 / 1.032 (fail: shift > 1 mm), ensemble 0.30 / 0.854. Spearman(dNN, abs x) over r0..r7, c0..c3, e0..e3 = 0.29 (n 16, p 0.27). | Reported. |
+
+## E9 long-run check of the E2f ensemble (pre-registered 2026-12-13 09:00 CET, before any run)
+
+Javier chose "Long-run check of E2f ensemble" on 2026-12-13 08:52 CET. Question: is the converged 4-run ensemble
+c0123 (E2f, configs/e2/recipe_D6_conv.sh, seeds 1000-1003; short-run x -0.045, Case B 2 ms 0.05 mm / HRR 1.006) a
+usable model over longer coupled runs? Paired baseline (one factor = converged training): BASE = E2 ensemble r0..r3
+legs already run in E6 (results/e6/caseB_base_10ms.json, caseA25_base.json), same numerics and scripts
+(openfoam/e6/run_leg_e6.sh with `noxModel` off). E9 legs: Case B from caseB_smoke50 0.05 s to 0.06 s (10 ms, 4 ranks)
+and Case A 25 ms FIXWALL (8 ranks). Metrics as in earlier legs: axis front shift vs ARC22 reference, HRR ratio,
+Tmax change, hot |dT| (Case A), outlet NO and hot NO source ratio (scripts/34).
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| E9-a | Case B 10 ms: |axis front shift| <= 0.3 mm at 10 ms and still <= 0.3 mm between 5 and 10 ms (no steady drift), HRR ratio 0.9-1.1 at every saved ms | shift > 0.6 mm, or HRR ratio outside 0.8-1.2 at any saved ms |
+| E9-b | Case A 25 ms: hot |dT| <= 20 K at 25 ms and no growth trend over 15-25 ms (slope < 0.5 K/ms); base and Vhot within 2 % of ARC22 | hot |dT| > 30 K or breakdown (Vhot < 0.9) |
+| E9-c | converged training helps in long runs: E9 is no worse than BASE in both cases (|shift| B 10 ms and hot |dT| A 25 ms each <= BASE + 10 %) | worse than BASE + 25 % in either case |
+| E9-d | (reported, no verdict) NO: outlet NO at 10 ms vs reference, hot NO source ratio on own fields and on ARC22 reference fields (w-nox 0, expected low) | - |
