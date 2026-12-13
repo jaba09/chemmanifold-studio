@@ -1,0 +1,14 @@
+covloop	/home/ubuntu/runs/covloop/nobudget
+covloop	/home/ubuntu/runs/covloop/singlecase
+covloop	/home/ubuntu/runs/covloop/caseA25_moe_8_A
+covloop	/home/ubuntu/runs/covloop/caseA25_moe_8_B
+covloop	/home/ubuntu/runs/covloop/caseA25_moe_8_Bsub
+covloop	/home/ubuntu/runs/covloop/caseA25_moe_7_D3
+covloop	/home/ubuntu/runs/covloop/caseA25_moe_7_D4
+covloop	/home/ubuntu/runs/covloop/caseA25_moe_7_D6
+covloop	/home/ubuntu/runs/covloop/caseA25_moe_7_D6x12
+covloop	/home/ubuntu/runs/covloop/ablate
+ofb/runs	/opt/ofb/runs/E2
+ofb/runs	/opt/ofb/runs/D
+ofb/runs	/opt/ofb/runs/s3
+ofb/runs	/opt/ofb/runs/E
