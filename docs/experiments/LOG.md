@@ -299,3 +299,16 @@ mixing layer. node is left out (2.4x the latent cost, worse on every metric). Re
 | AB-g | ens_latent bench |x| (phi 1.0) <= ens_moe |x| | ens_latent |x| > ens_moe |x| + 0.05 |
 | AB-h | ens_resfilm passes Case B 2 ms (one-step HRR best, ignition irrelevant in the burner states) | fails Case B |
 | AB-i | (reported) does the S3 offline mean rank order the 3 ensembles as Case B HRR ratio and bench |x| do? | - |
+
+### ANNBENCH S4 results (13 Dec 2026 11:04 CET, results/annbench/s4/summary.md)
+
+| ID | RESULT | Verdict |
+| --- | --- | --- |
+| AB-f | ens_latent Case B 2.10 mm, HRR 0.288; bench phi 1.0 x = -0.84, phi 0.7/1.3 flame not held, mixlayer extinguishes | **REFUTED** |
+| AB-g | ens_latent |x| 0.84 vs ens_moe 0.129 | **REFUTED** |
+| AB-h | ens_resfilm Case B 0.30 mm, HRR 0.921 | **SUPPORTED** |
+| AB-i | S3 offline rank latent 1 < resfilm 2 < moe 4; CFD order resfilm ~ moe >> latent. Offline one-step rank does not predict closed-loop CFD (again, as G0c in COVLOOP) | reported |
+
+Best ANN in CFD: ResNet-FiLM (passes Case B with HRR 0.92, mean |S_L error| 8.7 % over phi 0.7/1.0/1.3, mixing layer
+close to ARC22, 125 us/state = 2.3x faster than the MoE). Both ResNet-FiLM and MoE S3 ensembles under-predict S_L at
+phi 1.0 by ~12 % (shared bias, as E2). Latent ODE: best on held-out pairs, worst in CFD.
