@@ -1,0 +1,23 @@
+22:19:05 [moe] projected-increment losses: False, element penalty weight 10.0
+22:19:05 [moe] one-step heat-release loss, weight 20.0, eps 0.01, tail 0.0
+22:19:05 [moe] one-step loss: 1.0 x rate + 0.05 x state (Box-Cox rel, floor 1e-08)
+22:23:04 [moe] stage 1A router accuracy 0.9956
+22:26:28 [moe] stage 1B expert 0: n=458403 local MSE 0.5506
+22:27:51 [moe] stage 1B expert 1: n=187547 local MSE 0.3193
+22:29:46 [moe] stage 1B expert 2: n=260436 local MSE 0.4326
+22:34:31 [moe] stage 1B expert 3: n=636733 local MSE 0.6865
+22:36:54 [moe] stage 1B expert 4: n=308849 local MSE 0.5079
+22:41:50 [moe] stage 1B expert 5: n=666080 local MSE 0.342
+22:41:50 [moe] rollout loss on 4000 segments x 24 steps, weight 0.1, from joint epoch 7
+22:45:34 [moe] stage 2 epoch 1/60 glob 0.1422 loc 0.08831 state 8.117 hrr 0.0277 nox 0 relinc 0 elem 0.003799 roll 0 long 0
+23:11:08 [moe] stage 2 epoch 7/60 glob 0.1001 loc 0.1554 state 9.471 hrr 0.03046 nox 0 relinc 0 elem 0.001223 roll 1.909 long 0
+23:46:01 [moe] stage 2 epoch 13/60 glob 0.09366 loc 0.1133 state 7.954 hrr 0.02481 nox 0 relinc 0 elem 0.003361 roll 1.201 long 0
+00:21:15 [moe] stage 2 epoch 19/60 glob 0.9678 loc 0.9277 state 9.336 hrr 0.0092 nox 0 relinc 0 elem 0.0007372 roll 2.016 long 0
+00:55:26 [moe] stage 2 epoch 25/60 glob 0.1304 loc 0.1893 state 7.029 hrr 0.03345 nox 0 relinc 0 elem 0.001166 roll 2.861 long 0
+01:32:46 [moe] stage 2 epoch 31/60 glob 0.1308 loc 0.1382 state 5.868 hrr 0.01091 nox 0 relinc 0 elem 0.001769 roll 1.075 long 0
+02:10:09 [moe] stage 2 epoch 37/60 glob 0.04535 loc 0.08673 state 2.939 hrr 0.0125 nox 0 relinc 0 elem 0.0005004 roll 0.8889 long 0
+02:48:23 [moe] stage 2 epoch 43/60 glob 0.4624 loc 0.166 state 4.174 hrr 0.01934 nox 0 relinc 0 elem 0.0006855 roll 1.118 long 0
+03:26:02 [moe] stage 2 epoch 49/60 glob 0.02421 loc 0.03636 state 2.454 hrr 0.01652 nox 0 relinc 0 elem 0.0003805 roll 1.168 long 0
+04:05:52 [moe] stage 2 epoch 55/60 glob 0.01443 loc 0.01485 state 1.871 hrr 0.007278 nox 0 relinc 0 elem 0.0002173 roll 0.6333 long 0
+04:39:26 [moe] stage 2 epoch 60/60 glob 0.04225 loc 0.03688 state 1.36 hrr 0.009723 nox 0 relinc 0 elem 0.0001545 roll 1.091 long 0
+04:39:27 [moe] final rollout loss (all segments) 0.6759

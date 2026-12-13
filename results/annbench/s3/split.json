@@ -1,0 +1,13 @@
+{
+ "sources": [
+  "/home/ubuntu/runs/covloop/iter1/pairs_seeded.npz",
+  "/home/ubuntu/runs/covloop/iter2/pairs_seeded.npz",
+  "/home/ubuntu/runs/covloop/iter3/pairs_seeded.npz",
+  "/home/ubuntu/runs/covloop/iter4/pairs_seeded.npz",
+  "/home/ubuntu/runs/covloop/iter6/pairs_seeded.npz"
+ ],
+ "n_total": 2184110,
+ "n": 2184110,
+ "heldout": 218411,
+ "seed": 0
+}

@@ -1,0 +1,30 @@
+15:01:33 [bench] family node form xstate: 143662 parameters, 1965699 pairs
+15:01:50 [bench] rollout loss on 4000 segments x 24 steps, weight 0.1
+15:14:52 [bench] epoch 1/30 train 2.967 val 1.787 glob 0.6585 state 1.715 hrr 0.04435 elem 0.01561 roll 0 (13.0 min)
+15:27:55 [bench] epoch 2/30 train 1.801 val 1.433 glob 0.5919 state 1.632 hrr 0.03189 elem 0.01217 roll 0 (26.1 min)
+15:41:14 [bench] epoch 3/30 train 1.547 val 1.304 glob 0.5515 state 1.707 hrr 0.02805 elem 0.01058 roll 0 (39.4 min)
+16:00:01 [bench] epoch 4/30 train 1.414 val 1.231 glob 0.52 state 1.679 hrr 0.02635 elem 0.009957 roll 0.7127 (58.2 min)
+16:18:21 [bench] epoch 5/30 train 1.305 val 1.1 glob 0.4929 state 1.516 hrr 0.02204 elem 0.009059 roll 0.9227 (76.5 min)
+16:36:13 [bench] epoch 6/30 train 77.7 val 1.036 glob 0.4728 state 1.447 hrr 0.0202 elem 0.008707 roll 1.337 (94.4 min)
+16:54:10 [bench] epoch 7/30 train 1.256 val 0.9532 glob 0.4385 state 1.477 hrr 0.01817 elem 0.00775 roll 0.7967 (112.3 min)
+17:11:49 [bench] epoch 8/30 train 6.487e+05 val 0.9506 glob 0.4243 state 1.421 hrr 0.01858 elem 0.008365 roll 0.299 (130.0 min)
+17:30:01 [bench] epoch 9/30 train 1.041 val 0.922 glob 0.3916 state 1.486 hrr 0.01844 elem 0.008734 roll 1.041 (148.2 min)
+17:47:29 [bench] epoch 10/30 train 1.023 val 0.8232 glob 0.3709 state 1.343 hrr 0.01546 elem 0.007608 roll 0.3808 (165.6 min)
+18:05:38 [bench] epoch 11/30 train 1.834 val 0.802 glob 0.3547 state 1.315 hrr 0.01555 elem 0.007058 roll 0.468 (183.8 min)
+18:23:52 [bench] epoch 12/30 train 0.9486 val 0.7718 glob 0.3549 state 1.311 hrr 0.01458 elem 0.005982 roll 1.458 (202.0 min)
+18:42:18 [bench] epoch 13/30 train 0.8629 val 0.7257 glob 0.3392 state 1.244 hrr 0.01337 elem 0.00569 roll 0.2766 (220.5 min)
+19:00:29 [bench] epoch 14/30 train 0.9305 val 0.7109 glob 0.3363 state 1.184 hrr 0.01278 elem 0.005978 roll 0.858 (238.6 min)
+19:18:39 [bench] epoch 15/30 train 2.315e+06 val 0.6921 glob 0.3122 state 1.188 hrr 0.01309 elem 0.005887 roll 0.3819 (256.8 min)
+19:37:03 [bench] epoch 16/30 train 5.513 val 0.664 glob 0.3199 state 1.225 hrr 0.01132 elem 0.005639 roll 0.4075 (275.2 min)
+19:55:22 [bench] epoch 17/30 train 1.669e+06 val 0.6332 glob 0.3064 state 1.092 hrr 0.01084 elem 0.005532 roll 0.4331 (293.5 min)
+20:13:19 [bench] epoch 18/30 train 1.449 val 0.6447 glob 0.3031 state 1.048 hrr 0.012 elem 0.004923 roll 0.8676 (311.5 min)
+20:31:19 [bench] epoch 19/30 train 2.627e+04 val 0.6058 glob 0.2985 state 1.023 hrr 0.01032 elem 0.004977 roll 0.2289 (329.5 min)
+20:48:48 [bench] epoch 20/30 train 0.6864 val 0.586 glob 0.2888 state 0.9878 hrr 0.0102 elem 0.004381 roll 0.689 (346.9 min)
+21:06:42 [bench] epoch 21/30 train 0.6756 val 0.5663 glob 0.2844 state 0.9702 hrr 0.009666 elem 0.004001 roll 0.2875 (364.9 min)
+21:24:44 [bench] epoch 22/30 train 5.359e+18 val 0.5827 glob 0.3099 state 0.9214 hrr 0.009349 elem 0.003969 roll 0.1725 (382.9 min)
+21:43:04 [bench] epoch 23/30 train 1236 val 0.539 glob 0.2749 state 0.9198 hrr 0.00855 elem 0.004707 roll 0.5357 (401.2 min)
+22:01:17 [bench] epoch 24/30 train 3.34e+06 val 0.5647 glob 0.3101 state 0.8838 hrr 0.008644 elem 0.003748 roll 0.1504 (419.4 min)
+22:19:24 [bench] epoch 25/30 train 7.498 val 0.5042 glob 0.2679 state 0.8739 hrr 0.007805 elem 0.00365 roll 0.4974 (437.5 min)
+22:19:24 [bench] time cap 7.0 h reached after epoch 25
+22:19:24 [bench] kept epoch 25 (val 0.5042), 437.5 min
+22:19:24 saved /home/ubuntu/runs/annbench/s3/models/node_s1003
