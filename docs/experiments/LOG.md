@@ -272,3 +272,30 @@ Stage S3: 4 seeds (1000-1003) per selected family on full D6, ensemble = unit (b
 | AB-c | output form O3 (rate x dt) beats O1 and O2 on dT_hot_K and hrr_med_rel | mlp_dy or mlp_state better on both |
 | AB-d | every S1 ANN beats the gbt floor on nrmse_all | any ANN worse than gbt |
 | AB-e | (S3/S4, reported) Spearman between S1 mean rank and Case B 2 ms HRR ratio of the ensembles | - |
+
+### ANNBENCH S1 and S3 results (13 Dec 2026)
+
+S1 (12 Dec 12:52-14:59 CET, results/annbench/s1, commit 181b7dc): mean rank latent 1.50, resfilm 1.75, node 2.75,
+deeponet = hetero 6.0, moe = pgmoe = mlp 6.25, fourier 9.5, mlp_state 9.75, kan 10.5, mlp_dy 11.5, transformer 13.25,
+wide 13.75; gbt far worse (nrmse 4.75). AB-a SUPPORTED (MoE not best), AB-b SUPPORTED on |sk_bias| (latent, resfilm,
+node best 3), AB-c SUPPORTED (rate x dt best form), AB-d SUPPORTED. G0: 10/14 nets never ignite. Tie at rank 4
+(deeponet, hetero) not covered by the rule: both taken (Claude's call, extra family). S2 skipped: AB-c says the
+current form is best, so S2 would not change any backbone.
+
+S3 (12 Dec 15:01 - 13 Dec 09:01 CET, full D6 1,965,699 train / 218,411 held-out, results/annbench/s3, commit 00d837d
+local on sim1): 4-member ensembles, mean rank latent 1.25 (nrmse 0.579, dT 1.25 K, HRR 0.045, sk_bias +0.0036,
+G0 6/6 ignite, 44 % delay error), node 2.5 (754 us/state, G0 595 %), resfilm 2.5 (best HRR 0.022, G0 0/6), moe 4.5
+(nrmse_NO 1.7-3.5 in 3/4 seeds, G0 0/6), hetero 5.0, deeponet 5.25 (G0 6/6, 61 %). node hit the 7 h cap (kept epochs
+23/25/17/25).
+
+S4 (pre-registered here before any S4 run): CFD check of ens_latent, ens_resfilm and ens_moe (S3 members) with
+configs/annbench/s4.sh: 2 ms Case B leg (fail = shift > 1 mm or HRR < 0.5) and bench premixed phi 0.7/1.0/1.3 +
+mixing layer. node is left out (2.4x the latent cost, worse on every metric). Reference: E2f ensemble c0123
+(x = -0.045, Case B shift 0.05 mm, HRR 1.006).
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| AB-f | ens_latent passes Case B 2 ms and has bench phi 1.0 |x| <= 0.10 | fails Case B or |x| > 0.20 |
+| AB-g | ens_latent bench |x| (phi 1.0) <= ens_moe |x| | ens_latent |x| > ens_moe |x| + 0.05 |
+| AB-h | ens_resfilm passes Case B 2 ms (one-step HRR best, ignition irrelevant in the burner states) | fails Case B |
+| AB-i | (reported) does the S3 offline mean rank order the 3 ensembles as Case B HRR ratio and bench |x| do? | - |
