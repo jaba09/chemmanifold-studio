@@ -312,3 +312,14 @@ mixing layer. node is left out (2.4x the latent cost, worse on every metric). Re
 Best ANN in CFD: ResNet-FiLM (passes Case B with HRR 0.92, mean |S_L error| 8.7 % over phi 0.7/1.0/1.3, mixing layer
 close to ARC22, 125 us/state = 2.3x faster than the MoE). Both ResNet-FiLM and MoE S3 ensembles under-predict S_L at
 phi 1.0 by ~12 % (shared bias, as E2). Latent ODE: best on held-out pairs, worst in CFD.
+
+### ANNBENCH S5: long legs ResNet-FiLM vs MoE (pre-registered 13 Dec 2026 12:05 CET, before any run; Javier 11:58 CET "Please do")
+
+ens_resfilm and ens_moe (S4 ensembles, lib2): Case B 10 ms leg (covloop protocol, front + HRR + outlet NO) and Case A
+25 ms leg (covloop tools/run_legA.sh from flame_ext 0.3 s, frozen outlet-lab-026 T; hot-zone |dT|, Vhot, HRR, NO).
+References: D6 ensemble (ablation7) Case B 10 ms front +0.25 mm, Case A 25 ms hot |dT| 12 K flat.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| AB-j | ens_resfilm holds Case B 10 ms: max front shift <= 0.5 mm and HRR ratio 0.8-1.25 at 10 ms | shift > 1 mm or HRR outside 0.5-2 |
+| AB-k | ens_resfilm Case A 25 ms hot-zone mean |dT| <= ens_moe's + 5 K, and no flame collapse (Vhot >= 0.8) | |dT| > ens_moe + 15 K or Vhot < 0.5 |
