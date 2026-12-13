@@ -636,7 +636,8 @@ static double inv_boxcox(double y, double lam)
 /* ------------------------------------------------------------------------------------------ */
 /* networks                                                                                   */
 
-static double silu(double x) { return x / (1.0 + exp(-x)); }
+/* x < -700: exp(-x) would overflow (inf, SIGFPE under FOAM_SIGFPE); silu -> 0 there, identical elsewhere */
+static double silu(double x) { return x < -700.0 ? 0.0 : x / (1.0 + exp(-x)); }
 
 static void apply(const cm_linear *L, const double *x, double *y, int act)
 {
