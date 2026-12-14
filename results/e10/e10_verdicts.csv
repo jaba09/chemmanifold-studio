@@ -1,0 +1,5 @@
+id,verdict,numbers
+E10-a,refuted,"a0123 hot |dT| 25 ms 755.9 K (E9 c0123 32.8), slope 15-25 ms 24.03 K/ms (E9 0.46), Vhot 25 ms 0.061 (min 0.061; E9 0.910), base shift +0.748 mm (E9 +0.249)"
+E10-b,refuted,"a0123 axis shift 10 ms +2.850 mm (max abs 2.850; E9 +0.050), HRR 0.090-0.876 (E9 1.005-1.033), 10 saved ms"
+E10-c,not supported,"a0123 bench x -0.133 (E2f c0123 -0.045)"
+E10-d,reported,"a0 x -0.126 (paired c0 +0.060), 2 ms leg 0.25 mm / HRR 1.02; a1 x -0.307 (paired c1 -0.279), 2 ms leg 0.7 mm / HRR 0.668; a2 x -0.102 (paired c2 -0.028), 2 ms leg 0.35 mm / HRR 0.831; a3 x -0.166 (paired c3 -0.078), 2 ms leg 0.35 mm / HRR 0.865; a0123 x -0.133 (paired c0123 -0.045), 2 ms leg 0.35 mm / HRR 0.82; NO_e10_A_own_hot_ratio_0.31 0.0447; NO_e10_B_own_hot_ratio -0.226; NO_e10_B_outlet_rel -1.16; NO_e10_refB_hot_ratio 1.11; NO_e10_refA_hot_ratio 0.548; NO_e9_A_own_hot_ratio_0.31 0.0162; NO_e9_B_own_hot_ratio 0.626; NO_e9_B_outlet_rel 0.0427; NO_e9_refB_hot_ratio 1.02; NO_e9_refA_hot_ratio 0.467"

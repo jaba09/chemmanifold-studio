@@ -1,0 +1,20 @@
+train	a1	trained on 2184110 pairs in 24767 s -> /home/ubuntu/runs/e10/models/a1		2026-12-14T16:01:52+01:00
+train	a3	trained on 2184110 pairs in 24879 s -> /home/ubuntu/runs/e10/models/a3		2026-12-14T16:03:47+01:00
+train	a2	trained on 2184110 pairs in 25026 s -> /home/ubuntu/runs/e10/models/a2		2026-12-14T16:06:12+01:00
+train	a0	trained on 2184110 pairs in 25066 s -> /home/ubuntu/runs/e10/models/a0		2026-12-14T16:06:51+01:00
+leg	a0	max front shift 0.25 mm, final HRR ratio 1.020 -> GATE PASS	2026-12-14T16:12:57+01:00
+bench	a0	0.31126759692944855	rc=0	2026-12-14T16:15:52+01:00
+leg	a1	max front shift 0.70 mm, final HRR ratio 0.668 -> GATE FAIL	2026-12-14T16:20:44+01:00
+bench	a1	0.24679056577439776	rc=0	2026-12-14T16:23:21+01:00
+leg	a2	max front shift 0.35 mm, final HRR ratio 0.831 -> GATE PASS	2026-12-14T16:28:48+01:00
+bench	a2	0.32008325124150094	rc=0	2026-12-14T16:33:57+01:00
+leg	a3	max front shift 0.35 mm, final HRR ratio 0.865 -> GATE PASS	2026-12-14T16:39:50+01:00
+bench	a3	0.29726944785399856	rc=0	2026-12-14T16:44:31+01:00
+budget	caseB_e10_10ms		2026-12-14T16:47:12+01:00
+leg	caseB_e10_10ms	cleaned: removed 61 time dirs, kept processor*/0.06 2026-12-14T16:39:21+01:00	2026-12-14T16:47:12+01:00
+leg	a0123	max front shift 0.35 mm, final HRR ratio 0.820 -> GATE PASS	2026-12-14T16:52:47+01:00
+bench	a0123	0.30906927010121593	rc=0	2026-12-14T17:00:06+01:00
+budget	ref_B_e10	ratio 1.075; T>1500 K 1.108 	2026-12-14T17:02:01+01:00
+budget	ref_A_e10	ratio 0.554; T>1500 K 0.548 	2026-12-14T17:04:11+01:00
+budget	caseA25_e10		2026-12-14T18:03:15+01:00
+leg	caseA25_e10	cleaned: removed 72 time dirs, kept processor*/0.325 2026-12-14T17:53:43+01:00	2026-12-14T18:03:15+01:00
