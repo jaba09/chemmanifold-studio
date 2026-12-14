@@ -1,0 +1,11 @@
+pc_moe_nox/cfd	/home/ubuntu/pc_moe_nox/cfd/sandiaD_les_500k_p6_di
+pc_moe_nox/cfd	/home/ubuntu/pc_moe_nox/cfd/sandiaD_les_500k_p7_pcmoe
+pc_moe_nox/cfd	/home/ubuntu/pc_moe_nox/cfd/sandiaD_les_500k
+pc_moe_nox/cfd	/home/ubuntu/pc_moe_nox/cfd/sandiaD_timing_200steps
+pc_moe_nox	/home/ubuntu/pc_moe_nox/data	--keep-local
+pc_moe_nox	/home/ubuntu/pc_moe_nox/datasets	--keep-local
+pc_moe_nox	/home/ubuntu/pc_moe_nox/phase8	--keep-local
+pc_moe_nox	/home/ubuntu/pc_moe_nox/artifacts	--keep-local
+pc_moe_nox	/home/ubuntu/pc_moe_nox/logs	--keep-local
+pc_moe_nox	/home/ubuntu/pc_moe_nox/deliverables	--keep-local
+pc_moe_nox	/home/ubuntu/pc_moe_nox/models	--keep-local
