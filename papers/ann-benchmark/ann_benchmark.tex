@@ -128,7 +128,9 @@ $\mathbf{Y}(t+\Delta t)$ in Box--Cox space (O1). The ODE families integrate in t
 return the feature increment, which is mapped to the same $\mathbf{R}$. Elements are projected after each step,
 and temperature follows from enthalpy conservation by NASA-7 inversion, both in training scoring and in the
 solver plug-in. Training used Adam (learning rate $10^{-3}$, weight decay $10^{-5}$, batch 256) for at most 30
-epochs with early stopping on 5\,\% of the training file, two CPU threads per model.
+epochs (7~h wall cap in S3) with early stopping on 5\,\% of the training file, two CPU threads per model. The MoE
+reference keeps its own converged recipe from earlier work (15 expert epochs, then 60 joint epochs with the
+router).
 
 %% ------------------------------------------------------------------------------------------------------------
 \section{Network families}
@@ -463,10 +465,10 @@ Case B 10~ms: outlet NO vs ARC22 & $+73$\,\% ($1.18\times10^{-4}$ vs $6.77\times
 Case B verdict & pass & pass \\
 \midrule
 Case A: hot-zone mean $|T|$ error (K) & 25.3 / 25.9 / 25.8 / 26.0 / 26.3 & 33 / 64 / 104 / 322 / 356 \\
-Case A: heat-release ratio & 0.93--0.95 & -- \\
-Case A: hot volume $V_{\rm hot}$ & 0.97 & 0.96 $\rightarrow$ 0.36 \\
-Case A: hot-zone NO ratio & 0.92 $\rightarrow$ 0.73 & 3.2 $\rightarrow$ 105 \\
-Case A: $T_{\max}$ vs ARC22 & $+35$~K & -- \\
+Case A: heat-release ratio & 0.93 / 0.93 / 0.93 / 0.94 / 0.95 & 0.81 / 0.86 / 0.41 / 0.52 / 0.19 \\
+Case A: hot volume $V_{\rm hot}$ & 0.98 / 0.97 / 0.97 / 0.97 / 0.97 & 0.96 / 0.89 / 0.83 / 0.37 / 0.36 \\
+Case A: hot-zone NO ratio & 0.92 / 0.86 / 0.81 / 0.77 / 0.73 & 3.2 / 12 / 54 / 82 / 105 \\
+Case A: $T_{\max}$ (ARC22 2111--2113~K) & 2145--2149~K & -- \\
 Case A verdict & flame held & flame collapses \\
 \bottomrule
 \end{tabular}}
@@ -478,17 +480,20 @@ would refute it: AB-j is \emph{inconclusive}. The MoE moves 0.70~mm. The outlet 
 the MoE's 8\,\%.
 
 \paragraph{Case A} Here the two diverge. ResNet-FiLM holds a hot-zone error of 25--26~K that does not grow over
-25~ms, keeps 97\,\% of the hot volume and 93--95\,\% of the heat release, with a peak temperature 35~K high. The
-MoE ensemble's error grows from 33 to 356~K, its hot volume falls to 36\,\% and hot-zone NO rises by two orders of
-magnitude: the flame collapses. AB-k is \emph{supported}. ResNet-FiLM is the only S3 ensemble that holds both long
+25~ms, keeps 97\,\% of the hot volume and 93--95\,\% of the heat release, with a peak temperature 35~K high and the flame base where ARC22 has it; its peak OH is low (0.0021 vs
+0.0035 in mass fraction) and sits upstream (8--11 vs 13--16~mm). The MoE ensemble fails in two stages: NO runs away
+from the start (hot-zone NO three times ARC22's at 5~ms, 105 times at 25~ms), then the flame collapses (error 33 to
+356~K, heat release 0.19 and hot volume 0.36 of ARC22's at 25~ms). Three of its four members already had large NO
+errors offline (Table~\ref{tab:s3}), so the offline NO error did flag this ensemble, though no pre-registered rule
+used it. AB-k is \emph{supported}. ResNet-FiLM is the only S3 ensemble that holds both long
 legs.
 
 \paragraph{Against earlier ensembles} ResNet-FiLM does not reach the best MoE ensemble of earlier work, trained
 on the same D6 data with a different recipe (Case~B $+0.25$~mm at 10~ms, Case~A 12~K flat over 25~ms)
-\todo{cite COVLOOP ablation 7}. Within this benchmark the S3 MoE recipe (30 epochs, 90\,\% of D6) is not converged,
-and the comparison is between architectures at a common budget. Neither ensemble carries NO chemistry: the
-flame-zone NO increment of ResNet-FiLM is 5--9\,\% of direct integration, so the NO numbers above reflect transport
-of inflow and initial NO, not formation; the MoE's NO excess in Case~A is a symptom of its collapse.
+\todo{cite COVLOOP ablation 7}. That ensemble differs from the S3 MoE by its members, not its recipe, which shows how much a four-member
+ensemble still depends on which members it draws. Neither S5 ensemble carries NO chemistry correctly: the hot-zone
+NO increment of ResNet-FiLM is 5--9\,\% of direct integration in a one-step shadow comparison, so its NO fields
+mostly carry inflow and initial NO, and the MoE's increments have the wrong sign in Case~A.
 
 %% ------------------------------------------------------------------------------------------------------------
 \section{Discussion}
@@ -520,11 +525,12 @@ latent dimensions 8, 12 and 16 \todo{decide whether to run before submission}.
 ResNet-FiLM and the MoE, with different architectures, both underpredict $S_L$ at $\phi=1$ by 12--13\,\%. The
 first-order estimate of Eq.~\eqref{eq:sk} from their held-out band ratios gives $-1.0$ and $-2.0$\,\%; the
 estimate is right in sign but an order of magnitude too small. A shared bias across architectures points at what
-they share: the data, the loss and the training length. The last is known to matter: MoE ensembles trained on the
-same D6 with the 30-epoch recipe used here sat at about $-10$\,\% in earlier runs, and the same recipe trained to
-convergence (60 joint epochs) brought the ensemble to $-4.5$\,\% \todo{cite E2/E2f}. The benchmark therefore
-compares architectures at a common, not converged, budget, and the absolute flame-speed errors of
-Table~\ref{tab:s4} should not be read as the limit of either family.
+they share: the data and the loss. Training length is not the full story: in earlier runs an eight-member MoE
+ensemble with a shorter joint stage sat at $-9.6$\,\%, and the converged recipe used here for the MoE reference,
+trained on all of D6, brought a four-member ensemble to $-4.5$\,\% \todo{cite E2/E2f}; the S3 MoE uses that same
+converged recipe on 90\,\% of D6 and sits at $-12.9$\,\%. The 11 new families stopped at 30 epochs, so their
+absolute flame-speed errors should not be read as the limit of the family; the cause of the shared deficit
+remains open.
 
 \subsection{What a benchmark of chemistry networks should report}
 The offline screen was not useless: it removed families that are both inaccurate and slow (transformer, wide
