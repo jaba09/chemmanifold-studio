@@ -260,3 +260,30 @@ Tmax change, hot |dT| (Case A), outlet NO and hot NO source ratio (scripts/34).
 | E9-b RESULT | | Case A FIXWALL vs ARC22 control: hot abs(dT) 22.2 / 26.3 / 28.2 / 30.2 / 32.8 K at 5 / 10 / 15 / 20 / 25 ms (slope 0.46 K/ms over 15-25 ms); flame base lifted 0.25 mm (+18 %) from 5 ms; Vhot ratio 0.969 -> 0.910. | **Refuted** (hot abs(dT) 32.8 K > 30 K); Vhot is approaching the 0.9 breakdown line. |
 | E9-c RESULT | | B: abs(axis shift) at 10 ms 0.05 vs BASE 0.55 mm (x0.09). A: hot abs(dT) at 25 ms 32.8 vs BASE 23.2 K (x1.42). | **Refuted** (Case A worse than BASE + 25 %), although Case B is 11x better. |
 | E9-d RESULT | | NO (w-nox 0): Case B own fields hot source 0.63x ARC22 at 10 ms, outlet NO +4.3 %; Case A own fields 0.016x at 0.31 s; one-step on ARC22 reference fields B 1.02x, A 0.47x. | Reported. |
+
+## E10 Case A coverage (pre-registered 2026-12-14 08:50 CET, before any run)
+
+Javier chose "Yes, Case A coverage" on 2026-12-14 08:40 CET. Motivation: E9 found the converged E2f ensemble c0123
+holds Case B for 10 ms (front <= 0.05 mm) but slowly loses the Case A flame (hot |dT| 22 -> 33 K over 25 ms, base
+lifted 0.25 mm, Vhot 0.91). Earlier COVLOOP work placed Case A failures in the rich core (CH4 0.1-0.25, 1050-1400 K)
+and the lean nozzle preheat. E8 differs: its starting states were the models' own drifted flames; here they are
+ARC22 (DI) Case A states. H11: the Case A loss comes from thin physics coverage of Case A states.
+
+Exploration (labels ARC22 only; DI states used ONLY as starting states, never as training pairs): starting states =
+cells of the ARC22 Case A control (FIXWALL, the reference fields E9 compares against, several saved times between
+0.30 and 0.325 s), 450-2400 K, sampled uniformly over a (T band x mixture-fraction band) grid with extra weight
+(x2) on the two failure regions above. Families (same machinery as scripts/45_e8_explore.py): (X1) ARC22 0D
+constant-pressure trajectories from each start; (X3) random-pair mixing of two Case A starting states, then X1; (X4)
+mixing of a Case A starting state with pure fuel or pure air stream (Z 0-1 line), then X1. N_new = 300,000 (X1
+150k, X3 75k, X4 75k), balanced over the (T band x Z band) grid as far as the trajectories allow; any imbalance is
+reported. Fixed pair count: D6 minus 300,000 random pairs (rng 0) plus the new pairs = 2,184,110.
+
+Recipe: configs/e2/recipe_D6_conv.sh with ONLY the data changed (configs/e10/recipe.sh, committed before training).
+Runs a0..a3, seeds 1000-1003, paired with E2f c0..c3. Unit = 4-member ensemble a0123. Legs exactly as E9.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| E10-a | Case A 25 ms (a0123): hot |dT| <= 20 K at 25 ms, slope over 15-25 ms < 0.2 K/ms, Vhot >= 0.95, base within 0.1 mm | hot |dT| >= 30 K at 25 ms, or Vhot < 0.92 |
+| E10-b | Case B kept: 10 ms front shift <= 0.15 mm and HRR ratio 0.9-1.1 at every saved ms | front > 0.55 mm (E2 BASE level) or HRR outside 0.8-1.2 |
+| E10-c | bench kept: ensemble |x| <= 0.10 | ensemble |x| > 0.20 |
+| E10-d | (reported) single-run bench x and 2 ms Case B legs of a0..a3; Case A NO on own fields | - |
