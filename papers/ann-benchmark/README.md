@@ -4,5 +4,5 @@
 - Data: `results/annbench/{s1,s3,s4}` and `docs/experiments/LOG.md` section ANNBENCH (pre-registration 6824cb4,
   S4 verdicts 5434177, S5 pre-registration 725fe57).
 - Figures: `python make_figs.py ../../results/annbench figs` (S4 numbers copied from `s4/summary.md`).
-- Section 6 = S5 long legs (Case B 10 ms, Case A 25 ms, ResNet-FiLM vs MoE), from the benchmark thread (sim1 edc1420).
+- Section 6 = S5 long legs (Case B 10 ms, Case A 25 ms, ResNet-FiLM vs MoE), from results/annbench/s5/summary.md (a20cef3).
 - Red `[TODO]` = before submission. Build: `pdflatex; bibtex; pdflatex; pdflatex`.
