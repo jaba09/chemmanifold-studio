@@ -291,3 +291,22 @@ Runs a0..a3, seeds 1000-1003, paired with E2f c0..c3. Unit = 4-member ensemble a
 | E10-b RESULT | | Case B 0.05 -> 0.06 s, a0123: axis front shift +0.10 / +0.20 / +0.45 / +0.70 / +1.35 / +2.40 / +2.85 mm at 1 / 2 / 4 / 5 / 7 / 9 / 10 ms (max over 3 x 4.90 mm at 10 ms); HRR ratio 0.876 at 1 ms falling to 0.090-0.100 at 9-10 ms. E9 c0123: shift <= 0.05 mm, HRR 1.005-1.033. | **Refuted** (shift > 0.55 mm from 5 ms; HRR < 0.8 from 3 ms). |
 | E10-c RESULT | | Bench premixed phi 1.0: a0123 S_L 0.3091 m/s, x -0.133 (E2f c0123 -0.045). | **Not supported** (0.10 < abs(x) <= 0.20). |
 | E10-d RESULT | | Singles bench x: a0 -0.126 (c0 +0.060), a1 -0.307 (c1 -0.279), a2 -0.102 (c2 -0.028), a3 -0.166 (c3 -0.078); mean abs(x) 0.175 vs E2f 0.111; all four are slower than their pairs. Case B 2 ms legs (leg_gate): a0 0.25 mm / HRR 1.020 PASS, a1 0.70 / 0.668 FAIL, a2 0.35 / 0.831 PASS, a3 0.35 / 0.865 PASS, a0123 0.35 / 0.820 PASS (E2f c0123 0.05 / 1.006). NO (w-nox 0): one-step on ARC22 reference fields hot source B 1.11x, A 0.55x (E9 1.02x, 0.47x); Case A own fields 0.045x at 0.31 s (E9 0.016x); Case B own fields at 10 ms -0.23x, outlet NO -116 % (flame lost). | Reported. |
+
+## E10b Case A data added, nothing removed (pre-registered 2026-12-14 20:35 CET, before any run)
+
+Javier chose "Add Case A data, remove nothing" on 2026-12-14 20:27 CET. E10 changed two things at once: it added
+300,000 Case A pairs (61 % at 450-1000 K, 2 % above 2000 K) and removed 300,000 random D6 pairs to keep the size
+fixed. E10b keeps the E10 new pairs (runs/e10 pairs file, unchanged) and removes nothing: training set = full D6
+(2,184,110) + 300,000 = 2,484,110 pairs. Everything else = configs/e10/recipe.sh (E2f converged recipe, same epochs,
+so about 14 % more optimiser steps; this is part of the factor and is stated here). Runs b0..b3, seeds 1000-1003,
+paired with E2f c0..c3 and E10 a0..a3. Recipe configs/e10b/recipe.sh committed before training. Legs exactly as E9/E10.
+
+Two hypotheses, each read against its own pair:
+- H12 (removal caused the E10 collapse): E10b vs E10 isolates the removal.
+- H11' (Case A data helps when it replaces nothing): E10b vs E2f (E9) isolates the added data.
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E10b-a | H12 | Case B 10 ms (b0123): front shift <= 0.15 mm and HRR ratio 0.9-1.1 at every saved ms; bench ensemble |x| <= 0.10 | front > 0.55 mm at any saved ms, or HRR outside 0.8-1.2 |
+| E10b-b | H11' | Case A 25 ms (b0123): hot |dT| <= 20 K at 25 ms, Vhot >= 0.95, base within 0.1 mm | hot |dT| >= 32.8 K (E9) or Vhot < 0.91 (E9) |
+| E10b-c | (reported) | single-run bench x and 2 ms Case B legs of b0..b3; Case A/B NO on own and reference fields | - |
