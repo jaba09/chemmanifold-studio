@@ -122,14 +122,29 @@ in S1, 40\,000 of a 400\,000-pair subset.
 $[T,\ \mathrm{BC}(\mathbf{Y})]$ with a shifted Box--Cox transform of the 22 mass fractions, and standardised
 $\log_{10}\Delta t$. Every family outputs only the 22 species, never $T$, and ends in the same quantity: the
 species increment divided by the step, $\mathbf{R}=\Delta\mathbf{Y}/\Delta t$ (the mean rate over the step), in
-global standardised units, so that the same loss applies unchanged: rate term (weight 1),
-relative state term (0.05), heat-release-rate term (20), element-conservation penalty (10) and a short rollout
-term on stored ARC22 segments (0.1). The output form ``rate'' (O3, $\Delta\mathbf{Y}=\Delta t\,\mathbf{R}$) is the
+global standardised units, so that one loss applies to all of them unchanged (the loss of the
+coverage-loop MoE on D6, kept frozen here):
+\begin{equation}
+\mathcal{L}=\mathcal{L}_R+0.05\,\mathcal{L}_Y+20\,\mathcal{L}_{\dot q}+10\,\mathcal{L}_{\rm el}+0.1\,
+\mathcal{L}_{\rm roll}.
+\label{eq:loss}
+\end{equation}
+$\mathcal{L}_R$ is the mean squared error of the standardised rate $\tilde{\mathbf{R}}=(\mathbf{R}-
+\boldsymbol{\mu}_R)/\boldsymbol{\sigma}_R$. $\mathcal{L}_Y$ compares the predicted state $\mathbf{Y}+\Delta t\,
+\mathbf{R}$ with $\mathbf{Y}+\Delta\mathbf{Y}$ in Box--Cox space, each species divided by the size of its own
+reference increment (Huber, $\delta=1$), plus a penalty on negative mass fractions; it gives small minor-species
+increments the same weight as large ones. $\mathcal{L}_{\dot q}$ is the relative error of the one-step heat
+release $\dot q=-\sum_k h_k(T)R_k$ per pair (Huber). $\mathcal{L}_{\rm el}=\langle\lVert\mathsf{A}\mathbf{R}
+\rVert^2/\lVert|\mathsf{A}||\mathbf{R}|\rVert^2\rangle$ penalises the element imbalance of the raw increment
+($\mathsf{A}$ the element matrix). $\mathcal{L}_{\rm roll}$ runs the network closed loop over stored ARC22
+multi-step segments, with element projection and temperature from enthalpy after every step as in the solver,
+and compares the trajectory with ARC22 in feature space; it is switched on after 10\,\% of training and evaluated
+every 25 batches. The heteroscedastic MLP replaces $\mathcal{L}_R$ by a Gaussian negative log-likelihood. The output form ``rate'' (O3, $\Delta\mathbf{Y}=\Delta t\,\mathbf{R}$) is the
 default; two variants of the plain perceptron test the increment form $\Delta\mathbf{Y}$ (O2) and the state form
 $\mathbf{Y}(t+\Delta t)$ in Box--Cox space (O1). The ODE families integrate in the standardised feature space and
 return the feature increment, which is mapped to the same $\mathbf{R}$. Elements are projected after each step,
 and temperature follows from enthalpy conservation by NASA-7 inversion, both in training scoring and in the
-solver plug-in. Training used Adam (learning rate $10^{-3}$, weight decay $10^{-5}$, batch 256) for at most 30
+solver plug-in. Training used AdamW (learning rate $10^{-3}$ with cosine decay, weight decay $10^{-5}$, batch 256) for at most 30
 epochs (7~h wall cap in S3) with early stopping on 5\,\% of the training file, two CPU threads per model. The MoE
 reference keeps its own converged recipe from earlier work (15 expert epochs, then 60 joint epochs with the
 router).
