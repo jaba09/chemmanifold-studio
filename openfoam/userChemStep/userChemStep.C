@@ -75,6 +75,7 @@ Foam::userChemStep<ChemistryModel>::userChemStep
     model_(nullptr),
     ens_(nullptr),
     nox_(nullptr),
+    noxSub_(false),
     map_(this->nSpecie(), -1),
     oodFallback_(coeffsDict_.getOrDefault<bool>("oodFallback", false)),
     odeAbove_(coeffsDict_.getOrDefault<scalar>("odeAbove", GREAT)),
@@ -212,6 +213,35 @@ Foam::userChemStep<ChemistryModel>::userChemStep
         Info<< ", N2 takes the N balance" << endl;
     }
 
+    // ANNBENCH S7a: NOx sub-model after the surrogate step (noxSubModel on|off, default off)
+    noxSub_ = coeffsDict_.getOrDefault<bool>("noxSubModel", false);
+    if (noxSub_)
+    {
+#ifdef USERCHEMSTEP_ARC
+        if (nox_)
+        {
+            FatalErrorInFunction << "noxSubModel and noxModel are exclusive" << exit(FatalError);
+        }
+        if (cm_n_species(model_) != ARC_N_ODE)
+        {
+            FatalErrorInFunction << "noxSubModel needs the 22 ARC species in ARC order" << exit(FatalError);
+        }
+        for (int k = 0; k < ARC_N_ODE; k++)
+        {
+            if (word(cm_species_name(model_, k)) != word(arc_species_name(k)))
+            {
+                FatalErrorInFunction
+                    << "noxSubModel: model species " << k << " (" << cm_species_name(model_, k)
+                    << ") differs from ARC22's (" << arc_species_name(k) << ")" << exit(FatalError);
+            }
+        }
+        Info<< "userChemStep: NOx sub-model on (NO NO2 N2O HCN N2 re-integrated with ARC22 after the step)"
+            << endl;
+#else
+        FatalErrorInFunction << "noxSubModel needs the -arc build" << exit(FatalError);
+#endif
+    }
+
     // Projection of the surrogate output (experiment E1): abundance (default, as trained) | uniform | clip
     const word projection(coeffsDict_.getOrDefault<word>("projection", "abundance"));
     int projMode = CM_PROJ_ABUNDANCE;
@@ -273,7 +303,7 @@ Foam::userChemStep<ChemistryModel>::userChemStep
             << "oodFallback needs checkOOD true" << exit(FatalError);
     }
 
-    if (isann_ && nox_)
+    if (isann_ && (nox_ || noxSub_))
     {
         FatalErrorInFunction << "isann does not support noxModel" << exit(FatalError);
     }

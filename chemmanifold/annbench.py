@@ -28,7 +28,7 @@ from dataclasses import dataclass, asdict, field
 
 import numpy as np
 
-from .moe import (BC_FLOOR, BC_LAMBDA, raw_features, project_elements, _StateLoss, _HrrLoss, _Projector,
+from .moe import (BC_FLOOR, BC_LAMBDA, raw_features, project_elements, _StateLoss, _HrrLoss, _Projector, _NoxLoss,
                   _RolloutLoss, _torch)
 
 torch = _torch()
@@ -63,6 +63,9 @@ class BenchConfig:
     hrr_tail: float = 0.0
     w_elem: float = 10.0
     w_rollout: float = 0.1
+    w_nox: float = 0.0              # ANNBENCH S7b: one-step NOx loss of the MoE recipe (moe._NoxLoss), 0 = off
+    nox_tmin: float = 1500.0
+    nox_eps: float = 0.05
     rollout_start: float = 0.10
     rollout_every: int = 25
     rollout_batch: int = 32
@@ -452,6 +455,9 @@ class BenchSurrogate:
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
         hl = _HrrLoss(self, T, Y, dt, dY, thermo, c) if (c.w_hrr > 0 and thermo is not None) else None
         pj = _Projector(self, Y, dt, thermo) if (c.w_elem > 0 and thermo is not None) else None
+        nl = _NoxLoss(self, T, dt, dY, list(c.species), c) if c.w_nox > 0 else None
+        if nl is not None:
+            log(f"[bench] one-step NOx loss, weight {c.w_nox}, T > {c.nox_tmin} K ({nl.n_hot} pairs), eps {c.nox_eps}")
         roll = None
         if segments is not None and thermo is not None and c.w_rollout > 0 and len(segments["T0"]):
             roll = _RolloutLoss(net, segments, thermo, self, c)
@@ -473,8 +479,12 @@ class BenchSurrogate:
                 terms["hrr"] = hl(i, out)
             if pj is not None:
                 terms["elem"] = pj.elem(i, out)
+            if nl is not None:
+                terms["nox"] = nl(i, out)
             tot = (c.w_rate * l_glob + c.w_state * terms.get("state", 0.0) + c.w_hrr * terms.get("hrr", 0.0)
                    + c.w_elem * terms.get("elem", 0.0))
+            if nl is not None:
+                tot = tot + c.w_nox * terms["nox"]
             return tot, terms
 
         opt = torch.optim.AdamW(net.parameters(), lr=c.lr, weight_decay=c.weight_decay)

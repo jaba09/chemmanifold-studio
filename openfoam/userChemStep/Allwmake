@@ -8,7 +8,7 @@ cd "${0%/*}" || exit 1
 cp ../../fluent/udf/chemmanifold_core.c ../../fluent/udf/chemmanifold_core.h \
    ../../fluent/udf/chemmanifold_ensemble.c ../../fluent/udf/chemmanifold_ensemble.h .
 M=../../mechanisms/arc_gri30_nox22
-cp $M/arc_gri30_nox22.c $M/arc_gri30_nox22.h $M/arc_gri30_nox22_data.h .
+cp $M/arc_gri30_nox22.c $M/arc_gri30_nox22.h $M/arc_gri30_nox22_data.h $M/arc_noxsub.c $M/arc_noxsub.h .
 cp $M/arc_kernel_original.cpp arc_kernel_original.C; mkdir -p original; cp $M/original/arc_gri30_nox22.hpp original/
 if [ "$1" = "-arc" ]; then
     export USERCHEMSTEP_DEFS="-DUSERCHEMSTEP_ARC"

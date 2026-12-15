@@ -114,6 +114,7 @@ SourceFiles
     #include "ODESystem.H"
     #include "ODESolver.H"
     #include "arc_gri30_nox22.h"
+    #include "arc_noxsub.h"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -169,10 +170,15 @@ class userChemStep
         //  off, the step is exactly the base model's)
         mutable cm_ensemble* nox_;
 
+        //- ANNBENCH S7a NOx sub-model (noxSubModel on|off, default off = the step is exactly the base
+        //  model's): after the surrogate step, NO NO2 N2O HCN N2 re-integrated with the ARC22 kernel
+        //  (arc_noxsub.c; needs the -arc build)
+        bool noxSub_;
+
         //- One surrogate step / OOD check, through the ensemble when there is one
         int surrogateAdvance(double* Y, double T, double p, double dt, cm_info* info) const
         {
-            if (!nox_)
+            if (!nox_ && !noxSub_)
             {
                 return ens_ ? cme_advance(ens_, &options_, Y, T, p, dt, info, nullptr)
                             : cm_advance(model_, &options_, Y, T, p, dt, info);
@@ -185,10 +191,24 @@ class userChemStep
             if (rc == 0 && !(info->flags & (CM_FROZEN | CM_OOD_SKIPPED)))
             {
                 double To = info->T_out;
-                if (cme_nox_apply(nox_, &options_, Y0, T, p, dt, Y, info->T_out, &To, &info->hrr) >= 0)
+                if (nox_)
                 {
-                    info->T_out = To;
+                    if (cme_nox_apply(nox_, &options_, Y0, T, p, dt, Y, info->T_out, &To, &info->hrr) >= 0)
+                    {
+                        info->T_out = To;
+                    }
                 }
+#ifdef USERCHEMSTEP_ARC
+                else
+                {
+                    double Yb[CM_MAX_SPECIES], d = 0.0;
+                    for (int k = 0; k < Ns; k++) Yb[k] = Y[k];
+                    arc_noxsub(p, dt, Y0, T, Y, info->T_out, nullptr);
+                    for (int k = 0; k < Ns; k++) d -= cm_h_form(model_, k)*(Y[k] - Yb[k]);
+                    info->hrr += d/dt;
+                    info->T_out = cm_temperature(model_, Y, cm_enthalpy(model_, Y0, T), info->T_out);
+                }
+#endif
             }
             return rc;
         }
