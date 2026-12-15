@@ -267,11 +267,9 @@ with $s_k=0.029,\ 0.10,\ 0.29,\ 0.085$ for the 200-K bands from 1200 to 2000~K, 
 heat release of ARC22 stoichiometric flames ($\sum_k s_k\approx0.5$, the Zeldovich--Frank-Kamenetskii value).
 Cost: $\mu$s per state on one thread in batches of 4096.
 
-\paragraph{L1, G0 ignition (diagnostic)} The name G0 is historical: in the earlier coverage-loop work it was ``gate 0'', the
-first test a model had to pass before any flow simulation. It was later demoted to a diagnostic (below), but the
-name was kept so that results stay comparable across reports. Constant-pressure reactors at $\phi=0.7,1.0,1.4$ and $T_0=1100$, 1300,
+\paragraph{L1, 0D ignition test (diagnostic)} Constant-pressure reactors at $\phi=0.7,1.0,1.4$ and $T_0=1100$, 1300,
 1500~K, $\Delta t=10^{-5}$~s for 30~ms; mean ignition-delay error of the cases that ignite, number of cases that
-never ignite, and spurious ignitions. G0 was fixed as a diagnostic, not a gate, because the target flows are
+never ignite, and spurious ignitions. The 0D ignition test was fixed as a diagnostic, not a gate, because the target flows are
 flames, not autoignition.
 
 \paragraph{L2, 1D bench} OpenFOAM, the same numerics as the flow cases: freely propagating premixed flames at
@@ -307,17 +305,17 @@ virtual machine beside other runs). Table~\ref{tab:s1} and Fig.~\ref{fig:s1} sho
 families that integrate in a learned space (latent ODE, neural ODE) and ResNet-FiLM form a clear first group;
 the MoE reference ties with the plain MLP and the physics-gated MoE in sixth place; the transformer and the single
 wide layer are last. Every network beats the tree floor on increment error by a factor of 4--7, although the trees
-have a small $|s_k$-bias$|$ and ignite every G0 case (three of them spuriously), a reminder that single metrics
+have a small $|s_k$-bias$|$ and ignite every 0D ignition case (three of them spuriously), a reminder that single metrics
 can flatter a poor model.
 
 \begin{table}[t]
 \centering\def\baselinestretch{1}\small
 \caption{S1 screen: single models, seed 1000, 40\,000 test pairs. Lower is better in every column but the
-G0 count. G0 = mean ignition-delay error of igniting cases / cases that never ignite (of 6).}
+0D-ignition count. 0D ign.\ = mean ignition-delay error of igniting cases / cases that never ignite (of 6).}
 \label{tab:s1}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}rlccccccc@{}}
 \toprule
-Rank & Family & nrmse & dT\_hot (K) & hrr\_med & $|s_k$-bias$|$ & Mean rank & $\mu$s/state & G0 \\
+Rank & Family & nrmse & dT\_hot (K) & hrr\_med & $|s_k$-bias$|$ & Mean rank & $\mu$s/state & 0D ign. \\
 \midrule
 1 & latent ODE & 0.729 & 2.09 & 0.083 & 0.0002 & 1.50 & 83 & -- / 6 \\
 2 & ResNet-FiLM & 0.814 & 2.03 & 0.044 & 0.026 & 1.75 & 27 & -- / 6 \\
@@ -352,7 +350,7 @@ heat-release error, as predicted (AB-c). The state form has a good increment err
 temperature error; the increment form is worst on heat release, consistent with our earlier finding that an
 increment loss neglects small minor-species increments (\todo{cite paper 3}). S2 was therefore skipped.
 
-\paragraph{G0} Ten of the 14 networks never ignite any of the six reactors, and those that do have delay errors
+\paragraph{0D ignition test} Ten of the 14 networks never ignite any of the six reactors, and those that do have delay errors
 of 136--2018\,\%. One-step accuracy on test pairs does not imply a correct 3000-step rollout in a reactor.
 
 \subsection{S3: four-member ensembles on the full data}
@@ -364,12 +362,12 @@ wall-time cap after 17--25 of 30 epochs. Table~\ref{tab:s3} gives the ensembles.
 
 \begin{table}[t]
 \centering\def\baselinestretch{1}\small
-\caption{S3: four-member ensembles (seeds 1000--1003, blend mean), 218\,411 test pairs. ``G0'' as in
+\caption{S3: four-member ensembles (seeds 1000--1003, blend mean), 218\,411 test pairs. ``0D ign.'' as in
 Table~\ref{tab:s1}.}
 \label{tab:s3}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}rlcccccccc@{}}
 \toprule
-Rank & Ensemble & nrmse & nrmse NO & dT\_hot (K) & hrr\_med & $s_k$-bias & Mean rank & $\mu$s/state & G0 \\
+Rank & Ensemble & nrmse & nrmse NO & dT\_hot (K) & hrr\_med & $s_k$-bias & Mean rank & $\mu$s/state & 0D ign. \\
 \midrule
 1 & latent ODE & 0.579 & 1.07 & 1.25 & 0.045 & $+0.004$ & 1.25 & 310 & 44\,\% / 0 \\
 2= & neural ODE & 0.720 & 1.00 & 1.33 & 0.065 & $-0.008$ & 2.50 & 754 & 595\,\% / 0 \\
@@ -385,7 +383,7 @@ The latent ODE ensemble is best or near best on every one-step metric. Its band 
 1.1\,\% of ARC22 in every band from 1200 to 2000~K, so Eq.~\eqref{eq:sk} predicts a flame-speed bias of
 $+0.4$\,\%, and it is the only ensemble besides DeepONet that ignites all six reactors with a moderate delay error.
 ResNet-FiLM has the best heat-release error (0.022) but the lowest band ratio near 1800--2000~K (0.945), and it
-never ignites in G0. The MoE ensemble is penalised mainly by NO (three of four members have an NO error of
+never ignites in the 0D ignition test. The MoE ensemble is penalised mainly by NO (three of four members have an NO error of
 1.7--3.5). Ensembling changed the increment error little where the members agree (2\,\% for ResNet-FiLM, 4\,\% for the
 latent ODE, none for DeepONet) and most where they do not (neural ODE, whose seed 1000 has 1.04 against 0.78--0.80). The order of the six families on the full data is close to the S1 screen on 18\,\% of it (latent first,
 ResNet-FiLM and neural ODE next in both); only the MoE moves, from sixth to fourth, so the subset screen did not
@@ -455,7 +453,7 @@ underpredict the stoichiometric flame speed by about 12\,\%, a bias shared with 
 \paragraph{Offline versus flow} Offline, the order is latent $<$ ResNet-FiLM $<$ MoE (S3 mean ranks 1.25, 2.5,
 4.5); in the flow it is ResNet-FiLM $\approx$ MoE $\gg$ latent. Taking ``better'' in the same direction, the
 Spearman correlation between the S1 mean rank and the Case~B heat-release ratio of the three ensembles is
-$\rho=-0.5$ ($n=3$; descriptive only). G0, which favoured the latent ODE, points the same wrong way: ResNet-FiLM
+$\rho=-0.5$ ($n=3$; descriptive only). The 0D ignition test, which favoured the latent ODE, points the same wrong way: ResNet-FiLM
 never ignites a reactor and holds every flame.
 
 \subsection{Pre-registered predictions and verdicts}
@@ -471,8 +469,8 @@ ID & Prediction & Refuted if & Result and verdict \\
 \midrule
 AB-a & The MoE is not the best S1 family; a plain dense family matches it at equal size & MoE has the best mean rank
 & MoE 6.25, tied with MLP; \textbf{supported} \\
-AB-b & ODE cores (neural, latent) have the lowest $|s_k$-bias$|$ and G0 error & neither in the best 3 on
-$|s_k$-bias$|$ & latent, ResNet-FiLM, neural ODE are the best 3; \textbf{supported} on $|s_k$-bias$|$; G0 split
+AB-b & ODE cores (neural, latent) have the lowest $|s_k$-bias$|$ and 0D ignition error & neither in the best 3 on
+$|s_k$-bias$|$ & latent, ResNet-FiLM, neural ODE are the best 3; \textbf{supported} on $|s_k$-bias$|$; 0D ignition split
 (neural ODE ignites all with 325\,\% error, latent none in S1) \\
 AB-c & Rate form O3 beats O1 and O2 on dT\_hot and hrr\_med & O1 or O2 better on both & O3 best on both;
 \textbf{supported} \\
@@ -495,7 +493,7 @@ or $V_{\rm hot}<0.5$ & 26~K flat, $V_{\rm hot}$ 0.97 vs MoE 356~K, 0.36; \textbf
 
 The predictions about the offline screen (AB-a to AB-d) all held. The two predictions that carried the
 expectation from offline accuracy into the flow (AB-f, AB-g) were refuted by large margins; the one that rested
-on heat-release accuracy alone and ignored G0 (AB-h) held, as did the long-leg comparison with the MoE (AB-k);
+on heat-release accuracy alone and ignored the 0D ignition test (AB-h) held, as did the long-leg comparison with the MoE (AB-k);
 the 10~ms Case~B threshold (AB-j) was missed by 0.15~mm without reaching refutation.
 
 %% ------------------------------------------------------------------------------------------------------------
@@ -567,7 +565,7 @@ diffusion). A learned vector field in a compressed space has its own fixed point
 state the closed loop drifts to it; the monotonic cooling of the mixing layer (1767 to 1171~K) looks like such a
 drift. In earlier work the surrogates' own flame states lay 3--20 times farther from the training data than ARC22's
 and disagreement between training runs grew there \todo{cite training-run scatter analysis}.
-\item \emph{Dissipation, not ignition, is the test.} Autoignition in G0 tests the reaction path from cold
+\item \emph{Dissipation, not ignition, is the test.} The 0D ignition test probes the reaction path from cold
 reactants; a premixed flame tests the balance of heat release against diffusion in states of all mixtures of
 burnt and unburnt gas. A network can be right on the first and wrong on the second, and the reverse holds for
 ResNet-FiLM.
