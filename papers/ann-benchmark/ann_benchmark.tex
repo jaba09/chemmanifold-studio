@@ -232,9 +232,14 @@ outputs: $\Delta\mathbf{Y}/\Delta t$ (O3, the form used by every other family), 
 $\mathbf{Y}(t+\Delta t)$ (O1). If O1 or O2 had beaten O3, S2 would have retrained the two best families of S1 with
 that output, to check that the gain carries over from the MLP to them. O3 won (Sec.~\ref{sec:s1}), so every family
 already used the best form and S2 was not needed.
-\item[S3, ensembles] Four seeds (1000--1003) per selected family on the full D6 split; the unit of comparison
-is the four-member ensemble that averages the members' rates (``blend mean''), because ensembling was the largest
-single gain in earlier work and removes most seed scatter (\cite{lakshminarayanan2017ensembles}; \todo{cite
+\item[S3, ensembles] Each selected family is trained four times on the full D6 training set, with the same
+data, loss and settings and only the random seed changed (1000--1003); the seed sets the initial weights, the
+batch order and the validation share. The four trained networks (``members'') form an ensemble: for a given state
+and $\Delta t$ each member predicts its rate $\mathbf{R}_m$, and the ensemble uses their plain average
+$\bar{\mathbf{R}}=\frac14\sum_{m=1}^4\mathbf{R}_m$ (``blend mean''); the element projection and the temperature from
+enthalpy are then applied once, to $\Delta\mathbf{Y}=\Delta t\,\bar{\mathbf{R}}$, exactly as for a single network.
+The ensemble, not the single network, is the unit of comparison from S3 on, because ensembling was the largest
+single gain in earlier work and removes most of the scatter between training runs (\cite{lakshminarayanan2017ensembles}; \todo{cite
 paper 4}).
 \item[S4, CFD check] The best ensembles exported to the C plug-in of the OpenFOAM solver (bit-level parity with
 the Python networks, maximum difference $10^{-16}$) and run on the 1D bench and Case~B.
