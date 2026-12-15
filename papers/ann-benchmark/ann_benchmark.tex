@@ -217,9 +217,13 @@ were expected, before the run, to be the most consistent in $\Delta t$ and to ig
 
 \subsection{Stages}
 \begin{description}
-\item[S1, screen] Every family and form, one training seed (1000), 400\,000-pair subset of D6 (360k training,
-40k held out), 30 epochs or 3~h. Rank on four held-out metrics (below), take the four best mean ranks plus the MoE
-reference.
+\item[S1, screen] Every family and form, one training seed (1000), a random 400\,000-pair subset of D6 (18\,\%;
+360k for training, 40k held out), 30 epochs or 3~h. The subset size is a compute choice, not a statistical one: it
+let all 15 models train in one afternoon on the idle cores of a shared 16-core machine (2~h, seven jobs in
+parallel), whereas one member on the full D6 takes up to 7~h. The 40\,000 held-out pairs are never used for
+training or early stopping; the four L0 metrics below are computed on them (``held-out metrics''). Rank every
+family on each of the four, take the four best mean ranks plus the MoE reference. Whether the subset ranking
+holds on the full data is checked by S3.
 \item[S2, output form] Apply the best output form to the two best backbones. Skipped because the default form
 won (Sec.~\ref{sec:s1}).
 \item[S3, ensembles] Four seeds (1000--1003) per selected family on the full D6 split; the unit of comparison
@@ -364,7 +368,9 @@ $+0.4$\,\%, and it is the only ensemble besides DeepONet that ignites all six re
 ResNet-FiLM has the best heat-release error (0.022) but the lowest band ratio near 1800--2000~K (0.945), and it
 never ignites in G0. The MoE ensemble is penalised mainly by NO (three of four members have an NO error of
 1.7--3.5). Ensembling changed the increment error little where the members agree (2\,\% for ResNet-FiLM, 4\,\% for the
-latent ODE, none for DeepONet) and most where they do not (neural ODE, whose seed 1000 has 1.04 against 0.78--0.80). The neural ODE was dropped before S4: 2.4 times the latent cost and worse on every metric.
+latent ODE, none for DeepONet) and most where they do not (neural ODE, whose seed 1000 has 1.04 against 0.78--0.80). The order of the six families on the full data is close to the S1 screen on 18\,\% of it (latent first,
+ResNet-FiLM and neural ODE next in both); only the MoE moves, from sixth to fourth, so the subset screen did not
+change which families reached the flow tests. The neural ODE was dropped before S4: 2.4 times the latent cost and worse on every metric.
 
 \subsection{S4: the flame checks}
 \label{sec:s4}
