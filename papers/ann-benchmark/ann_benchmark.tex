@@ -94,7 +94,7 @@ the time step by construction, show smaller flame-relevant bias and better ignit
 \item Does the offline ranking survive one- and two-dimensional laminar flames in OpenFOAM?
 \end{enumerate}
 
-The answer to the third question is no, and the way it fails is instructive: the family that is best on held-out
+The answer to the third question is no, and the way it fails is instructive: the family that is best on test
 pairs, and the only one that ignites homogeneous reactors well, is the only one that loses every flame.
 
 %% ------------------------------------------------------------------------------------------------------------
@@ -605,7 +605,7 @@ slit burner in 2~ms.
 heat-release ratio 0.92), has the lowest mean flame-speed error (8.7\,\%) and is the cheapest ensemble (125~$\mu$s
 per state, 2.3 times faster than the mixture of experts). It is our recommended architecture for this mechanism.
 \item A learned router (MoE) gives no advantage over a dense network of the same size, offline or in the flow.
-\item Offline single-step accuracy, reactor ignition and a first-order flame-speed estimate from held-out heat
+\item Offline single-step accuracy, reactor ignition and a first-order flame-speed estimate from test-set heat
 release do not predict closed-loop behaviour. Architecture choices for chemistry surrogates should be made with
 flame tests in the target solver.
 \item Over longer windows ResNet-FiLM is the only ensemble that holds both flows (slit burner 10~ms, non-premixed
