@@ -227,8 +227,11 @@ parallel), whereas one member on the full D6 takes up to 7~h. The 40\,000 test p
 training or early stopping; the four L0 metrics below are computed on them (``test metrics''). Rank every
 family on each of the four, take the four best mean ranks plus the MoE reference. Whether the subset ranking
 holds on the full data is checked by S3.
-\item[S2, output form] Apply the best output form to the two best backbones. Skipped because the default form
-won (Sec.~\ref{sec:s1}).
+\item[S2, output form (planned, not run)] S1 trains the plain MLP three times, identical except for what it
+outputs: $\Delta\mathbf{Y}/\Delta t$ (O3, the form used by every other family), $\Delta\mathbf{Y}$ (O2) or
+$\mathbf{Y}(t+\Delta t)$ (O1). If O1 or O2 had beaten O3, S2 would have retrained the two best families of S1 with
+that output, to check that the gain carries over from the MLP to them. O3 won (Sec.~\ref{sec:s1}), so every family
+already used the best form and S2 was not needed.
 \item[S3, ensembles] Four seeds (1000--1003) per selected family on the full D6 split; the unit of comparison
 is the four-member ensemble that averages the members' rates (``blend mean''), because ensembling was the largest
 single gain in earlier work and removes most seed scatter (\cite{lakshminarayanan2017ensembles}; \todo{cite
