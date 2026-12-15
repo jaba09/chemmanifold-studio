@@ -55,9 +55,11 @@ $\rho=-0.5$ over the three ensembles), and neither autoignition rollouts nor a f
 predicted from test-set heat-release errors ($-1$\,\% predicted, $-12$\,\% measured at $\phi=1$) anticipated it.
 In longer runs ResNet-FiLM was the only ensemble to hold both flows: the slit burner for 10~ms (front shift
 0.65~mm) and a non-premixed burner for 25~ms (hot-zone temperature error flat at 25--26~K), where the mixture of
-experts collapsed (error rising to 356~K, hot volume falling to 36\,\%). We recommend that architecture choices for
-chemistry surrogates be made with cheap one-dimensional flame tests in the target solver, followed by long legs, not
-with test-set error.
+experts collapsed (error rising to 356~K, hot volume falling to 36\,\%). Building element conservation into the network
+output turned the latent ODE from the worst flow model into the one with the smallest slit-burner front shift
+(0.15~mm), while its test-set error rose by 19\,\%. We recommend that architecture choices for chemistry surrogates
+be made with cheap one-dimensional flame tests in the target solver, followed by long legs, not with test-set error,
+and that element conservation be built into the network rather than imposed after the step.
 \end{abstract}
 
 \begin{keyword}
@@ -549,6 +551,72 @@ NO increment of ResNet-FiLM is 5--9\,\% of direct integration in a one-step shad
 mostly carry inflow and initial NO, and the MoE's increments have the wrong sign in Case~A.
 
 %% ------------------------------------------------------------------------------------------------------------
+\section{Follow-up tests: element conservation inside the network, and NO}
+\label{sec:follow}
+
+Two follow-up stages were pre-registered after the results above (log sections ANNBENCH S6 and S7, commits 2f78574
+and cd96b3d), with the same data split, recipe and evaluation.
+
+\subsection{S6: element conservation built into the network}
+Element conservation is linear in the increment, $\mathsf{A}\,\Delta\mathbf{Y}=0$ with $\mathsf{A}$ the
+mass-based element matrix. Instead of penalising the imbalance in the loss and removing it after the step, the
+network's rate is multiplied inside the network, in training and in use, by the fixed matrix
+\begin{equation}
+\mathsf{P}=\mathsf{I}-\mathsf{D}\mathsf{A}^{\rm T}(\mathsf{A}\mathsf{D}\mathsf{A}^{\rm T})^{-1}\mathsf{A},
+\qquad \mathsf{D}=\mathrm{diag}(\boldsymbol{\sigma}_R^2),
+\label{eq:P}
+\end{equation}
+the projection onto $\mathsf{A}\mathbf{R}=0$ that is orthogonal in standardised-rate units. Every output then
+conserves elements to round-off (relative imbalance $10^{-13}$--$10^{-15}$, against 0.035 and 0.014 before), at the
+cost of one $22\times22$ product. The latent ODE and ResNet-FiLM were retrained (four seeds each) with this layer.
+
+\begin{table}[t]
+\centering\def\baselinestretch{1}\small
+\caption{S6: ensembles with element conservation built in (``EC''), against the same families without it (S3/S4).}
+\label{tab:s6}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Latent ODE & Latent ODE, EC & ResNet-FiLM & ResNet-FiLM, EC \\
+\midrule
+nrmse (test pairs) & 0.579 & 0.687 & 0.731 & 0.728 \\
+0D ignition delay error & 44\,\% & 5.2\,\% & no ignition & 384\,\% \\
+Bench $S_L$ error, $\phi=0.7/1.0/1.3$ & not held / $-84$\,\% / not held & $+21.0$ / $+11.9$ / $+1.1$\,\% &
+$+12.6$ / $-11.6$ / $-2.0$\,\% & $+7.6$ / $-10.5$ / $-2.5$\,\% \\
+Mean $|S_L|$ error & fails & 11.3\,\% & 8.7\,\% & 6.8\,\% \\
+Mixing layer $T_{\max}$ at 10~ms (ARC22 2039~K) & 1171~K & 2006~K & 2037~K & 2071~K \\
+Case B 2~ms: front shift / heat-release ratio & 2.10~mm / 0.29 (fail) & 0.15~mm / 0.96 & 0.30~mm / 0.92 & 0.20~mm /
+0.90 \\
+Cost ($\mu$s/state, 4 members) & 310 & 395 & 125 & 129 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:s6} gives the result. The latent ODE, which lost every flame, now holds all three premixed flames
+and the mixing layer and has the smallest Case~B front shift of any ensemble in this work (0.15~mm). ResNet-FiLM
+improves slightly. The predictions that the latent ODE would hold the bench flames (EH-a), pass Case~B (EH-b), and
+that ResNet-FiLM would not get worse (EH-c) were supported. The prediction that the constraint would cost little
+offline (EH-d) was refuted for the latent ODE: its test-pair error rose by 19\,\%. The same change thus made the
+latent ODE worse offline and far better in the flow, a further instance of the paper's main finding. The long legs
+of S5 have not yet been run for these ensembles \todo{add if run}.
+
+\subsection{S7: NO}
+Two routes were tested on ResNet-FiLM. (a) A NO sub-model: after each network step the N species (NO, NO$_2$,
+N$_2$O, HCN, N$_2$) are re-integrated over the same $\Delta t$ with the ARC22 kinetics, the other species and $T$
+held at the midpoint of the network step, and replace the network's N-species increments; this exploits the weak
+feedback of NO on the heat release. (b) The NO loss term of the MoE recipe switched on in training (weight 10).
+
+The sub-model leaves the flame unchanged (bench $S_L$ within 0.01~m/s; Case~B 10~ms front 0.70~mm, heat-release ratio
+1.008; Case~A hot-zone error 26.0~K) and moves NO the right way: Case~B outlet NO $-1.5$\,\% against ARC22, from
+$+73$\,\% without it (NS-c supported). It overshoots in hot burnt gas: the Case~A hot-zone NO ratio rises from 1.14
+at 5~ms to 1.39 at 25~ms (without it, 0.92 falling to 0.73), and bench outlet NO is 1.1--2.2 times ARC22's at
+$\phi\ge1$; the offline and Case~A predictions (NS-a, NS-d) were inconclusive. Two causes were identified: holding
+the radicals and $T$ at the step midpoint is too crude above about 1800~K (1.5--2 times too much NO even when fed the
+exact non-N end state), and the network's post-flame gas is 30--35~K too hot. Cost: about 10\,\% more wall time in
+Case~B. Route (b) learned NO offline (median per-pair error 0.39 against 0.83) but lost every flame (no premixed
+flame held, mixing layer extinguished, Case~B front 2.6~mm), as earlier NO-loss runs in the project had: NO cannot
+be forced into the main network through its loss without breaking it.
+
+%% ------------------------------------------------------------------------------------------------------------
 \section{Discussion}
 \label{sec:discussion}
 
@@ -570,17 +638,10 @@ reactants; a premixed flame tests the balance of heat release against diffusion 
 burnt and unburnt gas. A network can be right on the first and wrong on the second, and the reverse holds for
 ResNet-FiLM.
 \end{enumerate}
-Hypothesis 1 can be removed by construction. Element conservation is linear,
-$\mathsf{A}\mathsf{W}^{-1}\Delta\mathbf{Y}=0$ ($\mathsf{A}$ the element matrix, $\mathsf{W}$ the diagonal of
-molar masses), so if the network outputs $22-n_{\rm el}$ coefficients $\mathbf{z}$ and the last layer is the
-fixed map $\Delta\mathbf{Y}=\mathsf{N}\mathbf{z}$, with the columns of $\mathsf{N}$ a basis of the null space of
-$\mathsf{A}\mathsf{W}^{-1}$, every increment conserves elements exactly and no correction is needed after the
-step. The map is linear, costs one small matrix product and applies to every family (for the latent ODE, to the
-decoded increment). Two cautions: it does not enforce $\mathbf{Y}\ge0$, so a clip for trace species remains; and a
-correction of the same metric applied \emph{after} training made bench flames worse in earlier work
-\todo{cite E1 projection test}, so the gain is expected only when the constraint is present during training.
-A direct test would retrain the latent ODE (and ResNet-FiLM as control) with this output layer and rerun the
-bench, and, separately, vary the latent dimension (8, 12, 16) \todo{decide whether to run before submission}.
+Hypothesis 1 was tested directly (Sec.~\ref{sec:follow}): with element conservation built into the network the
+latent ODE holds every flame, so the element imbalance of its raw increments, and the large correction it
+required after each step, was the cause of its failure. Hypotheses 2 and 3 are not needed to explain the S4
+result, although the latent dimension (8, 12, 16) remains untested.
 
 \subsection{The shared 12\,\% flame-speed deficit}
 \label{sec:shared}
@@ -638,6 +699,13 @@ slit burner in 2~ms.
 heat-release ratio 0.92), has the lowest mean flame-speed error (8.7\,\%) and is the cheapest ensemble (125~$\mu$s
 per state, 2.3 times faster than the mixture of experts). It is our recommended architecture for this mechanism.
 \item A learned router (MoE) gives no advantage over a dense network of the same size, offline or in the flow.
+\item The latent ODE's failure was caused by the element imbalance of its raw increments: with conservation built
+into the network output (a fixed projection) it holds every flame and has the smallest slit-burner front shift of
+all ensembles, although its test-set error rises by 19\,\%. Conservation should be part of the network, not a
+correction after the step.
+\item NO is best handled outside the network: a NO loss inside it breaks the flame, while a post-step ARC22 NO
+sub-model corrects the slit-burner outlet NO ($+73\,\% \to -1.5\,\%$) without changing the flame, but still
+overshoots in hot burnt gas.
 \item Offline single-step accuracy, reactor ignition and a first-order flame-speed estimate from test-set heat
 release do not predict closed-loop behaviour. Architecture choices for chemistry surrogates should be made with
 flame tests in the target solver.
