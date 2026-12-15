@@ -363,3 +363,55 @@ ens_resfilm.
 
 If EH-a is refuted, hypothesis 1 is dropped for the latent ODE and the next candidate is hypothesis 2 (latent
 dimension 8/12/16, not pre-registered here).
+
+### ANNBENCH S7: NO after the network step (pre-registered 2026-12-15 13:20 CET, before any S7 run)
+
+Javier (15 Dec 13:01 CET, paper thread): "what ideas could be tried to improve NO predictions?"; 13:02 CET "Please
+do!" for: write down predictions for a physics NO sub-model after each network step, with the existing NOx loss
+term switched on as a cheap side test, run on sim1 after S6. E6/E6b (above) already refuted separate NO networks
+(NO-only net 0.05-0.15x the ARC22 NO source; relative NO loss: optimisation failure, 0.0014x), so the main test is
+not a network. Offline (S3 test pairs, T > 1500 K): S3/S4 ens_resfilm has nrmse_NO 0.97 (all pairs); its Case B
+10 ms outlet NO is +73 % and its Case A hot-zone NO ratio falls 0.92 -> 0.73 over 25 ms (S5); the S5 one-step
+shadow puts its hot NO increment at 5-9 % of direct integration.
+
+**S7a, NOx sub-model ("noxsub").** After the network step (T0, Y0) -> (T1, Y1) over dt, only the N-species set
+K = {NO, NO2, N2O, HCN, N2} is re-integrated with the ARC22 kernel (mechanisms/arc_gri30_nox22, arc_wdot incl. its
+QSS species), the other 17 species frozen at the midpoint Ym = (Y0 + Y1)/2, T frozen at Tm = (T0 + T1)/2, density
+from the ideal gas at p, Tm and the mixture. The N species start from Y0[K]; backward Euler + Newton (5x5
+finite-difference Jacobian), substeps so that the largest relative NO change per substep is below 10 % (min 1,
+max 50). Y1[K] is replaced by the result, then arc_project onto the element totals of Y0, then T from the enthalpy
+of Y0/T0 as usual. The network's own N-species increments are discarded. Python: chemmanifold/noxsub.py (numpy +
+general_sampling.ARC ctypes), used for offline scoring. C: openfoam/userChemStep (USERCHEMSTEP_ARC builds), coeffs
+switch `noxSubModel on|off`, default off = bit-identical (checked with an S4/S5 self-test); Python vs C parity on
+300 test states, relative |dY_NO| < 1e-8. Library /home/ubuntu/runs/annbench/lib4 (-arc).
+Offline (L0): S3 test pairs (s3/split/heldout.npz) with T > 1500 K; metric = hot NO-equivalent increment ratio
+sum(dNO_pred + 30/46 dNO2_pred) / sum(dNO_ref + 30/46 dNO2_ref), for (i) ens_resfilm alone (baseline), (ii)
+ens_resfilm + noxsub, (iii) noxsub fed with the reference end state of the 17 non-N species and reference T1
+(upper bound of the freezing approximation); also per T band (1500-1800, 1800-2100, > 2100 K) and the median
+per-pair relative error. CFD with ens_resfilm (S4 ensemble s4/ens/ens_resfilm) + noxsub: 1D bench (premixed phi
+0.7/1.0/1.3 + mixing layer; post-flame NO vs the ARC22 bench where the bench writes NO), Case B 10 ms and Case A
+25 ms legs exactly as S5 (same drivers, references and scoring).
+
+**S7b, NOx loss on (side test).** w_nox / nox_tmin / nox_eps added to annbench.BenchConfig and scripts/51
+(`--w-nox`), reusing chemmanifold.moe._NoxLoss on the rate output (as in the MoE recipe). resfilm retrained with
+--w-nox 10 (nox_tmin 1500, nox_eps 0.05), seeds 1000-1003, S3 split, 30 epochs, everything else as S3; name
+resfilm_nox, ensemble ens_resfilm_nox (blend mean of 4). Scored with scripts/52 (+ the hot NO ratio above);
+exported; bench + Case B 2 ms as S4.
+
+Order and cores: S6 has priority. Implementation, parity and the offline S7a scoring at once on <= 2 cores, nice 19;
+S7b training and all S7 CFD only after S6 training ends, on cores 8-15 (S6 CFD uses 0-7). Disk >= 5 GB before each
+leg. Outputs /home/ubuntu/runs/annbench/s7; summary results/annbench/s7/summary.md.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| NS-a | (primary) ens_resfilm + noxsub: hot NO increment ratio on test pairs in 0.8-1.25 | outside 0.5-2 |
+| NS-b | (reported) upper-bound ratio with reference non-N species; baseline ens_resfilm alone | - |
+| NS-c | Case B 10 ms: outlet NO within +-20 % of ARC22 (S5: +73 %); front shift and HRR ratio within 0.1 mm / 0.02 of S5 | outlet NO error > 50 %, or front/HRR change beyond 0.3 mm / 0.05 |
+| NS-d | Case A 25 ms: hot NO ratio 0.8-1.25 at 25 ms (S5: 0.73 and falling); hot abs dT within 2 K of S5 (26.3 K) | NO ratio < 0.6 or > 1.6 at 25 ms |
+| NS-e | (reported) cost per state with and without noxsub | - |
+| WN-a | ens_resfilm_nox hot NO increment ratio >= 0.5 | < 0.2 |
+| WN-b | ens_resfilm_nox nrmse_all within 5 % of ens_resfilm (0.731) and bench mean abs S_L error within 3 pp of 8.7 % | nrmse > 10 % worse or S_L error > 15 % |
+| WN-c | ens_resfilm_nox passes Case B 2 ms | fails |
+
+If the baseline ens_resfilm alone gives a test-pair ratio far from the 5-9 % S5 shadow number, that is reported and
+the predictions stay unchanged.
