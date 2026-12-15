@@ -570,8 +570,17 @@ reactants; a premixed flame tests the balance of heat release against diffusion 
 burnt and unburnt gas. A network can be right on the first and wrong on the second, and the reverse holds for
 ResNet-FiLM.
 \end{enumerate}
-A direct test would rerun the latent bench with the element projection replaced by a per-step diagnostic and with
-latent dimensions 8, 12 and 16 \todo{decide whether to run before submission}.
+Hypothesis 1 can be removed by construction. Element conservation is linear,
+$\mathsf{A}\mathsf{W}^{-1}\Delta\mathbf{Y}=0$ ($\mathsf{A}$ the element matrix, $\mathsf{W}$ the diagonal of
+molar masses), so if the network outputs $22-n_{\rm el}$ coefficients $\mathbf{z}$ and the last layer is the
+fixed map $\Delta\mathbf{Y}=\mathsf{N}\mathbf{z}$, with the columns of $\mathsf{N}$ a basis of the null space of
+$\mathsf{A}\mathsf{W}^{-1}$, every increment conserves elements exactly and no correction is needed after the
+step. The map is linear, costs one small matrix product and applies to every family (for the latent ODE, to the
+decoded increment). Two cautions: it does not enforce $\mathbf{Y}\ge0$, so a clip for trace species remains; and a
+correction of the same metric applied \emph{after} training made bench flames worse in earlier work
+\todo{cite E1 projection test}, so the gain is expected only when the constraint is present during training.
+A direct test would retrain the latent ODE (and ResNet-FiLM as control) with this output layer and rerun the
+bench, and, separately, vary the latent dimension (8, 12, 16) \todo{decide whether to run before submission}.
 
 \subsection{The shared 12\,\% flame-speed deficit}
 \label{sec:shared}
