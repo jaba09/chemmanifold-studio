@@ -153,7 +153,12 @@ $\Delta\mathbf{Y}/\Delta t$. No network outputs $T$.
  Elements are projected after each step,
 and temperature follows from enthalpy conservation by NASA-7 inversion, both in training scoring and in the
 solver plug-in. Training used AdamW (learning rate $10^{-3}$ with cosine decay, weight decay $10^{-5}$, batch 256) for at most 30
-epochs (7~h wall cap in S3) with early stopping on 5\,\% of the training file, two CPU threads per model. The MoE
+epochs (7~h wall cap in S3), two CPU threads per model. The loss of Eq.~\eqref{eq:loss} is the training objective:
+on every batch its terms are summed (with $\mathcal{L}_{\rm roll}$ added every 25 batches) and back-propagated, and
+AdamW takes one step on the weights. After each epoch the same loss, without weight update, is evaluated on 5\,\% of
+the training file set aside for validation, and the weights of the epoch with the lowest validation loss are kept
+(early stopping). The metrics used to rank the networks (Sec.~\ref{sec:method}) are not part of the loss; they are
+computed afterwards on the separate held-out pairs or in the flow solver. The MoE
 reference keeps its own converged recipe from earlier work (15 expert epochs, then 60 joint epochs with the
 router).
 
