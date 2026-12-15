@@ -614,9 +614,10 @@ can only take the values $\pm1$ and $\pm0.5$, and even a perfect one would have 
 ODE or KAN might rank differently offline, but tuning against test-set error is exactly the selection this paper
 questions. The neural ODE was not run in the flow, on cost. The networks reproduce almost none of the NO formation (5--9\,\% of
 the direct-integration increment in the flame zone, Sec.~\ref{sec:s5}), so the NO fields of this paper are not
-predictions. The likely reason is scale: NO forms slowly, mostly by the thermal route, and its per-step increments are
-orders of magnitude smaller than those of the fuel, oxidiser and products, so a loss summed over all species barely
-sees them; the NO-specific loss term of the MoE recipe was off (weight 0) in this benchmark. NO therefore needs a
+predictions. The likely reason is scale: NO forms slowly, mostly by the thermal route, with per-step increments orders of
+magnitude below those of the major species, and in the rate term its spread (used to standardise it) is set by a few
+large flame-front values, so a typical NO increment is a tiny fraction of one standard unit and costs the loss
+almost nothing when it is missed; the NO-specific loss term of the MoE recipe was off (weight 0) in this benchmark. NO therefore needs a
 treatment of its own, such as a loss term or output scaled to NO alone, or a separate small network for NO on top of
 the main one. A first attempt at a separate NO network in earlier work did not learn NO \todo{cite E6/E6b}, so this
 remains open. The S4 legs are short (2~ms); S5 extended the two survivors to 10 and 25~ms, and earlier work
