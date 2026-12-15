@@ -107,7 +107,8 @@ pairs, and the only one that ignites homogeneous reactors well, is the only one 
 ARC22 integrated with a stiff solver. \todo{one sentence on how ARC22 was reduced; cite paper 7.}
 
 \paragraph{Data set D6} The training data are 2\,184\,110 pairs $(T,\mathbf{Y},\Delta t)\mapsto
-(\mathbf{Y}(t+\Delta t), T(t+\Delta t))$ at 1~atm, $\Delta t\in[10^{-6},10^{-3}]$~s, labelled by ARC22. They come
+\Delta\mathbf{Y}=\mathbf{Y}(t+\Delta t)-\mathbf{Y}(t)$ of the 22 species at 1~atm and constant enthalpy (no
+network predicts $T$: $T(t+\Delta t)$ follows from enthalpy conservation), $\Delta t\in[10^{-6},10^{-3}]$~s, labelled by ARC22. They come
 from physics-based exploration only: a general sampling of 15 canonical families (0D autoignition and
 perfectly-stirred reactors including unstable branches, 1D premixed flames over the flammability range,
 counterflow diffusion and partially premixed flames to extinction on both branches, unsteady flamelets,
@@ -119,8 +120,9 @@ in S1, 40\,000 of a 400\,000-pair subset.
 
 \paragraph{Common inputs, outputs and loss} Every family receives the same 24 inputs, standardised
 $[T,\ \mathrm{BC}(\mathbf{Y})]$ with a shifted Box--Cox transform of the 22 mass fractions, and standardised
-$\log_{10}\Delta t$. Every family ends in the same quantity, the substep-mean rate $\mathbf{R}=\Delta
-\mathbf{Y}/\Delta t$ in global standardised units, so that the same loss applies unchanged: rate term (weight 1),
+$\log_{10}\Delta t$. Every family outputs only the 22 species, never $T$, and ends in the same quantity: the
+species increment divided by the step, $\mathbf{R}=\Delta\mathbf{Y}/\Delta t$ (the mean rate over the step), in
+global standardised units, so that the same loss applies unchanged: rate term (weight 1),
 relative state term (0.05), heat-release-rate term (20), element-conservation penalty (10) and a short rollout
 term on stored ARC22 segments (0.1). The output form ``rate'' (O3, $\Delta\mathbf{Y}=\Delta t\,\mathbf{R}$) is the
 default; two variants of the plain perceptron test the increment form $\Delta\mathbf{Y}$ (O2) and the state form
