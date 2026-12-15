@@ -139,10 +139,18 @@ release $\dot q=-\sum_k h_k(T)R_k$ per pair (Huber). $\mathcal{L}_{\rm el}=\lang
 ($\mathsf{A}$ the element matrix). $\mathcal{L}_{\rm roll}$ runs the network closed loop over stored ARC22
 multi-step segments, with element projection and temperature from enthalpy after every step as in the solver,
 and compares the trajectory with ARC22 in feature space; it is switched on after 10\,\% of training and evaluated
-every 25 batches. The heteroscedastic MLP replaces $\mathcal{L}_R$ by a Gaussian negative log-likelihood. The output form ``rate'' (O3, $\Delta\mathbf{Y}=\Delta t\,\mathbf{R}$) is the
-default; two variants of the plain perceptron test the increment form $\Delta\mathbf{Y}$ (O2) and the state form
-$\mathbf{Y}(t+\Delta t)$ in Box--Cox space (O1). The ODE families integrate in the standardised feature space and
-return the feature increment, which is mapped to the same $\mathbf{R}$. Elements are projected after each step,
+every 25 batches. The heteroscedastic MLP replaces $\mathcal{L}_R$ by a Gaussian negative log-likelihood. 
+
+\paragraph{Network output} The output of every network is the mean rate over the step,
+$\mathbf{R}=\Delta\mathbf{Y}/\Delta t$ of the 22 species (standardised), and the solver applies
+$\Delta\mathbf{Y}=\Delta t\,\mathbf{R}$ (output form O3, ``rate''). The only exceptions are the two MLP variants
+used to test the output form: O2 outputs the standardised increment $\Delta\mathbf{Y}$ itself and O1 the state
+$\mathbf{Y}(t+\Delta t)$ in Box--Cox space; their outputs are converted to $\mathbf{R}$ only so that the same loss
+can be applied. The two ODE families also end in $\mathbf{R}$, but through their integrator: the learned field is
+integrated over $\Delta t$ in the standardised feature space and the resulting increment is converted to
+$\Delta\mathbf{Y}/\Delta t$. No network outputs $T$.
+
+ Elements are projected after each step,
 and temperature follows from enthalpy conservation by NASA-7 inversion, both in training scoring and in the
 solver plug-in. Training used AdamW (learning rate $10^{-3}$ with cosine decay, weight decay $10^{-5}$, batch 256) for at most 30
 epochs (7~h wall cap in S3) with early stopping on 5\,\% of the training file, two CPU threads per model. The MoE
