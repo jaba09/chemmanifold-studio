@@ -78,8 +78,8 @@ def main():
             M[f"A_{lab}_Vhot_min"] = float(a.Vhot_ratio.min()); M[f"A_{lab}_hot_dT_max"] = float(a.hot_dT_K.max())
         b = B[B.model == lab] if len(B) else B
         if len(b) and (b.t_ms == 10).any():
-            M[f"B_{lab}_axis_shift_10ms"] = float(b[b.t_ms == 10].axis_shift_mm.iloc[0])
-            M[f"B_{lab}_max_abs_axis_shift"] = float(b.axis_shift_mm.abs().max())
+            M[f"B_{lab}_axis_shift_10ms"] = round(float(b[b.t_ms == 10].axis_shift_mm.iloc[0]), 6)
+            M[f"B_{lab}_max_abs_axis_shift"] = round(float(b.axis_shift_mm.abs().max()), 6)   # fronts are on a 0.05 mm grid; round off float noise (0.55 was 0.5500000000000003 > 0.55)
             M[f"B_{lab}_hrr_min"], M[f"B_{lab}_hrr_max"] = float(b.hrr_ratio.min()), float(b.hrr_ratio.max())
             M[f"B_{lab}_n_ms"] = int(len(b))
     xs = Lm.set_index("model")
