@@ -607,8 +607,10 @@ architecture differences (\todo{cite paper 4/5}).
 \end{itemize}
 
 \subsection{Limitations}
-One mechanism (ARC22), one pressure, laminar flows only. Three ensembles reached the flow; $n=3$ supports a reversal
-of rank but no correlation estimate. Families were compared at default sizes and one learning rate; a tuned latent
+One mechanism (ARC22), one pressure, laminar flows only. Only three ensembles were run in the flow solver. That is
+enough to show that the offline order was reversed (the offline best was the flow worst, by large margins), but
+too few to measure how well offline and flow rankings correlate in general: with three items a rank correlation
+can only take the values $\pm1$ and $\pm0.5$, and even a perfect one would have a probability of $1/6$ by chance. Families were compared at default sizes and one learning rate; a tuned latent
 ODE or KAN might rank differently offline, but tuning against test-set error is exactly the selection this paper
 questions. The neural ODE was not run in the flow, on cost. The networks carry almost no NO formation (Sec.~\ref{sec:s5}); NO needs
 separate treatment. The S4 legs are short (2~ms); S5 extended the two survivors to 10 and 25~ms, and earlier work
