@@ -1,0 +1,20 @@
+train	b2	trained on 2484110 pairs in 28261 s -> /home/ubuntu/runs/e10b/models/b2		2026-12-15T04:21:41+01:00
+train	b0	trained on 2484110 pairs in 28657 s -> /home/ubuntu/runs/e10b/models/b0		2026-12-15T04:28:15+01:00
+train	b3	trained on 2484110 pairs in 28955 s -> /home/ubuntu/runs/e10b/models/b3		2026-12-15T04:33:14+01:00
+train	b1	trained on 2484110 pairs in 29958 s -> /home/ubuntu/runs/e10b/models/b1		2026-12-15T04:49:55+01:00
+budget	caseA25_e10b		2026-12-15T04:51:06+01:00
+leg	caseA25_e10b	cleaned: removed 1 time dirs, kept processor*/0.3 2026-12-15T04:51:05+01:00	2026-12-15T04:51:06+01:00
+budget	caseB_e10b_10ms		2026-12-15T04:51:10+01:00
+leg	caseB_e10b_10ms	cleaned: removed 1 time dirs, kept processor*/0.05 2026-12-15T04:51:09+01:00	2026-12-15T04:51:10+01:00
+leg	b0	max front shift 0.40 mm, final HRR ratio 0.786 -> GATE FAIL	2026-12-15T04:54:56+01:00
+bench	b0	0.24349268525769238	rc=0	2026-12-15T04:57:05+01:00
+leg	b1	max front shift 0.30 mm, final HRR ratio 0.844 -> GATE PASS	2026-12-15T05:02:00+01:00
+bench	b1	0.21263474738360924	rc=0	2026-12-15T05:04:05+01:00
+leg	b2	max front shift 0.15 mm, final HRR ratio 0.954 -> GATE PASS	2026-12-15T05:09:13+01:00
+bench	b2	0.32761764665758975	rc=0	2026-12-15T05:13:11+01:00
+leg	b3	max front shift 0.25 mm, final HRR ratio 0.955 -> GATE PASS	2026-12-15T05:18:16+01:00
+bench	b3	0.29946822186029465	rc=0	2026-12-15T05:20:48+01:00
+leg	b0123	TypeError: '<=' not supported between instances of 'float' and 'NoneType'	2026-12-15T05:21:00+01:00
+bench	b0123	0.2849131162652427	rc=0	2026-12-15T05:26:49+01:00
+budget	ref_B_e10b	ratio 1.029; T>1500 K 1.119 	2026-12-15T05:28:42+01:00
+budget	ref_A_e10b	ratio 0.542; T>1500 K 0.539 	2026-12-15T05:30:47+01:00
