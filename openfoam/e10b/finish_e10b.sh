@@ -9,7 +9,8 @@ cd $W || exit 1
 echo "finish start $(date -Is)"
 $P -I scripts/50_e10b_score.py results/e10b > $X/logs/score.out 2>&1; echo "score rc=$?"
 cp $X/progress.tsv results/e10b/progress.tsv 2>/dev/null
-if ! grep -q "^| E10b-a RESULT" docs/experiments/LOG.md; then
+sed -i "/^| E10b-[abc] RESULT |/d" docs/experiments/LOG.md   # 15 Dec: rescoring replaces earlier automatic rows
+if true; then
   $P -I - <<'PY'
 import csv
 rows = list(csv.DictReader(open("results/e10b/e10b_verdicts.csv")))

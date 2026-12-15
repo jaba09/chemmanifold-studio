@@ -59,7 +59,7 @@ wait "${pids[@]}"
 for i in 0 1 2 3; do [ -f $X/models/b$i/chemmanifold_model.txt ] || { echo "b$i missing, stop $(date -Is)" >> $LOG; exit 1; }; done
 d=$BASE; mkdir -p $d
 if [ ! -f $d/chemmanifold_model.txt ]; then
-  cp $X/models/a0/chemmanifold_tests.txt $d/ 2>/dev/null
+  cp $X/models/b0/chemmanifold_tests.txt $d/  # 15 Dec fix: was models/a0 (absent in runs/e10b): no selftest file, every b0123 CFD leg aborted at start
   { echo "chemmanifold_ensemble 1"; echo "# E10b ensemble b0123 (mean of members 0 1 2 3)"; echo "blend mean"; echo "n_species 22"; echo "species $SP"; echo "members 4";
     for s in 0 1 2 3; do echo "member $X/models/b$s/chemmanifold_model.txt -1e30 1e30 0 -1e30 1e30 0"; done; } > $d/chemmanifold_model.txt
 fi
