@@ -415,3 +415,14 @@ leg. Outputs /home/ubuntu/runs/annbench/s7; summary results/annbench/s7/summary.
 
 If the baseline ens_resfilm alone gives a test-pair ratio far from the 5-9 % S5 shadow number, that is reported and
 the predictions stay unchanged.
+
+### ANNBENCH S6 and S7 results (15 Dec 2026, results/annbench/s6/summary.md, results/annbench/s7/summary.md)
+
+S6 (element head): EH-a **supported** (ens_latent_eh holds all bench flames, phi 1.0 S_L +11.9 %, mixing layer 2006 K
+at 10 ms); EH-b **supported** (Case B 2 ms 0.15 mm, HRR 0.956); EH-c **supported** (resfilm_eh mean |S_L err| 6.8 %,
+Case B 0.20 mm / 0.903); EH-d **refuted** for latent (nrmse_all 0.687 vs 0.579, +18.6 %), holds for resfilm (-0.4 %);
+EH-e elem_raw 5e-13 / 5e-15.
+S7: NS-a inconclusive (test-pair hot NO ratio 1.27; upper bound 1.63, baseline 0.71); NS-c **supported** (Case B
+10 ms outlet NO -1.5 %, flame unchanged); NS-d inconclusive (Case A hot NO ratio 1.39 at 25 ms, hot |dT| 26.0 K);
+NS-e offline 442 us/state; WN-a **supported** (1.31); WN-b **refuted** (bench flames lost, S_L error 120 %); WN-c
+**refuted** (Case B 2 ms 2.60 mm, HRR 0.145).
