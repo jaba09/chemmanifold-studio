@@ -618,8 +618,9 @@ predictions. The likely reason is scale: NO forms slowly, mostly by the thermal 
 magnitude below those of the major species, and in the rate term its spread (used to standardise it) is set by a few
 large flame-front values, so a typical NO increment is a tiny fraction of one standard unit and costs the loss
 almost nothing when it is missed; the NO-specific loss term of the MoE recipe was off (weight 0) in this benchmark. NO therefore needs a
-treatment of its own, such as a loss term or output scaled to NO alone, or a separate small network for NO on top of
-the main one. A first attempt at a separate NO network in earlier work did not learn NO \todo{cite E6/E6b}, so this
+treatment of its own, such as a loss term or output scaled to NO alone, a separate small network for NO on top of
+the main one, or a post-step NO sub-model (thermal and prompt rates evaluated from the surrogate's $T$ and radicals),
+which is possible because NO hardly feeds back on the heat release. A first attempt at a separate NO network in earlier work did not learn NO \todo{cite E6/E6b}, so this
 remains open. The S4 legs are short (2~ms); S5 extended the two survivors to 10 and 25~ms, and earlier work
 found surrogates that met every target at 20~ms and failed after 25~ms (\todo{cite paper 5}), so longer windows may
 still separate them.
