@@ -70,6 +70,7 @@ class BenchConfig:
     dt_min: float = 1e-6
     dt_max: float = 1e-3
     n_sub: int = 4                  # RK4 substeps of the ODE cores
+    elem_head: bool = False         # exact element conservation: fixed linear projection of R onto A R = 0 (net output)
     smoke: bool = False
     species: list = field(default_factory=list)
 
@@ -324,6 +325,14 @@ class BenchNet(nn.Module):
         for k in ("x_mu", "x_sd", "R_mu", "R_sd", "dY_mu", "dY_sd", "inc_sd"):
             self.register_buffer(k, torch.as_tensor(np.asarray(consts[k], float)))
         self.ldt_mu, self.ldt_sd = float(consts["ldt_mu"]), float(consts["ldt_sd"])
+        P = consts.get("elem_P")
+        self.register_buffer("elem_P", None if P is None else torch.as_tensor(np.asarray(P, float)))
+
+    def _out(self, R):
+        """Physical rate R -> standardised; with elem_P, R is first projected onto the element-conserving subspace."""
+        if self.elem_P is not None:
+            R = R @ self.elem_P.T
+        return (R - self.R_mu) / self.R_sd
 
     def _Y_dt(self, xs, ls):
         b = xs[:, 1:] * self.x_sd[1:] + self.x_mu[1:]
@@ -332,14 +341,23 @@ class BenchNet(nn.Module):
     def forward(self, xs, ls):
         raw = self.core(xs, ls)
         if self.form == "rate":
-            return raw, None, None
+            if self.elem_P is None:
+                return raw, None, None
+            return self._out(raw * self.R_sd + self.R_mu), None, None
         Y, dt, b = self._Y_dt(xs, ls)
         if self.form == "dy":
             R = (raw * self.dY_sd + self.dY_mu) / dt
         else:
             inc = raw * (self.inc_sd if self.form == "state" else self.x_sd[1:])
             R = (_inv_bc(b + inc) - Y) / dt
-        return (R - self.R_mu) / self.R_sd, None, None
+        return self._out(R), None, None
+
+
+def element_projector(A, R_sd):
+    """P = I - D A^T (A D A^T)^-1 A, D = diag(R_sd^2): the projection of a rate R onto {A R = 0} that is orthogonal in
+    standardised-rate units (A = mass-based element matrix, n_el x n_species). A P = 0 exactly (to round-off)."""
+    A, D = np.asarray(A, float), np.diag(np.asarray(R_sd, float) ** 2)
+    return np.eye(A.shape[1]) - D @ A.T @ np.linalg.solve(A @ D @ A.T, A)
 
 
 # ---------------------------------------------------------------------------------------------------- data
@@ -415,6 +433,12 @@ class BenchSurrogate:
         torch.set_num_threads(c.threads)
         N, S = Y.shape
         self.consts = make_consts(T, Y, dt, dY, c)
+        if c.elem_head:
+            if thermo is None:
+                raise ValueError("elem_head needs thermo (element matrix)")
+            A = np.asarray(thermo.proj.A.detach().cpu().numpy() if hasattr(thermo.proj.A, "detach") else thermo.proj.A)
+            self.consts["elem_P"] = element_projector(A, self.consts["R_sd"])
+            log(f"[bench] element head on: |A P| max {np.abs(A @ self.consts['elem_P']).max():.2e}")
         self._alias()
         net = self.build(S)
         log(f"[bench] family {c.family} form {c.form}: {self.n_params()} parameters, {N} pairs")
@@ -664,6 +688,8 @@ def write_bench_core(path, sur, mech="gri30.yaml", P_ref=101325.0):
     arr("bench.bc_floor", BC_FLOOR); arr("bench.ldt_mu", k["ldt_mu"]); arr("bench.ldt_sd", k["ldt_sd"])
     arr("bench.dt_max", c.dt_max); arr("bench.x_mu", k["x_mu"]); arr("bench.x_sd", k["x_sd"])
     arr("bench.R_mu", k["R_mu"]); arr("bench.R_sd", k["R_sd"]); arr("moe.T_frozen", c.T_frozen)
+    if k.get("elem_P") is not None:
+        arr("bench.elem_P", k["elem_P"])
     sd = {n: v.detach().numpy() for n, v in sur.net.core.state_dict().items()}
     if arch == "bench_latent":
         arr("bench.hidden", sd["enc.0.bias"].size); arr("bench.latent", sd["enc.4.bias"].size); arr("bench.n_sub", c.n_sub)

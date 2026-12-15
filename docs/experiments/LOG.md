@@ -334,3 +334,32 @@ References: D6 ensemble (ablation7) Case B 10 ms front +0.25 mm, Case A 25 ms ho
 ens_resfilm is the only S3 ensemble that holds both long legs, but it is worse than the COVLOOP D6 ensemble of ablation 7
 (Case B +0.25 mm, Case A 12 K) and carries no NO chemistry (flame-zone NO increment 5-9 % of DI). The S3 MoE
 ensemble (3/4 members with large NO errors offline) collapses in Case A through a NO runaway.
+
+### ANNBENCH S6: element conservation built into the network (pre-registered 2026-12-15 12:55 CET, before any run)
+
+Javier (15 Dec 12:31 CET, paper thread): can element conservation be imposed by the network itself instead of the
+correction after the step? 12:33 CET: "Please start that test". Question (paper 10, Sec. 7.1, hypothesis 1): does the
+latent ODE lose the flames because its raw increments violate element conservation 2.5x more than ResNet-FiLM's
+(elem_raw 0.035 vs 0.014), so that the post-step projection distorts every step?
+
+Method: `--elem-head` (chemmanifold/annbench.py, commit of this entry): the network's rate R is multiplied by the fixed
+matrix P = I - D A^T (A D A^T)^-1 A, D = diag(R_sd^2), A the mass-based element matrix (projection onto A R = 0,
+orthogonal in standardised-rate units), INSIDE the network, in training and inference (C core: optional array
+`bench.elem_P`, absent = bit-identical). Everything else as S3: full D6 split of S3, seeds 1000-1003, 30 epochs, 7 h
+cap, same loss (L_el is then ~0 by construction), ensembles = blend mean of 4. The plug-in's abundance-weighted
+projection still runs after the step but has no element imbalance to remove (only the Y >= 0 active set).
+Cloud smoke test: |A P| 1.4e-15, output imbalance <= 5e-13 relative, C vs PyTorch parity dY <= 1.4e-17.
+CFD: as S4 (bench premixed phi 0.7/1.0/1.3 + mixing layer, then 2 ms Case B leg), library lib3 (this C core).
+Driver configs/annbench/s6.sh. Primary comparison: ens_latent_eh vs S4 ens_latent; control: ens_resfilm_eh vs S4
+ens_resfilm.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| EH-a | (primary) ens_latent_eh holds the 3 premixed bench flames with phi 1.0 |S_L err| <= 0.20 and the mixing layer does not extinguish (Tmax at 10 ms >= 1800 K) | phi 1.0 |S_L err| > 0.50, or any premixed flame not held, or mixing-layer Tmax at 10 ms < 1500 K |
+| EH-b | ens_latent_eh passes Case B 2 ms (shift <= 1 mm, HRR >= 0.5) | fails |
+| EH-c | control: ens_resfilm_eh is not worse than ens_resfilm: mean |S_L err| <= 8.7 % + 3 pp and Case B passes | mean |S_L err| > 15 % or Case B fails |
+| EH-d | the constraint costs little offline: nrmse_all of each eh ensemble within 5 % of its S3 counterpart (latent 0.579, resfilm 0.731) | > 15 % worse |
+| EH-e | (reported) elem_raw of the eh models ~1e-12 or below; offline mean rank of the two eh ensembles vs S3 | - |
+
+If EH-a is refuted, hypothesis 1 is dropped for the latent ODE and the next candidate is hypothesis 2 (latent
+dimension 8/12/16, not pre-registered here).
