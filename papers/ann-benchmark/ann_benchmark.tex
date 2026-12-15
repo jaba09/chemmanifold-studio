@@ -239,6 +239,11 @@ the Python networks, maximum difference $10^{-16}$) and run on the 1D bench and 
 \end{description}
 
 \subsection{Metrics}
+The tests form a ladder of five levels, L0 to L4 (L for \emph{level}, not to be confused with the loss terms
+$\mathcal{L}$ of Eq.~\eqref{eq:loss}). Each level is closer to the target use and more expensive than the one
+below: L0 one step on test pairs, L1 a homogeneous-reactor rollout, L2 one-dimensional flames, L3 and L4 the
+two-dimensional burners. A network is run at a level only if the level below has not ruled it out.
+
 \paragraph{L0, test pairs} \emph{nrmse\_all}: per-species increment error $\lVert\Delta\mathbf{Y}_k^{\rm
 pred}-\Delta\mathbf{Y}_k\rVert/\lVert\Delta\mathbf{Y}_k\rVert$, averaged over species; \emph{dT\_hot}: mean
 $|T(t+\Delta t)|$ error after projection and temperature inversion for $T>1000$~K; \emph{hrr\_med\_rel}: median
