@@ -267,7 +267,9 @@ with $s_k=0.029,\ 0.10,\ 0.29,\ 0.085$ for the 200-K bands from 1200 to 2000~K, 
 heat release of ARC22 stoichiometric flames ($\sum_k s_k\approx0.5$, the Zeldovich--Frank-Kamenetskii value).
 Cost: $\mu$s per state on one thread in batches of 4096.
 
-\paragraph{L1, G0 ignition (diagnostic)} Constant-pressure reactors at $\phi=0.7,1.0,1.4$ and $T_0=1100$, 1300,
+\paragraph{L1, G0 ignition (diagnostic)} The name G0 is historical: in the earlier coverage-loop work it was ``gate 0'', the
+first test a model had to pass before any flow simulation. It was later demoted to a diagnostic (below), but the
+name was kept so that results stay comparable across reports. Constant-pressure reactors at $\phi=0.7,1.0,1.4$ and $T_0=1100$, 1300,
 1500~K, $\Delta t=10^{-5}$~s for 30~ms; mean ignition-delay error of the cases that ignite, number of cases that
 never ignite, and spurious ignitions. G0 was fixed as a diagnostic, not a gate, because the target flows are
 flames, not autoignition.
