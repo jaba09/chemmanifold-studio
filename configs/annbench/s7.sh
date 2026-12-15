@@ -18,8 +18,8 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 echo "S7 driver start $(date -Is) $(cd $W; git rev-parse --short HEAD)" >> $LOG
 diskok() { while [ "$(df --output=avail -BG /home | tail -1 | tr -dc 0-9)" -lt 5 ]; do
   echo "disk < 5 GB, waiting $(date -Is)" >> $LOG; sleep 600; done; }
-until grep -q "^train" $O/s6/progress.tsv 2>/dev/null; do sleep 300; done
-echo "S6 training done, S7 CFD/training start $(date -Is)" >> $LOG
+[ -n "${NOWAIT:-}" ] || until grep -q "^train" $O/s6/progress.tsv 2>/dev/null; do sleep 300; done
+echo "S7 CFD/training start (NOWAIT=${NOWAIT:-}) $(date -Is)" >> $LOG
 
 bench() { # cores name model tag args...
   local c=$1 n=$2 m=$3 t=$4; shift 4
