@@ -18,3 +18,9 @@ leg	b0123	TypeError: '<=' not supported between instances of 'float' and 'NoneTy
 bench	b0123	0.2849131162652427	rc=0	2026-12-15T05:26:49+01:00
 budget	ref_B_e10b	ratio 1.029; T>1500 K 1.119 	2026-12-15T05:28:42+01:00
 budget	ref_A_e10b	ratio 0.542; T>1500 K 0.539 	2026-12-15T05:30:47+01:00
+leg	b0123	TypeError: '<=' not supported between instances of 'float' and 'NoneType'	2026-12-15T07:47:44+01:00
+leg	b0123 (rerun)	max front shift 0.20 mm, final HRR ratio 0.913 -> GATE PASS	2026-12-15T07:56:57+01:00
+budget	caseB_e10b_10ms		2026-12-15T08:42:54+01:00
+leg	caseB_e10b_10ms	cleaned: removed 61 time dirs, kept processor*/0.06 2026-12-15T08:31:08+01:00	2026-12-15T08:42:54+01:00
+budget	caseA25_e10b	ratio 0.051; T>1500 K 0.055 ratio 0.105; T>1500 K 0.115 	2026-12-15T09:40:26+01:00
+leg	caseA25_e10b	cleaned: removed 72 time dirs, kept processor*/0.325 2026-12-15T09:32:23+01:00	2026-12-15T09:40:26+01:00
