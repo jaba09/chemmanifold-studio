@@ -475,3 +475,10 @@ registration), nice 19, disk >= 5 GB, time dirs removed after scoring. Outputs /
 | NX-d | (reported) NO2 max, OH max/position, shadow DI fail and hot NO increment vs DI, wall time vs S8 (3 h 25 min) | - |
 
 Reading rule: NX-b supported -> the S8 Case A temperature drift of latent_eh is not caused by its NO runaway.
+
+### ANNBENCH S9 results (16 Dec 2026 19:52 CET, results/annbench/s9/summary.md)
+
+NX-a **supported** (hot NO ratio 1.41 at 25 ms, leveling off; S8 1.66 and rising); NX-b **supported** (hot |dT|, HRR,
+Vhot within 7 % of S8 at every 5 ms: the latent_eh Case A drift is not caused by NO); NX-c **supported** (NO max
+424 ppm vs S8 890, ARC22 253). Reported: hot |dT| 101.4 K at 25 ms; shadow hot NO increment -0.22 (wrong sign);
+wall +3 %.
