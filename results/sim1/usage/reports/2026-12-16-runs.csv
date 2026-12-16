@@ -1,0 +1,18 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-16,openfoam,/home/ubuntu/runs/annbench/s9/legs/caseA25_ab_ens_latent_eh_noxsub,27.29,7.99,7.99,16:30,19:50
+2026-12-16,openfoam,/home/ubuntu/runs/annbench/s8/legs/caseA25_ab_ens_latent_eh,27.24,7.97,7.99,12:10,15:30
+2026-12-16,openfoam,/home/ubuntu/runs/e6/legs/caseA25_e11m8,25.24,7.97,7.99,20:40,23:45
+2026-12-16,openfoam,/home/ubuntu/runs/annbench/s8/legs/caseA25_ab_ens_resfilm_eh,21.23,7.96,7.98,07:35,10:10
+2026-12-16,openfoam,/home/ubuntu/runs/annbench/s8/legs/caseB_ab_ens_latent_eh_10ms,17.97,3.99,4.00,07:35,12:00
+2026-12-16,openfoam,/home/ubuntu/runs/e6/legs/caseA25_e11a,16.24,7.80,7.98,10:15,12:15
+2026-12-16,openfoam,/home/ubuntu/runs/e6/legs/caseA25_e11b,16.20,7.47,7.98,12:20,15:00
+2026-12-16,openfoam,/home/ubuntu/runs/e6/legs/caseB_e11m8_10ms,11.30,3.99,4.00,20:45,23:30
+2026-12-16,openfoam,/home/ubuntu/runs/annbench/s8/legs/caseB_ab_ens_resfilm_eh_10ms,8.64,3.99,3.99,07:35,09:40
+2026-12-16,openfoam,/home/ubuntu/runs/e6/legs/caseB_e11b_10ms,4.32,3.99,3.99,15:10,16:10
+2026-12-16,openfoam,/home/ubuntu/runs/e6/legs/caseB_e11a_10ms,3.84,3.54,3.99,11:40,12:45
+2026-12-16,openfoam,/home/ubuntu/runs/e11/bench/M8_p10,0.58,0.99,1.00,20:40,21:10
+2026-12-16,other,(system / other),0.26,0.06,0.14,07:35,22:40
+2026-12-16,openfoam,/home/ubuntu/runs/e11/bench/M4a_p10,0.09,0.53,0.98,09:45,09:50
+2026-12-16,openfoam,/home/ubuntu/runs/e11/bench/f1_p10,0.08,1.00,1.00,10:05,10:05
+2026-12-16,openfoam,/home/ubuntu/runs/e11/bench/M4b_p10,0.08,1.00,1.00,10:25,10:25
+2026-12-16,python,/home/ubuntu/e6-wt,0.04,0.00,0.03,07:40,23:55
