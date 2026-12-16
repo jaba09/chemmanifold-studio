@@ -375,3 +375,10 @@ sits no worse than the better E11 draw.
 | E11b-d | (reported) | NO on own fields and one-step on reference fields; shadow DI; wall time per leg vs E11 | - |
 
 Between prediction and refutation threshold = inconclusive.
+
+| ID | | Result | Verdict |
+| --- | --- | --- | --- |
+| E11b-a RESULT | | Case A FIXWALL, M8 (c0..c3 + f0..f3) vs ARC22 control: hot abs(dT) 17.6 / 22.0 / 23.6 / 24.6 / 24.8 K at 5 / 10 / 15 / 20 / 25 ms (slope 0.11 K/ms over 15-25 ms); Vhot ratio 0.981 / 0.962 / 0.955 / 0.948 / 0.947; base +0.25 mm at 5-20 ms, 0 at 25 ms. E9 32.8 K, Vhot 0.910; S5 26.3 K, 0.966; M4a 24.4 K, 0.941; M4b 26.0 K, 0.953. results/e11b. | **Inconclusive** (abs(dT) and slope meet the prediction, Vhot < 0.95 from 20 ms; not refuted: abs(dT) < 32.8 K, Vhot >= 0.91 at every saved time). |
+| E11b-b RESULT | | Case B 0.05 -> 0.06 s, M8: axis front shift +0.05 / +0.15 / +0.30 / +0.40 / +0.45 mm at 2 / 4 / 6 / 8 / 10 ms (max 0.45 mm, 9-10 ms); HRR ratio 0.948-1.012. M4a 1.20 mm, M4b 0.30 mm, S5 0.65 mm, E9 <= 0.05 mm. | **Inconclusive** (0.45 mm > 0.30 mm predicted but <= 0.65 mm; HRR inside 0.9-1.1). |
+| E11b-c RESULT | | Bench premixed phi 1.0: M8 x -0.097 (M4a -0.206, M4b -0.079, E2f c0123 -0.045, S4 ens_resfilm -0.116). | **Supported** (abs(x) <= 0.10). |
+| E11b-d RESULT | | NO one-step on ARC22 reference fields, hot ratio B / A 0.95x / 0.63x (E9 1.02x / 0.47x). Own fields: Case A at 0.31 s 0.011x, Case B at 10 ms 0.135x, Case B outlet NO +14 % (E9 0.016x, 0.63x, +4.3 %). Shadow DI NO ratio flagged: A 0.007, B 0.096. Wall time (no pausing, legs concurrent): Case A 3.2 h (E11 2.1 h), Case B 3.0 h (E11 1.15-1.25 h). Ensemble check: C vs Python member mean max abs(dY) 6.8e-14, selftest 306/306. Start-up: a mistaken double launch 20:32-20:34 was killed before any saved time; the clean 20:34 run is the one scored. | Reported. |

@@ -1,0 +1,2 @@
+/home/ubuntu/runs/e11/ens/M8: 2428 states, 2274 single-step for all members; C ensemble vs Python mean: max |dY| 6.76e-14, max |dT| 1.86e-06 K; C members vs Python members max |dY| 5.41e-13; member spread max |dY| 2.24e-01
+replay of /home/ubuntu/runs/e11/ens/M8/chemmanifold_tests_ens.txt: exact; on-load selftest (member 0): selftest passed: 306/306 cases match PyTorch (max |dY| 0.00e+00, max |dT| 0.00e+00 K, max OOD-metric diff 0.00e+00, max rel. HRR diff 0.00e+00, 0 flag/sub-step mismatches)

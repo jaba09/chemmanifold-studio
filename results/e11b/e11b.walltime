@@ -1,0 +1,43 @@
+E11b driver start 2026-12-16T20:32:46+01:00 4a58032 lib /home/ubuntu/runs/e11/lib
+leg caseA25_e11m8 start 2026-12-16T20:32:46+01:00
+cpuguard: v4 start driver 3361562 sids [3361562] keep none 2026-12-16T20:32:47+0100
+cpuguard: free blocks [], reserved 0 cores; units all in place 2026-12-16T20:32:52+0100
+cpuguard: no E2 process left, exit 2026-12-16T20:33:12+0100
+driver killed at 20:33:12 with the launching shell's scope (not a run failure); restart under systemd-run 2026-12-16T20:33:27+01:00
+E11b driver start 2026-12-16T20:33:27+01:00 4a58032 lib /home/ubuntu/runs/e11/lib
+leg caseA25_e11m8 start 2026-12-16T20:33:27+01:00
+cpuguard: v4 start driver 3361565 sids [3361565] keep none 2026-12-16T20:33:29+0100
+bench M8 S_L  2026-12-16T20:33:32+01:00
+cpuguard: free blocks [], reserved 0 cores; units 3361581:stop 3361965:stop 3361992:stop 2026-12-16T20:33:34+0100
+20:33-20:35: a second driver was started by mistake (the first was alive; guard got a wrong pid and exited); both stopped, all E11b processes killed; their leg/bench dirs are recreated by the scripts. Clean restart 2026-12-16T20:34:09+01:00
+E11b driver start 2026-12-16T20:34:09+01:00 4a58032 lib /home/ubuntu/runs/e11/lib
+leg caseA25_e11m8 start 2026-12-16T20:34:09+01:00
+cpuguard: v4 start driver 3363202 sids [3363202] keep none 2026-12-16T20:34:11+0100
+cpuguard: free blocks [], reserved 0 cores; units 3363219:stop 3363582:stop 3363614:stop 2026-12-16T20:34:16+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363582:move0 2026-12-16T20:35:11+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T20:35:16+0100
+leg caseB_e11m8_10ms try 1 on idle block 0-3 2026-12-16T20:36:11+01:00
+leg caseB_e11m8_10ms start 2026-12-16T20:36:11+01:00
+bench M8 S_L 0.32177609331496937 2026-12-16T21:10:46+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363614:move4 2026-12-16T21:10:50+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T21:10:55+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363219:move0 3363582:move8 3363614:move12 2026-12-16T21:12:20+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T21:12:25+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T21:15:26+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363582:move8 2026-12-16T22:15:09+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T22:15:14+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363219:move0 2026-12-16T23:18:47+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T23:18:52+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363219:move0 2026-12-16T23:32:00+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T23:32:05+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T23:34:40+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363582:move8 2026-12-16T23:35:05+0100
+leg caseB_e11m8_10ms rc=0 2026-12-16T23:35:10+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T23:35:10+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T23:44:37+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T23:47:13+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3363219:move0 2026-12-16T23:47:18+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-16T23:47:23+0100
+leg caseA25_e11m8 rc=0 2026-12-16T23:47:26+01:00
+E11b driver done 2026-12-16T23:55:42+01:00
+cpuguard: no E2 process left, exit 2026-12-16T23:55:44+0100

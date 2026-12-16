@@ -1,0 +1,8 @@
+bench	M8		rc=1	2026-12-16T20:33:32+01:00
+bench	M8	0.32177609331496937	rc=0	2026-12-16T21:10:46+01:00
+budget	ref_B_e11m8	ratio 1.117; T>1500 K 0.953 	2026-12-16T21:12:59+01:00
+budget	ref_A_e11m8	ratio 0.521; T>1500 K 0.630 	2026-12-16T21:15:23+01:00
+budget	caseB_e11m8_10ms	ratio 0.144; T>1500 K 0.135 ratio 0.145; T>1500 K 0.135 	2026-12-16T23:44:37+01:00
+leg	caseB_e11m8_10ms	cleaned: removed 61 time dirs, kept processor*/0.06 2026-12-16T23:35:10+01:00	2026-12-16T23:44:37+01:00
+budget	caseA25_e11m8	ratio 0.008; T>1500 K 0.011 ratio 0.006; T>1500 K 0.008 	2026-12-16T23:55:42+01:00
+leg	caseA25_e11m8	cleaned: removed 72 time dirs, kept processor*/0.325 2026-12-16T23:47:26+01:00	2026-12-16T23:55:42+01:00
