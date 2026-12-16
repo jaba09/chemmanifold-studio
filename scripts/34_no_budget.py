@@ -7,7 +7,8 @@
 CASE_ASCII holds reconstructed ASCII time directories (T, p, the 22 ARC species, V in one of them; uniform/time for
 deltaT). For every cell with T >= --T-min at each time, the NO and NO2 source over one flow step dt is computed
   (a) with the MoE (CPUFastMoE.step, element projection; the same step the plug-in takes; for comma-separated
-      model dirs the mean of the members' projected Y, as the plug-in's `blend mean` ensemble), and
+      model dirs the mean of the members' projected Y, as the plug-in's `blend mean` ensemble; E11: a member dir
+      without moe.npz is loaded as an ANNBENCH net, chemmanifold.annbench.BenchSurrogate.step), and
   (b) with the ARC22 kernel (BDF at the cell's pressure, element projection),
 and summed mass-weighted: S = sum(rho V dY/dt) [kg/s], reported per metre of depth (2D case: / --depth).
 The shadow DI rows sample a few cells per (T, Z) bin, so their NO ratio is not mass-weighted; this budget is.
@@ -104,7 +105,12 @@ def main():
     else:
         vdir = [d for d in a.times + sorted(os.listdir(a.case)) if os.path.exists(f"{a.case}/{d}/V")]
         V = read_field(f"{a.case}/{vdir[0]}/V")
-    fast = [CPUFastMoE.load(os.path.join(m, "moe.npz")) for m in a.model.split(",")]
+    def member(m):   # E11: a member without moe.npz is an ANNBENCH net (bench.pt, chemmanifold.annbench), same step()
+        if os.path.exists(os.path.join(m, "moe.npz")):
+            return CPUFastMoE.load(os.path.join(m, "moe.npz"))
+        from chemmanifold.annbench import BenchSurrogate
+        return BenchSurrogate.load(m)
+    fast = [member(m) for m in a.model.split(",")]
     nox = [CPUFastMoE.load(os.path.join(m, "moe.npz")) for m in a.nox.split(",")] if a.nox else None
     kNO, kNO2 = sp.index("NO"), sp.index("NO2")
     res = {}
