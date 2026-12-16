@@ -454,3 +454,24 @@ EL-a **supported** (latent_eh Case B 10 ms: max shift 0.15 mm, HRR 0.917-1.028);
 0.55 mm, final HRR 1.026); EL-c not supported, not refuted (latent_eh Case A at 25 ms: hot |dT| 96.3 K rising from
 40.8 K, Vhot 0.808, hot NO 1.66x and rising); EL-d not supported, not refuted (resfilm_eh hot |dT| 33.0 K vs 26.3 K,
 HRR 0.72, Vhot 0.967).
+
+### ANNBENCH S9: latent_eh + NOx sub-model, Case A 25 ms (pre-registered 2026-12-16, before any S9 run; time = commit time)
+
+Javier (16 Dec 16:20 CET, paper thread): "Go ahead" to ens_latent_eh with the S7 NOx sub-model on Case A. Question:
+does the S7 sub-model stop the NO runaway of S8 latent_eh (hot NO 1.66x and rising at 25 ms, NO max 890 ppm, NO
+increment of the wrong sign), and does the flame drift (hot |dT| 41 -> 96 K) change with it (does NO feed back)?
+Setup: exactly the S8 latent_eh Case A leg (flame_ext 0.3 s -> 0.325 s, 8 ranks, FIXWALL, shadow DI, scoreA.py vs
+caseA_arc22_ctrl_fix_ascii at 0.305-0.325 s), model s6/ens/ens_latent_eh; only difference: library lib4 (S7 build,
+6141446: S6 C core with bench.elem_P + arc_noxsub; switch off byte-identical to lib3, S7 bitcheck) with
+`noxSubModel on`. The leg's on-load selftest (301 cases vs PyTorch, element head included) must pass. Script
+openfoam/annbench/s8/run_legA_s8.sh with CHEMLIB/NOXSUB support (copy: openfoam/annbench/s9/). Cores 0-7 (free at
+registration), nice 19, disk >= 5 GB, time dirs removed after scoring. Outputs /home/ubuntu/runs/annbench/s9.
+
+| ID | Prediction (metric, time) | Refuted if |
+| --- | --- | --- |
+| NX-a (primary) | hot-zone NO mean ratio (scoreA) at 0.325 s within 0.7-1.5, and not rising monotonically above 1.5 over 0.305-0.325 s | ratio > 2.0 or < 0.5 at 0.325 s |
+| NX-b | flame unchanged vs S8 latent_eh: hot mean abs dT, HRR ratio and Vhot ratio each within 10 % of S8 at 0.305 / 0.31 / 0.315 / 0.32 / 0.325 s (NO does not feed back) | any of them differs by > 25 % from S8 at any of these times |
+| NX-c | NO max at 0.325 s <= 506 ppm (2x ARC22 253 ppm; S8 890 ppm) | > 760 ppm (3x) |
+| NX-d | (reported) NO2 max, OH max/position, shadow DI fail and hot NO increment vs DI, wall time vs S8 (3 h 25 min) | - |
+
+Reading rule: NX-b supported -> the S8 Case A temperature drift of latent_eh is not caused by its NO runaway.
