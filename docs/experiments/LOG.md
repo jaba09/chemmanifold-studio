@@ -354,3 +354,24 @@ does not, weights other than equal come next, pre-registered separately.
 | E11-c RESULT | | Bench premixed phi 1.0: M4a S_L 0.2829 m/s, x -0.206 (M4b -0.079; E2f c0123 -0.045, and -0.045 again through the E11 lib; S4 ens_resfilm -0.116). | **Refuted** (abs(x) 0.206 > 0.20). |
 | E11-d RESULT | | Replicate M4b (c2, c3, f2, f3): Case A hot abs(dT) 18.3 / 23.3 / 25.7 / 26.4 / 26.0 K, slope 0.03 K/ms, Vhot >= 0.952 (0.953 at 25 ms), base shift 0 at 25 ms -> supported; Case B shift +0.05 ... +0.30 mm, flat from 7 ms, HRR 0.970-1.027 -> inconclusive (0.30 mm > 0.15 mm); bench x -0.079. M4a: A inconclusive, B refuted. | **Inconclusive** (the verdicts differ on both cases, but neither flips between supported and refuted). The two equal-weight draws differ more than either differs from its parents: the member draw decides Case B. |
 | E11-e RESULT | | Singles bench x: f0 -0.100, f1 -0.105, f2 -0.118, f3 -0.238 (mean abs(x) 0.140, sd 0.066). NO (w-nox 0): one-step on the ARC22 reference fields, hot source B / A: M4a 0.92x / 0.62x, M4b 0.99x / 0.64x (E9 1.02x / 0.47x). Own fields: Case A at 0.31 s M4a 0.0001x, M4b 0.11x (E9 0.016x); Case B at 10 ms M4a 0.12x, M4b 0.22x (E9 0.63x); Case B outlet NO M4a +8.3 %, M4b +22 % (E9 +4.3 %). Shadow DI NO ratio, all four legs FLAGGED: A 0.001 / 0.48, B -0.006 / 0.20 (M4a / M4b). Solver wall time: Case A 2.1 h each (E9 2.0 h), Case B 1.25 h / 1.15 h (E9 0.8 h). Run notes: ANNBENCH S8 held all cores 07:26-10:12 (8-15) and until 15:30 (0-7), and E11 used idle cores only (openfoam/e11/cpuguard.py --keep none). Both Case B legs first aborted (rc=1) because decomposePar segfaulted while the guard held it stopped. They were rerun unchanged once a block had been idle for 2 min (openfoam/e11/rerun_caseB.sh; failed copies in runs/e11/failed_legs_20261216). Lib checks: c0123 and ens_resfilm bit-identical to the E9 / S5 libs; mixed C ensemble vs Python member mean max abs(dY) 1.4e-13. | Reported. |
+
+## E11b 8-member mixed ensemble (pre-registered 2026-12-16 20:35 CET, before any run)
+
+Javier chose "8-member mix, all c0-c3 + f0-f3" on 2026-12-16 20:30 CET. E11 showed the equal 2 + 2 mix holds Case A
+in both draws (24.4 / 26.0 K, flat) but Case B depends on which members are drawn (M4a 1.20 mm, M4b 0.30 mm). E11b
+removes the draw: M8 = all E2f members c0..c3 + all ResNet-FiLM members f0..f3, blend mean, equal weights, member 0 = c0.
+Same lib (runs/e11/lib), models, legs, scorer (scripts/51_e11_score.py) and numerics as E11; Case B legs started only on
+an idle 4-core block (openfoam/e11/rerun_caseB.sh logic). Nothing is trained. Selftest as E11 (member 0 file on load,
+averaged ensemble vectors checked offline).
+
+Hypothesis H13' (the gain is the architecture mix, not the draw): with all members, Case A keeps the E11 gain and Case B
+sits no worse than the better E11 draw.
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E11b-a | H13' | Case A 25 ms (M8): hot \|dT\| <= 26.3 K at 25 ms, slope over 15-25 ms < 0.2 K/ms, Vhot >= 0.95 | hot \|dT\| >= 32.8 K (E9) or Vhot < 0.91 (E9) at any saved time |
+| E11b-b | H13' | Case B 10 ms (M8): front shift <= 0.30 mm (M4b) and HRR ratio 0.9-1.1 at every saved ms | front > 0.65 mm (ens_resfilm) at any saved ms, or HRR outside 0.8-1.2 |
+| E11b-c | H13' | bench (M8): ensemble \|x\| <= 0.10 | \|x\| > 0.20 |
+| E11b-d | (reported) | NO on own fields and one-step on reference fields; shadow DI; wall time per leg vs E11 | - |
+
+Between prediction and refutation threshold = inconclusive.
