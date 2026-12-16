@@ -427,7 +427,7 @@ S7: NS-a inconclusive (test-pair hot NO ratio 1.27; upper bound 1.63, baseline 0
 NS-e offline 442 us/state; WN-a **supported** (1.31); WN-b **refuted** (bench flames lost, S_L error 120 %); WN-c
 **refuted** (Case B 2 ms 2.60 mm, HRR 0.145).
 
-### ANNBENCH S8: long legs of the element-head ensembles (pre-registered 2026-12-16 07:35 CET, before any S8 run)
+### ANNBENCH S8: long legs of the element-head ensembles (pre-registered 2026-12-16 07:25 CET, commit 743eab7, before any S8 run)
 
 Javier (16 Dec 07:24 CET, decision card): "Yes, both networks, overnight" for Case B 10 ms and Case A 25 ms of the S6
 ensembles. Models: s6/ens/ens_latent_eh and s6/ens/ens_resfilm_eh (S6, a20eeab), library lib3 (2f78574, -arc; the
