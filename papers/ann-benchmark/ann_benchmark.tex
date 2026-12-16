@@ -653,6 +653,15 @@ Case~B. Route (b) learned NO offline (median per-pair error 0.39 against 0.83) b
 flame held, mixing layer extinguished, Case~B front 2.6~mm), as earlier NO-loss runs in the project had: NO cannot
 be forced into the main network through its loss without breaking it.
 
+The sub-model was finally applied to the element-conserving latent ODE in Case~A, the run where NO ran away (S9,
+pre-registered NX-a to NX-c, setup otherwise identical to S8). The runaway stopped: the hot-zone NO ratio rose to
+1.41 and levelled off (without the sub-model, 1.66 and rising), and the NO maximum stayed at 420--430~ppm from
+10~ms on (without, 890~ppm at 25~ms; ARC22 253~ppm). The hot-zone temperature error, heat release and hot volume
+stayed within 7\,\% of the run without the sub-model at every 5~ms (error 101~K at 25~ms against 96~K), so the
+temperature drift of this network is its own error and is not driven by NO. All three predictions were supported.
+The 1.4-fold NO overshoot is the same as in S7, and on the network's own states the sub-model limits NO rather than
+reproducing the ARC22 NO source (one-step hot-zone NO increment of the wrong sign). Wall time rose by 3\,\%.
+
 %% ------------------------------------------------------------------------------------------------------------
 \section{Discussion}
 \label{sec:discussion}
@@ -746,8 +755,9 @@ of the network, not a correction after the step. It is not sufficient for long w
 both element-conserving ensembles drift over 25~ms (latent ODE hot-zone error to 96~K with a NO runaway,
 ResNet-FiLM to 33~K with 28\,\% low heat release).
 \item NO is best handled outside the network: a NO loss inside it breaks the flame, while a post-step ARC22 NO
-sub-model corrects the slit-burner outlet NO ($+73\,\% \to -1.5\,\%$) without changing the flame, but still
-overshoots in hot burnt gas.
+sub-model corrects the slit-burner outlet NO ($+73\,\% \to -1.5\,\%$) and stops the NO runaway of the latent ODE in
+the non-premixed burner (peak 890 $\to$ 424~ppm) without changing the flame, but still overshoots in hot burnt gas
+by about 1.4 times.
 \item Offline single-step accuracy, reactor ignition and a first-order flame-speed estimate from test-set heat
 release do not predict closed-loop behaviour. Architecture choices for chemistry surrogates should be made with
 flame tests in the target solver.
