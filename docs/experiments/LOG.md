@@ -426,3 +426,24 @@ S7: NS-a inconclusive (test-pair hot NO ratio 1.27; upper bound 1.63, baseline 0
 10 ms outlet NO -1.5 %, flame unchanged); NS-d inconclusive (Case A hot NO ratio 1.39 at 25 ms, hot |dT| 26.0 K);
 NS-e offline 442 us/state; WN-a **supported** (1.31); WN-b **refuted** (bench flames lost, S_L error 120 %); WN-c
 **refuted** (Case B 2 ms 2.60 mm, HRR 0.145).
+
+### ANNBENCH S8: long legs of the element-head ensembles (pre-registered 2026-12-16 07:35 CET, before any S8 run)
+
+Javier (16 Dec 07:24 CET, decision card): "Yes, both networks, overnight" for Case B 10 ms and Case A 25 ms of the S6
+ensembles. Models: s6/ens/ens_latent_eh and s6/ens/ens_resfilm_eh (S6, a20eeab), library lib3 (2f78574, -arc; the
+S6 build). Legs exactly as S5 (725fe57): Case B 10 ms from the ARC22 caseB_smoke50 field at 50 ms to 60 ms, 4 ranks,
+covloop protocol, leg_gate.py; Case A 25 ms from flame_ext 0.3 s to 0.325 s, 8 ranks, FIXWALL, scoreA.py against
+caseA_arc22_ctrl_fix_ascii at 0.305 / 0.31 / 0.315 / 0.32 / 0.325 s; shadow DI as S5. Scripts openfoam/annbench/s8/
+= copies of the S5 scripts with case root /home/ubuntu/runs/annbench/s8/legs and lib3 (diffs: paths, library only).
+Cores: machine idle at registration; Case B legs on 0-3 / 4-7, resfilm_eh Case A on 8-15, latent_eh Case A on 0-7
+after both Case B legs (as S5). Disk >= 5 GB before each leg; time dirs removed after scoring (logs, anal/, gate,
+shadow, ASCII score fields kept). Comparison: S5 ens_resfilm (Case B 0.65 mm / HRR 1.017; Case A hot |dT| 26.3 K,
+Vhot 0.966 at 25 ms), S5 ens_moe, S4/S6 2 ms legs.
+
+| ID | Prediction (primary metric, time) | Refuted if |
+| --- | --- | --- |
+| EL-a | ens_latent_eh holds Case B 10 ms: max front shift (axis / x1 / 1.8 x1, leg_gate.py) <= 1 mm and HRR ratio >= 0.5 at every written time (0.1 ms) from 50 to 60 ms | shift > 1 mm or HRR < 0.5 at any written time |
+| EL-b | ens_resfilm_eh holds Case B 10 ms with max front shift <= 0.65 mm (S5 ens_resfilm) and final HRR 0.8-1.25 | shift > 1 mm or HRR < 0.5 at any written time |
+| EL-c | ens_latent_eh holds Case A 25 ms: at 0.325 s hot mean abs dT <= 50 K and Vhot ratio >= 0.8 | hot abs dT > 100 K or Vhot < 0.5 at 0.325 s |
+| EL-d | ens_resfilm_eh Case A 25 ms: hot mean abs dT at 0.325 s <= 26.3 K (S5 ens_resfilm) and Vhot >= 0.8 | hot abs dT > 40 K or Vhot < 0.8 at 0.325 s |
+| EL-e | (reported) per-ms shift / HRR, hot dT / HRR / Vhot / hot NO ratio at 5-25 ms, outlet NO (Case B), shadow DI fail and hot NO increment ratio, wall time, offline us/state | - |
