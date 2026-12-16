@@ -1,0 +1,53 @@
+This is BibTeX, Version 0.99d (TeX Live 2023/Debian)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: ann_benchmark.aux
+The style file: elsarticle-num.bst
+Database file #1: refs.bib
+Warning--empty pages in chen2018node
+Warning--empty pages in perez2018film
+Warning--empty pages in tancik2020fourier
+Warning--empty pages in vaswani2017attention
+Warning--empty pages in ke2017lightgbm
+Warning--empty pages in lakshminarayanan2017ensembles
+You've used 20 entries,
+            2952 wiz_defined-function locations,
+            777 strings with 8827 characters,
+and the built_in function-call counts, 6139 in all, are:
+= -- 535
+> -- 248
+< -- 7
++ -- 96
+- -- 76
+* -- 426
+:= -- 856
+add.period$ -- 20
+call.type$ -- 20
+change.case$ -- 21
+chr.to.int$ -- 0
+cite$ -- 26
+duplicate$ -- 188
+empty$ -- 708
+format.name$ -- 96
+if$ -- 1570
+int.to.chr$ -- 0
+int.to.str$ -- 20
+missing$ -- 19
+newline$ -- 68
+num.names$ -- 20
+pop$ -- 139
+preamble$ -- 1
+purify$ -- 0
+quote$ -- 0
+skip$ -- 408
+stack$ -- 0
+substring$ -- 293
+swap$ -- 26
+text.length$ -- 7
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 0
+warning$ -- 6
+while$ -- 44
+width$ -- 22
+write$ -- 173
+(There were 6 warnings)

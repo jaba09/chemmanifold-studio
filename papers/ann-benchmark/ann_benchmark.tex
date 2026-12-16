@@ -57,7 +57,8 @@ In longer runs ResNet-FiLM was the only ensemble to hold both flows: the slit bu
 0.65~mm) and a non-premixed burner for 25~ms (hot-zone temperature error flat at 25--26~K), where the mixture of
 experts collapsed (error rising to 356~K, hot volume falling to 36\,\%). Building element conservation into the network
 output turned the latent ODE from the worst flow model into the one with the smallest slit-burner front shift
-(0.15~mm), while its test-set error rose by 19\,\%. We recommend that architecture choices for chemistry surrogates
+(0.15~mm, flat over 10~ms), while its test-set error rose by 19\,\%; in the non-premixed burner, however, both
+element-conserving ensembles drifted over 25~ms. We recommend that architecture choices for chemistry surrogates
 be made with cheap one-dimensional flame tests in the target solver, followed by long legs, not with test-set error,
 and that element conservation be built into the network rather than imposed after the step.
 \end{abstract}
@@ -596,8 +597,44 @@ and the mixing layer and has the smallest Case~B front shift of any ensemble in 
 improves slightly. The predictions that the latent ODE would hold the bench flames (EH-a), pass Case~B (EH-b), and
 that ResNet-FiLM would not get worse (EH-c) were supported. The prediction that the constraint would cost little
 offline (EH-d) was refuted for the latent ODE: its test-pair error rose by 19\,\%. The same change thus made the
-latent ODE worse offline and far better in the flow, a further instance of the paper's main finding. The long legs
-of S5 have not yet been run for these ensembles \todo{add if run}.
+latent ODE worse offline and far better in the flow, a further instance of the paper's main finding.
+
+The long legs of S5 were then run for both ensembles, with new pre-registered predictions (EL-a to EL-d, same pass
+rules as S5; Table~\ref{tab:s8}). In Case~B over 10~ms both pass. The latent ODE's front shift stays flat at
+0.10--0.15~mm throughout (heat-release ratio 0.92--1.03), the smallest of any surrogate in this work, including the
+four-member MoE ensemble of earlier COVLOOP work (0.25~mm); ResNet-FiLM's shift grows steadily to 0.55~mm (S5,
+without the constraint: 0.65~mm). EL-a and EL-b were supported. In Case~A over 25~ms neither ensemble is stable.
+ResNet-FiLM keeps the flame base and hot volume of ARC22 but its hot-zone error rises from 25.6 to 33.0~K and its
+heat release is 28--35\,\% low, worse than without the constraint (flat 25--26~K, ratio 0.93--0.95). The latent ODE
+keeps 81\,\% of the hot volume and 0.87 of the heat release, but its hot-zone error grows almost linearly to
+96~K and its hot-zone NO runs away after 15~ms (ratio 1.66 at 25~ms, maximum 890~ppm against 253~ppm); the NO
+sub-model of S7 was not used. Both Case~A predictions (EL-c, EL-d) were inconclusive: the errors exceeded the
+predicted values but stayed below the refutation thresholds, and were still rising. Built-in conservation thus fixes
+the short-window failure of the latent ODE and gives the most accurate premixed front, but it does not make either
+network stable over 25~ms in the non-premixed burner. Neither network forms NO in the flame (hot-zone NO increment
+0.06 and 0.015 of direct integration in Case~B); outlet NO close to ARC22 is carried in from the inflow and the
+initial field.
+
+\begin{table}[t]
+\def\baselinestretch{1}\centering
+\caption{S8: long legs of the element-conserving ensembles, compared with ResNet-FiLM without the constraint (S5).
+Case~B: largest front shift and heat-release ratio over 10~ms. Case~A: hot-zone mean $|\Delta T|$, heat-release
+ratio, hot-volume ratio and hot-zone NO ratio at 25~ms after the start (values at 5~ms in brackets).}
+\label{tab:s8}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Case~B 10~ms} & \multicolumn{4}{c}{Case~A 25~ms} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Ensemble & shift (mm) & HRR ratio & $|\Delta T|$ (K) & HRR ratio & hot volume & NO ratio \\
+\midrule
+Latent ODE, element head & 0.15 & 0.92--1.03 & 96.3 (40.8) & 0.87 & 0.81 (0.93) & 1.66 (0.97) \\
+ResNet-FiLM, element head & 0.55 & 0.82--1.05 & 33.0 (25.6) & 0.72 (0.65) & 0.97 & 0.59 (0.91) \\
+ResNet-FiLM (S5) & 0.65 & 0.92--1.02 & 26.3 (25.3) & 0.95 (0.93) & 0.97 & 0.73 (0.92) \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \subsection{S7: NO}
 Two routes were tested on ResNet-FiLM. (a) A NO sub-model: after each network step the N species (NO, NO$_2$,
@@ -641,7 +678,10 @@ ResNet-FiLM.
 Hypothesis 1 was tested directly (Sec.~\ref{sec:follow}): with element conservation built into the network the
 latent ODE holds every flame, so the element imbalance of its raw increments, and the large correction it
 required after each step, was the cause of its failure. Hypotheses 2 and 3 are not needed to explain the S4
-result, although the latent dimension (8, 12, 16) remains untested.
+result, although the latent dimension (8, 12, 16) remains untested. The long legs (Table~\ref{tab:s8}) show that
+hypothesis 1 explains only the short-window failure: with conservation built in, the latent ODE's Case~A error still
+grows steadily, which is consistent with hypothesis 2, slow drift of a learned vector field in states the data do
+not cover.
 
 \subsection{The shared 12\,\% flame-speed deficit}
 \label{sec:shared}
@@ -701,8 +741,10 @@ per state, 2.3 times faster than the mixture of experts). It is our recommended 
 \item A learned router (MoE) gives no advantage over a dense network of the same size, offline or in the flow.
 \item The latent ODE's failure was caused by the element imbalance of its raw increments: with conservation built
 into the network output (a fixed projection) it holds every flame and has the smallest slit-burner front shift of
-all ensembles, although its test-set error rises by 19\,\%. Conservation should be part of the network, not a
-correction after the step.
+all ensembles (0.15~mm, flat over 10~ms), although its test-set error rises by 19\,\%. Conservation should be part
+of the network, not a correction after the step. It is not sufficient for long windows: in the non-premixed burner
+both element-conserving ensembles drift over 25~ms (latent ODE hot-zone error to 96~K with a NO runaway,
+ResNet-FiLM to 33~K with 28\,\% low heat release).
 \item NO is best handled outside the network: a NO loss inside it breaks the flame, while a post-step ARC22 NO
 sub-model corrects the slit-burner outlet NO ($+73\,\% \to -1.5\,\%$) without changing the flame, but still
 overshoots in hot burnt gas.
