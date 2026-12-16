@@ -1,0 +1,4 @@
+legB	ens_resfilm_eh	max front shift 0.55 mm, final HRR ratio 1.026 -> GATE PASS	2026-12-16T09:43:43+01:00
+legA	ens_resfilm_eh	end 2026-12-16T10:11:40+01:00 rc=0	2026-12-16T10:11:47+01:00
+legB	ens_latent_eh	max front shift 0.15 mm, final HRR ratio 0.938 -> GATE PASS	2026-12-16T12:04:45+01:00
+legA	ens_latent_eh	end 2026-12-16T15:30:03+01:00 rc=0	2026-12-16T15:30:11+01:00

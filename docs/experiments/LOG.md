@@ -447,3 +447,10 @@ Vhot 0.966 at 25 ms), S5 ens_moe, S4/S6 2 ms legs.
 | EL-c | ens_latent_eh holds Case A 25 ms: at 0.325 s hot mean abs dT <= 50 K and Vhot ratio >= 0.8 | hot abs dT > 100 K or Vhot < 0.5 at 0.325 s |
 | EL-d | ens_resfilm_eh Case A 25 ms: hot mean abs dT at 0.325 s <= 26.3 K (S5 ens_resfilm) and Vhot >= 0.8 | hot abs dT > 40 K or Vhot < 0.8 at 0.325 s |
 | EL-e | (reported) per-ms shift / HRR, hot dT / HRR / Vhot / hot NO ratio at 5-25 ms, outlet NO (Case B), shadow DI fail and hot NO increment ratio, wall time, offline us/state | - |
+
+### ANNBENCH S8 results (16 Dec 2026 15:30 CET, results/annbench/s8/summary.md)
+
+EL-a **supported** (latent_eh Case B 10 ms: max shift 0.15 mm, HRR 0.917-1.028); EL-b **supported** (resfilm_eh
+0.55 mm, final HRR 1.026); EL-c not supported, not refuted (latent_eh Case A at 25 ms: hot |dT| 96.3 K rising from
+40.8 K, Vhot 0.808, hot NO 1.66x and rising); EL-d not supported, not refuted (resfilm_eh hot |dT| 33.0 K vs 26.3 K,
+HRR 0.72, Vhot 0.967).

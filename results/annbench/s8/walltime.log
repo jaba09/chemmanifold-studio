@@ -1,0 +1,14 @@
+S8 start 2026-12-16T07:26:05+01:00 743eab7
+legB caseB_ab_ens_latent_eh_10ms start 2026-12-16T07:26:05+01:00
+legB caseB_ab_ens_resfilm_eh_10ms start 2026-12-16T07:26:07+01:00
+legA caseA25_ab_ens_resfilm_eh start 2026-12-16T07:26:09+01:00
+legB caseB_ab_ens_resfilm_eh_10ms rc=0 2026-12-16T09:43:41+01:00
+cleanleg caseB_ab_ens_resfilm_eh_10ms: removed 501 time dirs, kept processor*/0.06 2026-12-16T09:43:50+01:00
+legA caseA25_ab_ens_resfilm_eh rc=0 2026-12-16T10:11:40+01:00
+cleanleg caseA25_ab_ens_resfilm_eh: removed 85 time dirs, kept processor*/0.325 2026-12-16T10:11:49+01:00
+legB caseB_ab_ens_latent_eh_10ms rc=0 2026-12-16T12:04:43+01:00
+cleanleg caseB_ab_ens_latent_eh_10ms: removed 501 time dirs, kept processor*/0.06 2026-12-16T12:04:52+01:00
+legA caseA25_ab_ens_latent_eh start 2026-12-16T12:04:52+01:00
+legA caseA25_ab_ens_latent_eh rc=0 2026-12-16T15:30:03+01:00
+cleanleg caseA25_ab_ens_latent_eh: removed 85 time dirs, kept processor*/0.325 2026-12-16T15:30:13+01:00
+S8 done 2026-12-16T15:30:13+01:00
