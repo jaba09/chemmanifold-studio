@@ -24,6 +24,11 @@ Verdict rules (LOG E11; where the wording leaves a choice, the stricter reading 
         (supported <-> refuted); otherwise inconclusive.
   E11-e reported.
 Writes e11_caseA.csv, e11_caseB.csv, e11_bench.csv, e11_metrics.json, e11_verdicts.csv.
+
+E11b (LOG "E11b 8-member mixed ensemble", pre-registered 4a58032): `--e11b [OUT_DIR=results/e11b]` adds the M8 ensemble
+(label e11m8, bench M8) to the same tables and writes e11b_*.csv/json with the E11b verdicts:
+  E11b-a = the E11-a rule on e11m8; E11b-b = the E11-b rule with the prediction front <= 0.30 mm (M4b) instead of
+  0.15 mm (refuted if > 0.65 mm or HRR outside 0.8-1.2); E11b-c = the E11-c rule on M8; E11b-d reported.
 """
 import glob, importlib.util, json, os, re, sys
 from pathlib import Path
@@ -34,7 +39,8 @@ _s = importlib.util.spec_from_file_location("e9s", ROOT / "scripts" / "47_e9_lon
 e9 = importlib.util.module_from_spec(_s); _s.loader.exec_module(e9)
 X = "/home/ubuntu/runs/e11"; S5 = "/home/ubuntu/runs/annbench/s5/legs"; SL_REF = 0.356314
 X_E2F = {"c0123": -0.045}
-LABS = ("e11a", "e11b", "e9")
+E11B = "--e11b" in sys.argv
+LABS = ("e11a", "e11b", "e11m8", "e9") if E11B else ("e11a", "e11b", "e9")
 
 
 def bench_x(name):
@@ -104,23 +110,25 @@ def verdict_a(g, lab):
     return "refuted" if ref else ("supported" if sup else "inconclusive")
 
 
-def verdict_b(g, lab):
+def verdict_b(g, lab, pred=0.15):
     if g(f"B_{lab}_axis_shift_10ms") is None:
         return "pending"
     ref = g(f"B_{lab}_max_abs_axis_shift") > 0.65 or g(f"B_{lab}_hrr_min") < 0.8 or g(f"B_{lab}_hrr_max") > 1.2
-    sup = g(f"B_{lab}_max_abs_axis_shift") <= 0.15 and g(f"B_{lab}_hrr_min") >= 0.9 and g(f"B_{lab}_hrr_max") <= 1.1
+    sup = g(f"B_{lab}_max_abs_axis_shift") <= pred and g(f"B_{lab}_hrr_min") >= 0.9 and g(f"B_{lab}_hrr_max") <= 1.1
     return "refuted" if ref else ("supported" if sup else "inconclusive")
 
 
 def main():
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "results" / "e11"); out.mkdir(parents=True, exist_ok=True)
+    args = [a for a in sys.argv[1:] if a != "--e11b"]
+    out = Path(args[0] if args else ROOT / "results" / ("e11b" if E11B else "e11")); out.mkdir(parents=True, exist_ok=True)
+    pre = "e11b" if E11B else "e11"
     A = pd.DataFrame(sum((e9.caseA(l) for l in LABS), []) + caseA_s5())
     B = pd.DataFrame(sum((e9.caseB(l) for l in LABS), []) + caseB_s5())
     if len(A):
         A["base_rel"] = A.base_mm / A.base_ctrl_mm - 1; A["base_shift_mm"] = A.base_mm - A.base_ctrl_mm
-    A.to_csv(out / "e11_caseA.csv", index=False); B.to_csv(out / "e11_caseB.csv", index=False)
-    Bn = pd.DataFrame([{"model": n, "x": bench_x(n)} for n in ("M4a", "M4b", "f0", "f1", "f2", "f3", "c0123_ctrl")])
-    Bn.to_csv(out / "e11_bench.csv", index=False)
+    A.to_csv(out / f"{pre}_caseA.csv", index=False); B.to_csv(out / f"{pre}_caseB.csv", index=False)
+    Bn = pd.DataFrame([{"model": n, "x": bench_x(n)} for n in ("M4a", "M4b") + (("M8",) if E11B else ()) + ("f0", "f1", "f2", "f3", "c0123_ctrl")])
+    Bn.to_csv(out / f"{pre}_bench.csv", index=False)
     M = {}
     for lab in LABS + ("s5_resfilm",):
         a = A[A.model == lab] if len(A) else A
@@ -145,7 +153,7 @@ def main():
     fx = [M.get(f"x_f{i}") for i in range(4)]
     if all(v is not None for v in fx):
         M["x_f_meanabs"] = float(np.mean(np.abs(fx))); M["x_f_sd"] = float(np.std(fx, ddof=1))
-    for lab in ("e11a", "e11b", "e9"):
+    for lab in LABS:
         d = e9.bj(f"caseA25_{lab}")
         if d and "0.31" in d:
             M[f"NO_{lab}_A_own_hot_ratio_0.31"] = d["0.31"]["S_NO_moe_hot"] / d["0.31"]["S_NO_arc_hot"]
@@ -158,7 +166,7 @@ def main():
             d = e9.bj(f"ref_{c}_{lab}")
             if d and t in d:
                 M[f"NO_{lab}_ref{c}_hot_ratio"] = d[t]["S_NO_moe_hot"] / d[t]["S_NO_arc_hot"]
-    for lab in ("e11a", "e11b"):
+    for lab in [l for l in LABS if l != "e9"]:
         for leg in (f"caseA25_{lab}", f"caseB_{lab}_10ms"):
             M[f"wall_h_{leg}"] = walltime(leg); M[f"shadow_{leg}"] = shadow(leg)
     g = M.get; V = []
@@ -178,6 +186,21 @@ def main():
                 f"E9 {f3(g('B_e9_max_abs_axis_shift'), '.3f')}, S5 resfilm {f3(g('B_s5_resfilm_max_abs_axis_shift'), '.3f')}), HRR "
                 f"{g(f'B_{lab}_hrr_min'):.3f}-{g(f'B_{lab}_hrr_max'):.3f} (E9 {f3(g('B_e9_hrr_min'), '.3f')}-{f3(g('B_e9_hrr_max'), '.3f')}, "
                 f"S5 {f3(g('B_s5_resfilm_hrr_min'), '.3f')}-{f3(g('B_s5_resfilm_hrr_max'), '.3f')}), {g(f'B_{lab}_n_ms')} saved ms")
+    if E11B:
+        vm_a, vm_b = verdict_a(g, "e11m8"), verdict_b(g, "e11m8", pred=0.30)
+        M["verdict_A_e11m8"], M["verdict_B_e11m8"] = vm_a, vm_b
+        V.append(("E11b-a", vm_a, txtA("e11m8") + f"; M4a {va}, M4b {va_b}" if vm_a != "pending" else ""))
+        V.append(("E11b-b", vm_b, txtB("e11m8") + f"; M4a max abs {f3(g('B_e11a_max_abs_axis_shift'), '.3f')} ({vb}), M4b "
+                  f"{f3(g('B_e11b_max_abs_axis_shift'), '.3f')} ({vb_b})" if vm_b != "pending" else ""))
+        if g("x_M8") is None:
+            V.append(("E11b-c", "pending", ""))
+        else:
+            x = abs(g("x_M8"))
+            V.append(("E11b-c", "refuted" if x > 0.20 else ("supported" if x <= 0.10 else "inconclusive"),
+                      f"M8 bench x {g('x_M8'):+.3f} (M4a {f3(g('x_M4a'))}, M4b {f3(g('x_M4b'))}; E2f c0123 {X_E2F['c0123']:+.3f}; S4 ens_resfilm -0.116)"))
+        d = "; ".join(f"{k} {v:.3g}" for k, v in M.items() if k.startswith("NO_"))
+        d += "; " + "; ".join(f"{k} {v}" for k, v in M.items() if k.startswith(("wall_h_", "shadow_")))
+        V.append(("E11b-d", "reported", d))
     V.append(("E11-a", va, txtA("e11a") if va != "pending" else ""))
     V.append(("E11-b", vb, txtB("e11a") if vb != "pending" else ""))
     if g("x_M4a") is None:
@@ -200,8 +223,8 @@ def main():
     d += "; " + "; ".join(f"{k} {v:.3g}" for k, v in M.items() if k.startswith("NO_"))
     d += "; " + "; ".join(f"{k} {v}" for k, v in M.items() if k.startswith(("wall_h_", "shadow_")))
     V.append(("E11-e", "reported", d))
-    json.dump(M, open(out / "e11_metrics.json", "w"), indent=1)
-    with open(out / "e11_verdicts.csv", "w") as fh:
+    json.dump(M, open(out / f"{pre}_metrics.json", "w"), indent=1)
+    with open(out / f"{pre}_verdicts.csv", "w") as fh:
         fh.write("id,verdict,numbers\n")
         for r in V:
             fh.write(f"{r[0]},{r[1]},\"{r[2]}\"\n")
