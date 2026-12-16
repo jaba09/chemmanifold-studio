@@ -313,3 +313,36 @@ Two hypotheses, each read against its own pair:
 | E10b-a RESULT | | Case B 0.05 -> 0.06 s, b0123: axis front shift +0.05 / +0.10 / +0.20 / +0.30 / +0.45 / +0.55 / +0.55 mm at 1 / 2 / 4 / 5 / 7 / 9 / 10 ms, a steady drift (max over 3 x 0.55 mm); HRR ratio 0.913-1.017 (min 0.913 at 2 ms). Bench premixed phi 1.0: b0123 S_L 0.2849 m/s, x -0.200. E10 a0123: +2.85 mm, HRR 0.090-0.876, x -0.133; E9 c0123: +0.05 mm, HRR 1.005-1.033; E2f x -0.045. The flame is kept (H12 partly holds: removal of D6 pairs was what lost Case B in E10), but the drift equals the E2 BASE level (0.55 mm) and the bench is worse than E10 and E2f. results/e10b. | **Not supported** (shift 0.55 mm and abs(x) 0.200 miss the support limits 0.15 mm / 0.10; shift 0.55 mm is not > 0.55 mm and HRR stays within 0.8-1.2, so not refuted; the automatic score of 912a034 said "refuted" only through float noise 0.5500000000000003 > 0.55, fixed in scripts/50). |
 | E10b-b RESULT | | Case A FIXWALL, b0123 vs ARC22 control: hot abs(dT) 21.7 / 31.3 / 40.8 / 200.9 / 455.6 K at 5 / 10 / 15 / 20 / 25 ms (slope 41.5 K/ms over 15-25 ms); Vhot ratio 0.976 / 0.954 / 0.925 / 0.731 / 0.404; flame base +0.25 / +0.50 / +0.50 / +1.25 / +1.75 mm; Tmax 1992 vs 2111 K at 25 ms. The flame holds to 15 ms (close to E9) and then extinguishes progressively, more slowly than E10 (Vhot 0.061 at 25 ms). E9 c0123: 32.8 K, Vhot 0.910, base +0.25 mm. results/e10b. | **Refuted** (hot abs(dT) 455.6 K >= 32.8 K; Vhot 0.404 < 0.91 from 20 ms). Case A data added on top of D6 does not help Case A (H11' refuted). |
 | E10b-c RESULT | | Singles bench x: b0 -0.317 (c0 +0.060, a0 -0.126), b1 -0.403 (c1 -0.279, a1 -0.307), b2 -0.081 (c2 -0.028, a2 -0.102), b3 -0.160 (c3 -0.078, a3 -0.166); mean abs(x) 0.240 vs E10 0.175 vs E2f 0.111; all four slower than their E2f pairs, b0/b1 also clearly slower than their E10 pairs. Case B 2 ms legs (leg_gate): b0 0.40 mm / HRR 0.786 FAIL, b1 0.30 / 0.844 PASS, b2 0.15 / 0.954 PASS, b3 0.25 / 0.955 PASS, b0123 0.20 / 0.913 PASS (E10 a0123 0.35 / 0.820). NO (w-nox 0): one-step on ARC22 reference fields hot source B 1.12x, A 0.54x (E10 1.11x / 0.55x, E9 1.02x / 0.47x); Case A own fields 0.055x at 0.31 s (E10 0.045x, E9 0.016x); Case B own fields at 10 ms 0.72x, outlet NO +3.1 % (E9 0.63x, +4.3 %). Run notes: the first b0123 legs (04:50) aborted at start because the ensemble dir lacked its selftest file (driver bug, fixed 09b6c7f, recipe and models unchanged); all three b0123 legs were rerun from 07:46 (failed copies kept in runs/e10b/failed_legs_20261215). | Reported. |
+
+## E11 mixed-architecture ensemble (pre-registered 2026-12-16 07:45 CET, before any run)
+
+Javier said "Go ahead" on 2026-12-16 07:24 CET to the write-up's suggested direction 2 (mixed ensemble). Three data
+changes in a row (E8, E10, E10b) made the models worse, so E11 changes no data and trains nothing. It combines models
+that already exist:
+- E2f MoE members c0..c3 (D6, recipe_D6_conv, seeds 1000-1003; E9: Case B 10 ms front <= 0.05 mm, Case A 25 ms hot
+  |dT| 32.8 K growing, Vhot 0.91);
+- ANNBENCH S3 ResNet-FiLM members f0..f3 (`bench_resfilm`, D6 90 % split, seeds 1000-1003; S5 ens_resfilm: Case B
+  10 ms front 0.65 mm, HRR 1.02, Case A 25 ms hot |dT| 26.3 K flat, Vhot 0.97).
+
+Hypothesis H13: the two architectures fail in different places (MoE slowly loses the Case A flame; ResNet-FiLM lets
+the Case B front drift), so their errors are partly independent and a mean blend keeps the strength of each.
+
+Models (blend mean, equal weights, member 0 = an E2f member so T is solved with the same NASA tables as E9):
+- M4a = c0, c1, f0, f1 (primary; members taken by seed order, not by their scores);
+- M4b = c2, c3, f2, f3 (replicate).
+Plug-in: chemmanifold_core.c from ANNBENCH (fdc88fb: `bench_resfilm` arch + silu overflow guard) merged into this
+branch; nothing else changes (noxModel off, projection default). Selftest vectors for each mixed ensemble are written
+before the legs; the on-load selftest must pass. Legs exactly as E9: Case B 0.05 -> 0.06 s (4 ranks), Case A 25 ms
+FIXWALL (8 ranks, saves every 2.5 ms), bench premixed phi 1.0 at COVLOOP numerics, NO budgets as E9.
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E11-a | H13 | Case A 25 ms (M4a): hot \|dT\| <= 26.3 K at 25 ms (ens_resfilm), slope over 15-25 ms < 0.2 K/ms, Vhot >= 0.95 | hot \|dT\| >= 32.8 K (E9) or Vhot < 0.91 (E9) at any saved time |
+| E11-b | H13 | Case B 10 ms (M4a): front shift <= 0.15 mm and HRR ratio 0.9-1.1 at every saved ms | front > 0.65 mm (ens_resfilm) at any saved ms, or HRR outside 0.8-1.2 |
+| E11-c | H13 | bench (M4a): ensemble \|x\| <= 0.10 | \|x\| > 0.20 |
+| E11-d | replicate | M4b gets the same verdicts as M4a on E11-a and E11-b | a verdict flips (supported <-> refuted) |
+| E11-e | (reported) | Case A/B NO on own fields and one-step on reference fields; shadow DI; members' bench x for f0..f3; wall time per leg | - |
+
+Between the prediction and the refutation threshold = inconclusive. If E11-a and E11-b both hold, the next test is
+whether the gain is the architecture mix or only larger diversity (M4 of two MoE recipes); if Case A holds but Case B
+does not, weights other than equal come next, pre-registered separately.

@@ -27,7 +27,8 @@
 #define CM_LN_EPS 1e-5     /* torch.nn.LayerNorm default */
 #define CM_MAX_FEAT (CM_MAX_SPECIES + 1)
 
-enum { ARCH_RESNET = 1, ARCH_NODE = 2, ARCH_MOE = 3 };
+enum { ARCH_RESNET = 1, ARCH_NODE = 2, ARCH_MOE = 3, ARCH_BLAT = 4, ARCH_BRES = 5 };
+#define CM_BENCH_MAX_LATENT 32
 #define CM_MOE_MAX_K 16
 #define CM_MOE_MAX_LAYERS 6
 #define CM_MOE_MAX_PCA 16
@@ -68,6 +69,15 @@ struct cm_model {
     double moe_tau, moe_disc, moe_pos, moe_bc_floor, moe_ldt_mu, moe_ldt_sd;
     const double *moe_x_mu, *moe_x_sd, *moe_pca_mean, *moe_pca_U, *moe_tau_pca;  /* F, F, K x F, K x npc x F, K */
     cm_linear moe_r0, moe_r1, moe_e[CM_MOE_MAX_K][CM_MOE_MAX_LAYERS];
+
+    /* ANN benchmark (chemmanifold/annbench.py): "bench_latent" (latent ODE, Box-Cox feature increment) and
+       "bench_resfilm" (dt-FiLM residual net, standardised rate output); both give dY, then projection + T */
+    int b_d, b_nsub, b_nblocks;
+    double b_bc_floor, b_ldt_mu, b_ldt_sd, b_dt_max;
+    const double *b_x_mu, *b_x_sd, *b_R_mu, *b_R_sd, *b_logk;
+    cm_linear b_enc[3], b_fld[3], b_dec[3];
+    cm_linear b_inp, b_out, b_film[8], b_l1[8], b_l2[8];
+    const double *b_lnw[8], *b_lnb[8];
 
     /* OOD data */
     int has_ood;
@@ -341,6 +351,65 @@ cm_model *cm_load(const char *path, char *err, int errlen)
                 snprintf(name, sizeof name, "moe.e%d.%d", kk, j);
                 linear(m, &m->moe_e[kk][j], name, n_out, n_in, err, errlen, &ok);
             }
+    } else if (strcmp(m->arch_name, "bench_latent") == 0 || strcmp(m->arch_name, "bench_resfilm") == 0) {
+        const int Fb = Ns + 1;
+        m->b_bc_floor = get_scalar(m, "bench.bc_floor", 1e-10);
+        m->b_ldt_mu = get_scalar(m, "bench.ldt_mu", -4.0);
+        m->b_ldt_sd = get_scalar(m, "bench.ldt_sd", 1.0);
+        m->b_dt_max = get_scalar(m, "bench.dt_max", m->dt_max);
+        m->b_x_mu = get(m, "bench.x_mu", Fb, err, errlen, &ok);
+        m->b_x_sd = get(m, "bench.x_sd", Fb, err, errlen, &ok);
+        m->b_R_mu = get(m, "bench.R_mu", Ns, err, errlen, &ok);
+        m->b_R_sd = get(m, "bench.R_sd", Ns, err, errlen, &ok);
+        H = m->hidden = (int)get_scalar(m, "bench.hidden", 0);
+        if (H <= 0 || H > CM_MAX_HIDDEN) {
+            snprintf(err, errlen, "bad bench hidden size %d", H);
+            cm_free(m);
+            return NULL;
+        }
+        if (m->arch_name[6] == 'l') {
+            int d;
+            m->arch = ARCH_BLAT;
+            d = m->b_d = (int)get_scalar(m, "bench.latent", 0);
+            m->b_nsub = (int)get_scalar(m, "bench.n_sub", 4);
+            if (d <= 0 || d > CM_BENCH_MAX_LATENT || m->b_nsub <= 0) {
+                snprintf(err, errlen, "bad bench latent size (latent %d, substeps %d)", d, m->b_nsub);
+                cm_free(m);
+                return NULL;
+            }
+            m->b_logk = get(m, "bench.core.logk", d, err, errlen, &ok);
+            linear(m, &m->b_enc[0], "bench.core.enc.0", H, Fb, err, errlen, &ok);
+            linear(m, &m->b_enc[1], "bench.core.enc.2", H, H, err, errlen, &ok);
+            linear(m, &m->b_enc[2], "bench.core.enc.4", d, H, err, errlen, &ok);
+            linear(m, &m->b_fld[0], "bench.core.field.0", H, d, err, errlen, &ok);
+            linear(m, &m->b_fld[1], "bench.core.field.2", H, H, err, errlen, &ok);
+            linear(m, &m->b_fld[2], "bench.core.field.4", d, H, err, errlen, &ok);
+            linear(m, &m->b_dec[0], "bench.core.dec.0", H, d, err, errlen, &ok);
+            linear(m, &m->b_dec[1], "bench.core.dec.2", H, H, err, errlen, &ok);
+            linear(m, &m->b_dec[2], "bench.core.dec.4", Ns, H, err, errlen, &ok);
+        } else {
+            m->arch = ARCH_BRES;
+            m->b_nblocks = (int)get_scalar(m, "bench.n_blocks", 0);
+            if (m->b_nblocks <= 0 || m->b_nblocks > 8) {
+                snprintf(err, errlen, "bad bench resfilm blocks %d", m->b_nblocks);
+                cm_free(m);
+                return NULL;
+            }
+            linear(m, &m->b_inp, "bench.core.inp", H, Fb + 1, err, errlen, &ok);
+            linear(m, &m->b_out, "bench.core.out", Ns, H, err, errlen, &ok);
+            for (i = 0; i < m->b_nblocks; i++) {
+                snprintf(name, sizeof name, "bench.core.blocks.%d.film", i);
+                linear(m, &m->b_film[i], name, 2 * H, 1, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.blocks.%d.l1", i);
+                linear(m, &m->b_l1[i], name, H, H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.blocks.%d.l2", i);
+                linear(m, &m->b_l2[i], name, H, H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.blocks.%d.norm.weight", i);
+                m->b_lnw[i] = get(m, name, H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.blocks.%d.norm.bias", i);
+                m->b_lnb[i] = get(m, name, H, err, errlen, &ok);
+            }
+        }
     } else {
         snprintf(err, errlen, "unknown architecture '%s'", m->arch_name);
         cm_free(m);
@@ -567,7 +636,8 @@ static double inv_boxcox(double y, double lam)
 /* ------------------------------------------------------------------------------------------ */
 /* networks                                                                                   */
 
-static double silu(double x) { return x / (1.0 + exp(-x)); }
+/* x < -700: exp(-x) would overflow (inf, SIGFPE under FOAM_SIGFPE); silu -> 0 there, identical elsewhere */
+static double silu(double x) { return x < -700.0 ? 0.0 : x / (1.0 + exp(-x)); }
 
 static void apply(const cm_linear *L, const double *x, double *y, int act)
 {
@@ -755,6 +825,86 @@ static void moe_rate(const cm_model *m, const double *Y, double T, double dt, do
 
 static int cm_finite(double x) { return x == x && x < 1e300 && x > -1e300; }
 
+/* ---- ANN benchmark cores (chemmanifold/annbench.py; same maths as BenchNet in float64) ---- */
+static void bench_mlp3(const cm_linear *L, const double *x, double *y)
+{
+    double a[CM_MAX_HIDDEN], b[CM_MAX_HIDDEN];
+    apply(&L[0], x, a, 1);
+    apply(&L[1], a, b, 1);
+    apply(&L[2], b, y, 0);
+}
+
+static double bench_inv_bc(const cm_model *m, double b)
+{
+    double base = m->lam * b + 1.0;
+    if (base < 0.0) base = 0.0;
+    return pow(base, 1.0 / m->lam) - m->b_bc_floor;
+}
+
+/* increment dY over dt for the bench archs; returns 0 on success */
+static int bench_dY(const cm_model *m, const double *Y, double T, double dt, double *dY)
+{
+    const int Ns = m->Ns, F = Ns + 1;
+    double x[CM_MAX_FEAT + 1], ls;
+    int k, i;
+    x[0] = (T - m->b_x_mu[0]) / m->b_x_sd[0];
+    for (k = 0; k < Ns; k++) {
+        const double bc = (pow((Y[k] > 0.0 ? Y[k] : 0.0) + m->b_bc_floor, m->lam) - 1.0) / m->lam;
+        x[k + 1] = (bc - m->b_x_mu[k + 1]) / m->b_x_sd[k + 1];
+    }
+    ls = (log10(dt) - m->b_ldt_mu) / m->b_ldt_sd;
+    if (m->arch == ARCH_BLAT) {
+        const int d = m->b_d, n = m->b_nsub;
+        const double tau = pow(10.0, ls * m->b_ldt_sd + m->b_ldt_mu) / m->b_dt_max, hs = tau / n;
+        double z0[CM_BENCH_MAX_LATENT], z[CM_BENCH_MAX_LATENT], zt[CM_BENCH_MAX_LATENT];
+        double k1[CM_BENCH_MAX_LATENT], k2[CM_BENCH_MAX_LATENT], k3[CM_BENCH_MAX_LATENT], k4[CM_BENCH_MAX_LATENT];
+        double d0[CM_MAX_SPECIES], d1[CM_MAX_SPECIES], ek[CM_BENCH_MAX_LATENT];
+        int s;
+        bench_mlp3(m->b_enc, x, z0);
+        for (i = 0; i < d; i++) { z[i] = z0[i]; ek[i] = exp(m->b_logk[i]); }
+        for (s = 0; s < n; s++) {
+            bench_mlp3(m->b_fld, z, k1);
+            for (i = 0; i < d; i++) { k1[i] *= ek[i]; zt[i] = z[i] + 0.5 * hs * k1[i]; }
+            bench_mlp3(m->b_fld, zt, k2);
+            for (i = 0; i < d; i++) { k2[i] *= ek[i]; zt[i] = z[i] + 0.5 * hs * k2[i]; }
+            bench_mlp3(m->b_fld, zt, k3);
+            for (i = 0; i < d; i++) { k3[i] *= ek[i]; zt[i] = z[i] + hs * k3[i]; }
+            bench_mlp3(m->b_fld, zt, k4);
+            for (i = 0; i < d; i++) z[i] = z[i] + hs * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i] * ek[i]) / 6.0;
+        }
+        bench_mlp3(m->b_dec, z0, d0);
+        bench_mlp3(m->b_dec, z, d1);
+        for (k = 0; k < Ns; k++) {
+            const double b = x[k + 1] * m->b_x_sd[k + 1] + m->b_x_mu[k + 1];
+            dY[k] = bench_inv_bc(m, b + (d1[k] - d0[k]) * m->b_x_sd[k + 1]) - bench_inv_bc(m, b);
+        }
+    } else {
+        const int H = m->hidden;
+        double h[CM_MAX_HIDDEN], u[CM_MAX_HIDDEN], v[CM_MAX_HIDDEN], gb[2 * CM_MAX_HIDDEN], Rs[CM_MAX_SPECIES];
+        int b;
+        x[F] = ls;
+        apply(&m->b_inp, x, h, 1);
+        for (b = 0; b < m->b_nblocks; b++) {
+            double mean = 0.0, var = 0.0;
+            apply(&m->b_film[b], &ls, gb, 0);
+            apply(&m->b_l1[b], h, u, 0);
+            for (i = 0; i < H; i++) mean += u[i];
+            mean /= H;
+            for (i = 0; i < H; i++) var += (u[i] - mean) * (u[i] - mean);
+            var /= H;
+            for (i = 0; i < H; i++)
+                u[i] = silu((u[i] - mean) / sqrt(var + 1e-5) * m->b_lnw[b][i] + m->b_lnb[b][i]) * (1.0 + gb[i]) + gb[H + i];
+            apply(&m->b_l2[b], u, v, 1);
+            for (i = 0; i < H; i++) h[i] += v[i];
+        }
+        apply(&m->b_out, h, Rs, 0);
+        for (k = 0; k < Ns; k++) dY[k] = dt * (Rs[k] * m->b_R_sd[k] + m->b_R_mu[k]);
+    }
+    for (k = 0; k < Ns; k++)
+        if (!cm_finite(dY[k])) return -1;
+    return 0;
+}
+
 int cm_step(const cm_model *m, const double *Y, double T, double P, double h, double dt,
             double *Y_out, double *T_out)
 {
@@ -769,6 +919,14 @@ int cm_step(const cm_model *m, const double *Y, double T, double P, double h, do
     raw[2] = h;
     raw[3] = log10(dt);
     for (k = 0; k < 4; k++) c[k] = (raw[k] - m->ctx_mu[k]) / m->ctx_sigma[k];
+    if (m->arch == ARCH_BLAT || m->arch == ARCH_BRES) {
+        double dY[CM_MAX_SPECIES];
+        if (bench_dY(m, Y, T, dt, dY) != 0) return -1;
+        for (k = 0; k < Ns; k++) Y_out[k] = Y[k] + dY[k];
+        project(m, Y, Y_out);
+        *T_out = cm_temperature(m, Y_out, h, T);
+        return cm_finite(*T_out) ? 0 : -1;
+    }
     if (m->arch == ARCH_MOE) {
         double R[CM_MAX_SPECIES], pr, disc;
         moe_rate(m, Y, T, dt, R, &pr, &disc);
@@ -801,6 +959,11 @@ int cm_rate(const cm_model *m, const double *Y, double T, double dt, double *R)
 {
     double pr, disc;
     int k;
+    if (m->arch == ARCH_BLAT || m->arch == ARCH_BRES) {
+        if (bench_dY(m, Y, T, dt, R) != 0) return -1;
+        for (k = 0; k < m->Ns; k++) R[k] /= dt;
+        return 0;
+    }
     if (m->arch != ARCH_MOE) return -1;
     moe_rate(m, Y, T, dt, R, &pr, &disc);
     for (k = 0; k < m->Ns; k++)
