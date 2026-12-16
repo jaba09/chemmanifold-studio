@@ -1,0 +1,2 @@
+ens/M4b: 1214 states, 1135 single-step for all members; C ensemble vs Python mean: max |dY| 6.66e-16, max |dT| 1.78e-06 K; C members vs Python members max |dY| 2.47e-15; member spread max |dY| 1.04e-01
+replay of ens/M4b/chemmanifold_tests_ens.txt: exact; on-load selftest (member 0): selftest passed: 306/306 cases match PyTorch (max |dY| 0.00e+00, max |dT| 0.00e+00 K, max OOD-metric diff 0.00e+00, max rel. HRR diff 0.00e+00, 0 flag/sub-step mismatches)
