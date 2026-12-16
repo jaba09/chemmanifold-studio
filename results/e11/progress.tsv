@@ -1,0 +1,23 @@
+budget	caseB_e11a_10ms		2026-12-16T09:45:44+01:00
+leg	caseB_e11a_10ms	cleaned: removed 1 time dirs, kept processor*/ 2026-12-16T09:45:40+01:00	2026-12-16T09:45:44+01:00
+bench	M4a	0.282922871869101	rc=0	2026-12-16T09:54:44+01:00
+bench	f0	0.3207306529551435	rc=0	2026-12-16T09:59:50+01:00
+bench	f1	0.3188447210422807	rc=0	2026-12-16T10:05:28+01:00
+bench	c0123_ctrl	0.340182082665086	rc=0	2026-12-16T10:13:31+01:00
+budget	ref_B_e11a	ratio 1.048; T>1500 K 0.920 	2026-12-16T10:15:30+01:00
+budget	ref_A_e11a	ratio 0.439; T>1500 K 0.625 	2026-12-16T10:17:43+01:00
+budget	caseB_e11b_10ms		2026-12-16T10:19:01+01:00
+leg	caseB_e11b_10ms	cleaned: removed 1 time dirs, kept processor*/ 2026-12-16T10:18:58+01:00	2026-12-16T10:19:01+01:00
+bench	M4b	0.32802346202348065	rc=0	2026-12-16T10:29:04+01:00
+bench	f2	0.31422586202284	rc=0	2026-12-16T10:34:41+01:00
+bench	f3	0.2713751916451048	rc=0	2026-12-16T10:39:12+01:00
+budget	ref_B_e11b	ratio 1.186; T>1500 K 0.986 	2026-12-16T10:41:11+01:00
+budget	ref_A_e11b	ratio 0.602; T>1500 K 0.636 	2026-12-16T10:43:28+01:00
+budget	caseA25_e11a	ratio 0.000; T>1500 K 0.000 ratio 0.000; T>1500 K 0.001 	2026-12-16T12:24:57+01:00
+leg	caseA25_e11a	cleaned: removed 72 time dirs, kept processor*/0.325 2026-12-16T12:16:15+01:00	2026-12-16T12:24:57+01:00
+budget	caseB_e11a_10ms	ratio 0.091; T>1500 K 0.111 ratio 0.098; T>1500 K 0.120 	2026-12-16T12:57:00+01:00
+leg	caseB_e11a_10ms	cleaned: removed 61 time dirs, kept processor*/0.06 2026-12-16T12:49:35+01:00	2026-12-16T12:57:00+01:00
+budget	caseA25_e11b	ratio 0.469; T>1500 K 0.110 	2026-12-16T15:11:09+01:00
+leg	caseA25_e11b	cleaned: removed 72 time dirs, kept processor*/0.325 2026-12-16T15:02:37+01:00	2026-12-16T15:11:09+01:00
+budget	caseB_e11b_10ms	ratio 0.252; T>1500 K 0.225 ratio 0.249; T>1500 K 0.223 	2026-12-16T16:23:41+01:00
+leg	caseB_e11b_10ms	cleaned: removed 61 time dirs, kept processor*/0.06 2026-12-16T16:13:30+01:00	2026-12-16T16:23:41+01:00
