@@ -12,6 +12,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{siunitx}
 \usepackage{lineno}
 \usepackage{xcolor}
@@ -471,8 +472,7 @@ comparisons. Pre-registration guards against it: each prediction, its refutation
 were written into the project's experiment log before any training, and each
 later stage (S5--S9) was registered the same way before its runs. A verdict of ``supported'' or ``refuted''
 therefore carries information, and the refuted predictions (AB-f, AB-g) cannot be quietly dropped.
-Table~\ref{tab:verdicts} lists every prediction of S1--S5 with its verdict; those of S6--S9 are given with their
-results in Sec.~\ref{sec:follow}. One decision was not covered by the rules: two families tied for fourth place in
+Table~\ref{tab:verdicts} lists every prediction of S1--S5 with its verdict; those of S6--S9 are in Table~\ref{tab:followverdicts}. One decision was not covered by the rules: two families tied for fourth place in
 S1 and both were taken to S3. The log is kept in the project's own version-controlled repository, not in an
 independent public registry; it is released with its full history (see Data and code availability).
 
@@ -570,7 +570,46 @@ mostly carry inflow and initial NO, and the MoE's increments have the wrong sign
 \section{Follow-up tests: element conservation inside the network, and NO}
 \label{sec:follow}
 
-Two follow-up stages were pre-registered in the experiment log after the results above, with the same data split, recipe and evaluation.
+Four follow-up stages, S6 to S9, were pre-registered in the experiment log after the results above, with the same
+data split, recipe and evaluation. Their predictions are labelled by stage: EH for the element head (S6), NS for
+the NO sub-model and WN for the weighted NO loss (S7), EL for the long legs of the element-head ensembles (S8), and
+NX for the element-head latent ODE with the NO sub-model (S9). Table~\ref{tab:followverdicts} lists them with their refutation criteria and
+verdicts.
+
+\begin{table}[p]
+\centering\def\baselinestretch{1}\scriptsize
+\caption{Pre-registered predictions of the follow-up stages S6--S9, with refutation criteria and verdicts. Predictions
+that only fixed what would be reported (cost, diagnostics) are omitted. ``eh'': element head; shift and HRR as in
+Table~\ref{tab:verdicts}; hot $|\Delta T|$, $V_{\rm hot}$ and hot NO ratio at 25~ms in Case~A.}
+\label{tab:followverdicts}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.07\linewidth}>{\raggedright\arraybackslash}p{0.37\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+\toprule
+ID & Prediction & Refuted if & Result and verdict \\
+\midrule
+EH-a & Latent eh holds the three premixed bench flames ($\phi=1$ $|S_L$ error$|\le20$\,\%) and the mixing layer (peak $T\ge1800$~K at 10~ms) & $\phi=1$ error $>50$\,\%, a premixed flame lost, or mixing layer $<1500$~K & all held, $+11.9$\,\%, 2006~K; \textbf{supported} \\
+EH-b & Latent eh passes Case~B 2~ms & fails & 0.15~mm, HRR 0.96; \textbf{supported} \\
+EH-c & ResNet-FiLM eh no worse than without: mean $|S_L$ error$|\le11.7$\,\%, Case~B passes & error $>15$\,\% or Case~B fails & 6.8\,\%, 0.20~mm; \textbf{supported} \\
+EH-d & Test-pair nrmse of each eh ensemble within 5\,\% of its S3 counterpart & $>15$\,\% worse & latent $+18.6$\,\%: \textbf{refuted}; ResNet-FiLM $-0.4$\,\% \\
+\midrule
+NS-a & ResNet-FiLM + NO sub-model: hot NO increment ratio on test pairs 0.8--1.25 & outside 0.5--2 & 1.27; inconclusive \\
+NS-c & Case~B 10~ms outlet NO within $\pm20$\,\% of ARC22, flame unchanged & NO error $>50$\,\% or flame changed & $-1.5$\,\%, unchanged; \textbf{supported} \\
+NS-d & Case~A hot NO ratio 0.8--1.25 at 25~ms & $<0.6$ or $>1.6$ & 1.39; inconclusive \\
+WN-a & ResNet-FiLM trained with NO loss weight 10: hot NO increment ratio $\ge0.5$ & $<0.2$ & 1.31; \textbf{supported} \\
+WN-b & Same network: nrmse within 5\,\%, bench mean $|S_L$ error$|$ within 3 points of 8.7\,\% & nrmse $>10$\,\% worse or error $>15$\,\% & bench flames lost; \textbf{refuted} \\
+WN-c & Same network passes Case~B 2~ms & fails & 2.60~mm, HRR 0.15; \textbf{refuted} \\
+\midrule
+EL-a & Latent eh holds Case~B 10~ms (shift $\le1$~mm, HRR $\ge0.5$ throughout) & shift $>1$~mm or HRR $<0.5$ & 0.15~mm, HRR 0.92--1.03; \textbf{supported} \\
+EL-b & ResNet-FiLM eh Case~B 10~ms shift $\le0.65$~mm, final HRR 0.8--1.25 & shift $>1$~mm or HRR $<0.5$ & 0.55~mm, 1.03; \textbf{supported} \\
+EL-c & Latent eh Case~A: hot $|\Delta T|\le50$~K, $V_{\rm hot}\ge0.8$ & $|\Delta T|>100$~K or $V_{\rm hot}<0.5$ & 96~K, 0.81, rising; inconclusive \\
+EL-d & ResNet-FiLM eh Case~A: hot $|\Delta T|\le26.3$~K, $V_{\rm hot}\ge0.8$ & $|\Delta T|>40$~K or $V_{\rm hot}<0.8$ & 33~K, 0.97; inconclusive \\
+\midrule
+NX-a & Latent eh + NO sub-model, Case~A: hot NO ratio 0.7--1.5, no runaway & $>2.0$ or $<0.5$ & 1.41, levelling off; \textbf{supported} \\
+NX-b & Flame within 10\,\% of the run without the sub-model at every 5~ms & any difference $>25$\,\% & within 7\,\%; \textbf{supported} \\
+NX-c & NO maximum $\le506$~ppm (twice ARC22) & $>760$~ppm & 424~ppm; \textbf{supported} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 \subsection{S6: element conservation built into the network}
 Element conservation is linear in the increment, $\mathsf{A}\,\Delta\mathbf{Y}=0$ with $\mathsf{A}$ the
@@ -608,12 +647,12 @@ Cost ($\mu$s/state, 4 members) & 310 & 395 & 125 & 129 \\
 
 Table~\ref{tab:s6} gives the result. The latent ODE, which lost every flame, now holds all three premixed flames
 and the mixing layer and has the smallest Case~B front shift of any ensemble in this work (0.15~mm). ResNet-FiLM
-improves slightly. The predictions that the latent ODE would hold the bench flames (EH-a), pass Case~B (EH-b), and
+improves slightly. The predictions that the latent ODE would hold the bench flames (EH-a, Table~\ref{tab:followverdicts}), pass Case~B (EH-b), and
 that ResNet-FiLM would not get worse (EH-c) were supported. The prediction that the constraint would cost little
 offline (EH-d) was refuted for the latent ODE: its test-pair error rose by 19\,\%. The same change thus made the
 latent ODE worse offline and far better in the flow, a further instance of the paper's main finding.
 
-The long legs of S5 were then run for both ensembles, with new pre-registered predictions (EL-a to EL-d, same pass
+The long legs of S5 were then run for both ensembles, with new pre-registered predictions (EL-a to EL-d, Table~\ref{tab:followverdicts}, same pass
 rules as S5; Table~\ref{tab:s8}). In Case~B over 10~ms both pass. The latent ODE's front shift stays flat at
 0.10--0.15~mm throughout (heat-release ratio 0.92--1.03), the smallest of any surrogate in this work, including the
 four-member MoE ensemble of COVLOOP (0.25~mm); ResNet-FiLM's shift grows steadily to 0.55~mm (S5,
@@ -658,17 +697,17 @@ feedback of NO on the heat release. (b) The NO loss term of the MoE recipe switc
 
 The sub-model leaves the flame unchanged (bench $S_L$ within 0.01~m/s; Case~B 10~ms front 0.70~mm, heat-release ratio
 1.008; Case~A hot-zone error 26.0~K) and moves NO the right way: Case~B outlet NO $-1.5$\,\% against ARC22, from
-$+73$\,\% without it (NS-c supported). It overshoots in hot burnt gas: the Case~A hot-zone NO ratio rises from 1.14
+$+73$\,\% without it (NS-c, Table~\ref{tab:followverdicts}, supported). It overshoots in hot burnt gas: the Case~A hot-zone NO ratio rises from 1.14
 at 5~ms to 1.39 at 25~ms (without it, 0.92 falling to 0.73), and bench outlet NO is 2.1--2.2 times ARC22's at
 $\phi\ge1$; the offline and Case~A predictions (NS-a, NS-d) were inconclusive. Two causes were identified: holding
 the radicals and $T$ at the step midpoint is too crude above about 1800~K (1.5--2 times too much NO even when fed the
 exact non-N end state), and the network's post-flame gas is 30--35~K too hot. Cost: about 10\,\% more wall time in
-Case~B. Route (b) learned NO offline (median per-pair error 0.39 against 0.83) but lost every flame (no premixed
+Case~B. Route (b) (WN-a to WN-c, Table~\ref{tab:followverdicts}) learned NO offline (median per-pair error 0.39 against 0.83) but lost every flame (no premixed
 flame held, mixing layer extinguished, Case~B front 2.6~mm), as earlier NO-loss runs in the project had: NO cannot
 be forced into the main network through its loss without breaking it.
 
 The sub-model was finally applied to the element-conserving latent ODE in Case~A, the run where NO ran away (S9,
-pre-registered NX-a to NX-c, setup otherwise identical to S8). The runaway stopped: the hot-zone NO ratio rose to
+pre-registered NX-a to NX-c, Table~\ref{tab:followverdicts}; setup otherwise identical to S8). The runaway stopped: the hot-zone NO ratio rose to
 1.41 and levelled off (without the sub-model, 1.66 and rising), and the NO maximum stayed at 420--430~ppm from
 10~ms on (without, 890~ppm at 25~ms; ARC22 253~ppm). The hot-zone temperature error, heat release and hot volume
 stayed within 7\,\% of the run without the sub-model at every 5~ms (error 101~K at 25~ms against 96~K), so the
