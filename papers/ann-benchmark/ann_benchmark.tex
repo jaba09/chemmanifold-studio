@@ -152,6 +152,17 @@ release $\dot q=-\sum_k h_k(T)R_k$ per pair (Huber). $\mathcal{L}_{\rm el}=\lang
 multi-step segments, with element projection and temperature from enthalpy after every step as in the solver,
 and compares the trajectory with ARC22 in feature space; it is switched on after 10\,\% of training and evaluated
 every 25 batches. The heteroscedastic MLP replaces $\mathcal{L}_R$ by a Gaussian negative log-likelihood. 
+A sixth term, specific to NO, can be added with weight $w_{\rm NO}$:
+\begin{equation}
+\mathcal{L}_{\rm NO}=\Big\langle \mathbb{1}_{T>1500\,{\rm K}}\;
+H\!\Big(\frac{q-q^{\rm ref}}{|q^{\rm ref}|+0.05\,q_{\rm rms}}\Big)\Big\rangle,\qquad
+q=R_{\rm NO}+\frac{M_{\rm NO}}{M_{\rm NO_2}}R_{\rm NO_2},
+\label{eq:noloss}
+\end{equation}
+the relative Huber error ($H$, $\delta=1$) of the one-step NO$_x$ formation rate, counted as NO mass, in pairs hotter
+than 1500~K, with $q_{\rm rms}$ the root-mean-square reference rate of those pairs. Because it is normalised by each
+pair's own NO rate, it gives the slow NO chemistry a weight that $\mathcal{L}_R$ does not. It is off
+($w_{\rm NO}=0$) in every network of this paper except the test of Sec.~\ref{sec:follow} (S7, $w_{\rm NO}=10$).
 
 \paragraph{Network output} The output of every network is the mean rate over the step,
 $\mathbf{R}=\Delta\mathbf{Y}/\Delta t$ of the 22 species (standardised), and the solver applies
@@ -594,7 +605,7 @@ EH-d & Test-pair nrmse of each eh ensemble within 5\,\% of its S3 counterpart & 
 NS-a & ResNet-FiLM + NO sub-model: hot NO increment ratio on test pairs 0.8--1.25 & outside 0.5--2 & 1.27; inconclusive \\
 NS-c & Case~B 10~ms outlet NO within $\pm20$\,\% of ARC22, flame unchanged & NO error $>50$\,\% or flame changed & $-1.5$\,\%, unchanged; \textbf{supported} \\
 NS-d & Case~A hot NO ratio 0.8--1.25 at 25~ms & $<0.6$ or $>1.6$ & 1.39; inconclusive \\
-WN-a & ResNet-FiLM trained with NO loss weight 10: hot NO increment ratio $\ge0.5$ & $<0.2$ & 1.31; \textbf{supported} \\
+WN-a & ResNet-FiLM trained with $w_{\rm NO}=10$ (Eq.~\eqref{eq:noloss}): hot NO increment ratio $\ge0.5$ & $<0.2$ & 1.31; \textbf{supported} \\
 WN-b & Same network: nrmse within 5\,\%, bench mean $|S_L$ error$|$ within 3 points of 8.7\,\% & nrmse $>10$\,\% worse or error $>15$\,\% & bench flames lost; \textbf{refuted} \\
 WN-c & Same network passes Case~B 2~ms & fails & 2.60~mm, HRR 0.15; \textbf{refuted} \\
 \midrule
@@ -693,7 +704,7 @@ ResNet-FiLM (S5) & 0.65 & 0.92--1.02 & 26.3 (25.3) & 0.95 (0.93) & 0.97 & 0.73 (
 Two routes were tested on ResNet-FiLM. (a) A NO sub-model: after each network step the N species (NO, NO$_2$,
 N$_2$O, HCN, N$_2$) are re-integrated over the same $\Delta t$ with the ARC22 kinetics, the other species and $T$
 held at the midpoint of the network step, and replace the network's N-species increments; this exploits the weak
-feedback of NO on the heat release. (b) The NO loss term of the MoE recipe switched on in training (weight 10).
+feedback of NO on the heat release. (b) The NO loss term of Eq.~\eqref{eq:noloss} switched on in training ($w_{\rm NO}=10$).
 
 The sub-model leaves the flame unchanged (bench $S_L$ within 0.01~m/s; Case~B 10~ms front 0.70~mm, heat-release ratio
 1.008; Case~A hot-zone error 26.0~K) and moves NO the right way: Case~B outlet NO $-1.5$\,\% against ARC22, from
@@ -780,7 +791,7 @@ the direct-integration increment in the flame zone, Sec.~\ref{sec:s5}), so the N
 predictions. The likely reason is scale: NO forms slowly, mostly by the thermal route, with per-step increments orders of
 magnitude below those of the major species, and in the rate term its spread (used to standardise it) is set by a few
 large flame-front values, so a typical NO increment is a tiny fraction of one standard unit and costs the loss
-almost nothing when it is missed; the NO-specific loss term of the MoE recipe was off (weight 0) in this benchmark. NO therefore needs a
+almost nothing when it is missed; the NO loss term of Eq.~\eqref{eq:noloss} was off ($w_{\rm NO}=0$) in this benchmark. NO therefore needs a
 treatment of its own, such as a loss term or output scaled to NO alone, a separate small network for NO on top of
 the main one, or a post-step NO sub-model (thermal and prompt rates evaluated from the surrogate's $T$ and radicals),
 which is possible because NO hardly feeds back on the heat release. A first attempt at a separate NO network in COVLOOP did not learn NO (\ref{app:earlier}), so this
