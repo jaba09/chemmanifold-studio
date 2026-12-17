@@ -180,7 +180,7 @@ effort, not their best achievable versions.
 
 \begin{table}[t]
 \centering\def\baselinestretch{1}\small
-\caption{Families of the benchmark (\texttt{chemmanifold/annbench.py}). All map the same 24 inputs to the same
+\caption{Families of the benchmark. All map the same 24 inputs to the same
 standardised rate (Sec.~\ref{sec:data}).}
 \label{tab:families}
 \begin{tabular}{@{}p{0.27\linewidth}p{0.55\linewidth}r@{}}
@@ -464,7 +464,7 @@ With twelve families, four offline metrics and several flow tests, some comparis
 significant after the fact and can then be presented as the hypothesis that was tested. This practice,
 hypothesising after the results are known (HARKing) \cite{kerr1998harking}, is the usual weakness of architecture
 comparisons. Pre-registration guards against it: each prediction, its refutation criterion and the selection rule
-were written into the project's experiment log (\texttt{docs/experiments/LOG.md}) before any training, and each
+were written into the project's experiment log before any training, and each
 later stage (S5--S9) was registered the same way before its runs. A verdict of ``supported'' or ``refuted''
 therefore carries information, and the refuted predictions (AB-f, AB-g) cannot be quietly dropped.
 Table~\ref{tab:verdicts} lists every prediction of S1--S5 with its verdict; those of S6--S9 are given with their
@@ -475,7 +475,7 @@ independent public registry; it is released with its full history (see Data and 
 \begin{table}[p]
 \centering\def\baselinestretch{1}\footnotesize
 \caption{Every pre-registered prediction of the benchmark, with its refutation criterion and verdict (experiment
-log, section ANNBENCH).}
+log).}
 \label{tab:verdicts}
 \begin{tabular}{@{}p{0.06\linewidth}p{0.33\linewidth}p{0.22\linewidth}p{0.29\linewidth}@{}}
 \toprule
@@ -566,7 +566,7 @@ mostly carry inflow and initial NO, and the MoE's increments have the wrong sign
 \section{Follow-up tests: element conservation inside the network, and NO}
 \label{sec:follow}
 
-Two follow-up stages were pre-registered after the results above (log sections ANNBENCH S6 and S7), with the same data split, recipe and evaluation.
+Two follow-up stages were pre-registered in the experiment log after the results above, with the same data split, recipe and evaluation.
 
 \subsection{S6: element conservation built into the network}
 Element conservation is linear in the increment, $\mathsf{A}\,\Delta\mathbf{Y}=0$ with $\mathsf{A}$ the
@@ -777,9 +777,9 @@ non-premixed burner. Neither network forms NO; this needs a separate model.
 \end{enumerate}
 
 \section*{Data and code availability}
-Code: \texttt{chemmanifold/annbench.py}, \texttt{scripts/50--53}, \texttt{configs/annbench/},
-\texttt{fluent/udf/chemmanifold\_core.c}; results \texttt{results/annbench/}; pre-registration and verdicts
-\texttt{docs/experiments/LOG.md} (section ANNBENCH). \todo{public repository and data DOI.}
+The training and evaluation code, the C plug-in for OpenFOAM, the trained ensembles, the results and the
+experiment log with its full version history will be made available in a public repository. \todo{repository
+link and data DOI.}
 
 \section*{Declaration of generative AI use}
 \todo{State the role of the AI assistant in running the benchmark and drafting this text, as required by the
