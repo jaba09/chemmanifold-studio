@@ -72,6 +72,10 @@ T.~Jaravel, E.~Riber, B.~Cuenot, P.~Pepiot, Prediction of flame structure and
   direct integration of chemical kinetics, Combustion and Flame 188 (2018)
   180--198.
 
+\bibitem{paper7}
+{[authors]}, {ARC\_GRI30\_NOx22}: an analytically reduced {GRI-Mech}~3.0 with
+  {NO$_x$}, validated in a radiating burner flame, in preparation (2026).
+
 \bibitem{covloop}
 {[authors]}, Coverage-driven physics-only exploration of the thermochemical
   space for neural-network chemistry surrogates, in preparation (2026).

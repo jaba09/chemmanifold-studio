@@ -110,7 +110,10 @@ pairs, and the only one that ignites homogeneous reactors well, is the only one 
 \paragraph{Mechanism} ARC22 is a 22-species analytically reduced chemistry derived from GRI-Mech 3.0 with NO$_x$
 (22 transported species plus 21 species in quasi-steady state), of the type of Jaravel et al.\
 \cite{jaravel2018arc}. All reference solutions in this paper (data labels, homogeneous reactors, 1D flames) use
-ARC22 integrated with a stiff solver. \todo{one sentence on how ARC22 was reduced; cite paper 7.}
+ARC22 integrated with a stiff solver. ARC22 was derived from GRI-Mech~3.0 (53 species, 325 reactions) by two-pass DRGEP with path-flux analysis
+(43 species, 262 reactions), a CSP partition into 22 transported and 21 quasi-steady species, a linearised QSSA and
+an element projection; it reproduces GRI-Mech~3.0 ignition delays within 1\,\% and laminar flame speeds within
+1.3\,\% at 1~atm \cite{paper7}.
 
 \paragraph{Data set D6} The training data are 2\,184\,110 pairs $(T,\mathbf{Y},\Delta t)\mapsto
 \Delta\mathbf{Y}=\mathbf{Y}(t+\Delta t)-\mathbf{Y}(t)$ of the 22 species at 1~atm and constant enthalpy (no
