@@ -482,3 +482,52 @@ NX-a **supported** (hot NO ratio 1.41 at 25 ms, leveling off; S8 1.66 and rising
 Vhot within 7 % of S8 at every 5 ms: the latent_eh Case A drift is not caused by NO); NX-c **supported** (NO max
 424 ppm vs S8 890, ARC22 253). Reported: hot |dT| 101.4 K at 25 ms; shadow hot NO increment -0.22 (wrong sign);
 wall +3 %.
+
+### ANNBENCH S10: converged, effort-matched training (pre-registered 2026-12-17, before any S10 run; time = commit time)
+
+Javier (17 Dec 15:35 CET, decision card): "Full plan" of the paper 10 strengthening plan (Claude Docs "Paper 10
+strengthening plan": sweep + converged training + element-head variants + at least six ensembles in the flow).
+Question: does offline rank predict flow rank when every family is trained to convergence with matched effort?
+
+**Families.** latent, resfilm, node, deeponet, hetero (the S3 families), plus latent_eh and resfilm_eh (--elem-head,
+S6). The MoE reference (S3 ens_moe, 15 + 60 epochs, already converged) is not retrained; its offline scores are the S3
+ones and its flow results the S4 ones (bench + Case B 2 ms; lib2, bit-identical to lib3/lib4 for that model).
+
+**Step 1, sweep (validation only, frozen before any flow run).** For latent, resfilm, node, deeponet, hetero:
+lr in {3e-4, 1e-3, 3e-3} (0.3x / 1x / 3x the default) x width in {1, 2} (multiplier of every hidden width of the S3
+core, `--width`; latent dimension and depths unchanged), seed 1000, 20 epochs, S3 split and flags (--segments
+general/segments.npz, rollout as S3, cosine schedule over the 20 epochs), 20 h cap. Selection rule: the configuration
+with the lowest best validation loss (the training script's own 5 % validation share of train.npz; the S3 test pairs
+are not looked at); ties within 0.5 % go to the smaller width, then to lr 1e-3. latent_eh and resfilm_eh use the
+configuration chosen for latent and resfilm. The chosen configurations are written to s10/sweep/chosen.json and
+committed before the converged training starts.
+
+**Step 2, converged training.** Chosen configuration x seeds 1000-1003, same D6 90/10 split as S3 (s3/split), same loss
+(Eq. 1, L_NO off), same output forms as S3; `--epochs 75 --plateau-epochs 10 --plateau-tol 0.005`: stop when the best
+validation loss improved by less than 0.5 % over the last 10 epochs, cap 75 epochs (cosine schedule over 75), best-val
+checkpoint kept; wall cap 20 h per member (all families). Stopping epoch and reason recorded per member.
+
+**Step 3, scoring and flow.** scripts/52 (S3 metrics, 0D ignition test, us/state) on s3/split/heldout.npz; ensembles =
+blend mean of the 4 members. C export with scripts/53 (C vs PyTorch parity; must pass). Every converged ensemble except
+node gets the S4 flow gate (bench premixed phi 0.7 / 1.0 / 1.3 + mixing layer, Case B 2 ms, lib3 build); node only if
+its offline mean rank is in the top 3 of the S10 ensembles. Then Case B 10 ms and Case A 25 ms (S5/S8 setup) for the top
+2-3 by flow rank. Outputs /home/ubuntu/runs/annbench/s10, results/annbench/s10/summary.md.
+
+**Definitions.** Offline mean rank: over the ensembles in the flow set (converged ensembles that got the flow gate +
+S3 ens_moe), rank on each of the four L0 metrics (nrmse_all, dT_hot_K, hrr_med_rel, |sk_bias|; 1 = best), mean of the
+four ranks. Flow rank: by Case B 2 ms max front shift (smaller = better), ties (equal shift at the 0.05 mm resolution)
+broken by mean |S_L err| over the three bench flames; a failing leg (Case B gate fail, i.e. shift > 1 mm or HRR < 0.5,
+or flame lost on the bench) ranks below all passing ones, ordered among themselves by shift. Spearman rho between the two
+rankings over that set (n = 7, or 8 with node).
+
+| ID | Prediction | Supported if | Refuted if |
+| --- | --- | --- | --- |
+| CV-a (primary) | offline mean rank does not predict flow rank | Spearman rho < 0.5 over the n >= 6 ensembles of the flow set | rho >= the one-sided p < 0.05 critical value for that n (0.829 for n = 6, 0.714 for n = 7, 0.643 for n = 8) |
+| CV-b | the converged latent ODE (no element head) still fails the flow | bench mixing layer extinguishes (Tmax at 10 ms < 1500 K) or Case B 2 ms max shift > 0.55 mm | it passes both: mixing-layer Tmax at 10 ms >= 1800 K and Case B 2 ms shift <= 0.55 mm with HRR 0.8-1.2 |
+| CV-c | the converged ResNet-FiLM still passes Case B 2 ms | shift <= 0.55 mm and HRR ratio 0.8-1.2 | fails either |
+| CV-d | convergence lowers offline error | ensemble nrmse_all falls by >= 10 % vs its S3 ensemble for at least 4 of the 5 retrained S3 families (S3: latent 0.579, resfilm 0.731, node 0.720, deeponet 0.807, hetero 0.796) | falls by >= 10 % for <= 2 of them |
+| CV-e | convergence shrinks the shared S_L deficit | mean over the converged flow-set ensembles that hold the phi 1.0 flame of |S_L err| at phi 1.0 below 8 % (S4: resfilm 11.6 %, MoE 12.9 %) | above 12 % |
+| CV-f | training effort does not change the flow order of the three original ensembles | Case B 2 ms order of converged latent, converged resfilm and S3 MoE (flow-rank rule) is the S4 order: MoE (0.25 mm) < resfilm (0.30 mm) < latent (fail) | the order changes |
+
+Cores: start only on cores the other thread's E12 training does not need (its cpuguard yields to other jobs, so in
+practice after E12 ends); nice 19; disk >= 5 GB before each CFD unit.

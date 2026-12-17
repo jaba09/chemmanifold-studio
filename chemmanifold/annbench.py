@@ -73,6 +73,9 @@ class BenchConfig:
     dt_min: float = 1e-6
     dt_max: float = 1e-3
     n_sub: int = 4                  # RK4 substeps of the ODE cores
+    width: float = 1.0              # ANNBENCH S10: multiplier of the hidden widths of build_core (1 = S3 sizes)
+    plateau_epochs: int = 0         # S10 early stop: stop when best val did not improve by more than plateau_tol
+    plateau_tol: float = 0.005      #  (relative) over the last plateau_epochs epochs; 0 = off (S3 behaviour)
     elem_head: bool = False         # exact element conservation: fixed linear projection of R onto A R = 0 (net output)
     smoke: bool = False
     species: list = field(default_factory=list)
@@ -283,6 +286,9 @@ class SpeciesTransformer(nn.Module):
 
 def build_core(cfg, S, consts):
     f, sm = cfg.family, cfg.smoke
+    w = float(getattr(cfg, "width", 1.0) or 1.0)
+    if w != 1.0:
+        return _build_core_w(cfg, S, consts, w)
     ldt = (consts["ldt_mu"], consts["ldt_sd"])
     if f == "mlp":
         return MLP(S, 32 if sm else 256, 2 if sm else 4)
@@ -307,6 +313,26 @@ def build_core(cfg, S, consts):
     if f == "transformer":
         return SpeciesTransformer(S, 8 if sm else 32, 2 if sm else 4, 1 if sm else 2)
     raise ValueError(f"unknown family {f}")
+
+
+def _build_core_w(cfg, S, consts, w):
+    """S10 width sweep: the S3 cores with every hidden width multiplied by w (latent dimension and depth unchanged)."""
+    f, sm = cfg.family, cfg.smoke
+    H = lambda h: max(4, int(round(h * w)))
+    ldt = (consts["ldt_mu"], consts["ldt_sd"])
+    if f == "hetero":
+        return Hetero(S, H(32 if sm else 256), 2 if sm else 4)
+    if f == "resfilm":
+        return ResFiLM(S, H(32 if sm else 192), 1 if sm else 3)
+    if f == "deeponet":
+        return DeepONet(S, 8 if sm else 32, H(32 if sm else 256), 2 if sm else 3)
+    if f == "node":
+        return NeuralODE(S, H(32 if sm else 256), 2 if sm else 3, cfg.n_sub, ldt, cfg.dt_max)
+    if f == "latent":
+        return LatentODE(S, 8, H(32 if sm else 192), cfg.n_sub, ldt, cfg.dt_max)
+    if f == "mlp":
+        return MLP(S, H(32 if sm else 256), 2 if sm else 4)
+    raise ValueError(f"no width option for family {f}")
 
 
 # ---------------------------------------------------------------------------------------------------- head
@@ -531,10 +557,21 @@ class BenchSurrogate:
                 + " ".join(f"{k} {v:.4g}" for k, v in vterms.items()) + f" roll {float(l_roll):.4g} ({el / 60:.1f} min)")
             if el > c.time_cap_h * 3600:
                 log(f"[bench] time cap {c.time_cap_h} h reached after epoch {ep + 1}")
+                hist["stop"] = "time_cap"
                 break
+            P = int(getattr(c, "plateau_epochs", 0) or 0)
+            if P > 0 and ep + 1 > P:
+                vs = [e["val"] for e in hist["epochs"]]
+                b_now, b_then = min(vs), min(vs[:-P])
+                if np.isfinite(b_then) and b_now > (1.0 - c.plateau_tol) * b_then:
+                    log(f"[bench] plateau: best val {b_now:.4g} vs {b_then:.4g} {P} epochs ago "
+                        f"(< {100 * c.plateau_tol:g} % better), stop after epoch {ep + 1}")
+                    hist["stop"] = "plateau"
+                    break
         if best[1] is not None:
             net.load_state_dict(best[1])
-        hist.update({"best_epoch": best[2], "best_val": best[0], "train_s": time.time() - t0, "n_pairs": N,
+        hist.setdefault("stop", "epochs")
+        hist.update({"last_epoch": len(hist["epochs"]), "best_epoch": best[2], "best_val": best[0], "train_s": time.time() - t0, "n_pairs": N,
                      "n_params": self.n_params()})
         self.history = hist
         log(f"[bench] kept epoch {best[2]} (val {best[0]:.4g}), {hist['train_s'] / 60:.1f} min")
