@@ -11,3 +11,7 @@ Frozen recipe: configs/e12/recipe.sh. Run on sim1 from 17 Dec 2026.
   09:53:30 (end of stage 1B) -> 16:29:55 (epoch 60/60) = 396.4 min / 60 = **6.61 min per joint epoch**
   (epoch 1 without the rollout loss 3.9 min; epochs 7-60 with it 6.92 min).
 - Rule: RE = 10 if the smoke's joint epoch takes more than 3 x 6.61 = 19.8 min, else RE = 5.
+- **Result:** the smoke's joint epoch ran 07:51:52 -> 08:07:38 CET = **15.8 min = 2.39 x** the E2f reference
+  (2.28 x the rollout-on E2f epochs), below 3 x, so **RE = 5** (/home/ubuntu/runs/e12/RE). The smoke was stopped after
+  its joint epoch (no export) and is not used further. Expected training time per run: 24 min stage 1 + 60 x 15.8 min,
+  about 16.5 h (E2f 7 h).
