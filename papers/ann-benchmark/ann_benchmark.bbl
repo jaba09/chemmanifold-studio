@@ -72,6 +72,14 @@ T.~Jaravel, E.~Riber, B.~Cuenot, P.~Pepiot, Prediction of flame structure and
   direct integration of chemical kinetics, Combustion and Flame 188 (2018)
   180--198.
 
+\bibitem{covloop}
+{[authors]}, Coverage-driven physics-only exploration of the thermochemical
+  space for neural-network chemistry surrogates, in preparation (2026).
+
+\bibitem{d6data}
+{[authors]}, {D6}: physics-only {ARC22} reaction-step pairs for methane/air
+  chemistry surrogates, Zenodo, data set, DOI to be assigned (2026).
+
 \bibitem{box1964cox}
 G.~E.~P. Box, D.~R. Cox, An analysis of transformations, Journal of the Royal
   Statistical Society: Series B (Methodological) 26~(2) (1964) 211--252.

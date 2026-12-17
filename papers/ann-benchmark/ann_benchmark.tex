@@ -115,12 +115,16 @@ ARC22 integrated with a stiff solver. \todo{one sentence on how ARC22 was reduce
 \paragraph{Data set D6} The training data are 2\,184\,110 pairs $(T,\mathbf{Y},\Delta t)\mapsto
 \Delta\mathbf{Y}=\mathbf{Y}(t+\Delta t)-\mathbf{Y}(t)$ of the 22 species at 1~atm and constant enthalpy (no
 network predicts $T$: $T(t+\Delta t)$ follows from enthalpy conservation), $\Delta t\in[10^{-6},10^{-3}]$~s. The target values $\Delta\mathbf{Y}$ are computed by integration of ARC22 from each starting state over $\Delta t$ with a stiff solver. The pairs come
-from physics-based exploration only: a general sampling of 15 canonical families (0D autoignition and
+from physics-based exploration only, produced in our earlier work by a coverage-driven exploration loop (COVLOOP)
+\cite{covloop,d6data}. The loop starts from a general sampling of 15 canonical families (0D autoignition and
 perfectly-stirred reactors including unstable branches, 1D premixed flames over the flammability range,
 counterflow diffusion and partially premixed flames to extinction on both branches, unsteady flamelets,
-equilibrium relaxation, random-pair mixing and perturbations) plus four rounds of seeded re-exploration in which
-states visited by earlier surrogates in the target flows were used \emph{only as starting states} of new
-ARC22 integrations. No state computed by direct integration in a flow simulation is a training label. The pairs are divided into three disjoint sets. \emph{Training pairs} are used to fit the weights.
+equilibrium relaxation, random-pair mixing and perturbations). In each following round, states that a surrogate
+or the reference solution visited in the two target flows and that the current data did not cover were used
+\emph{only as starting states} of new ARC22 integrations. D6 is the union of the pairs of five such seeded rounds;
+the general sampling enters through the mixing partners of the seeded rounds and through the reference segments of
+the rollout loss term. No state computed in a flow simulation is a training label. \ref{app:d6} gives the
+details. The pairs are divided into three disjoint sets. \emph{Training pairs} are used to fit the weights.
 \emph{Validation pairs}, 5\,\% of the training file, are used only to choose the epoch that is kept (early
 stopping). \emph{Test pairs} are set aside before training by a fixed random split (seed 0) and are never seen by
 the network, neither to fit the weights nor to choose the epoch; all offline metrics of this paper are computed on
@@ -166,7 +170,7 @@ AdamW takes one step on the weights. After each epoch the same loss, without wei
 the training file set aside for validation, and the weights of the epoch with the lowest validation loss are kept
 (early stopping). The metrics used to rank the networks (Sec.~\ref{sec:method}) are not part of the loss; they are
 computed afterwards on the separate test pairs or in the flow solver. The MoE
-reference keeps its own converged recipe from earlier work (15 expert epochs, then 60 joint epochs with the
+reference keeps its own converged recipe from COVLOOP (15 expert epochs, then 60 joint epochs with the
 router).
 
 %% ------------------------------------------------------------------------------------------------------------
@@ -174,7 +178,7 @@ router).
 \label{sec:families}
 
 Table~\ref{tab:families} lists the families. Sizes were set so that every network has 0.1--0.3 million weights,
-the size of the mixture of experts (MoE) used in the earlier coverage-loop work, which serves as the reference.
+the size of the mixture of experts (MoE) used in COVLOOP, which serves as the reference.
 No family was tuned beyond the default given in the table: the benchmark compares architectures at equal
 effort, not their best achievable versions.
 
@@ -190,7 +194,7 @@ Family (code name) & Core & Weights \\
 MLP (\texttt{mlp}) & 4 dense layers $\times$ 256, SiLU & 209\,430 \\
 ResNet-FiLM (\texttt{resfilm}) & 3 residual blocks $\times$ 192, each modulated by $\log\Delta t$ (FiLM
 \cite{perez2018film,he2016resnet}) & 234\,838 \\
-MoE, reference (\texttt{moe}) & experts on a K-means partition, learned top-2 router (COVLOOP recipe) & 236\,298 \\
+MoE, reference (\texttt{moe}) & experts on a K-means partition, learned top-2 router (COVLOOP) & 236\,298 \\
 Physics-gated MoE (\texttt{pgmoe}) & 6 experts blended by a fixed Gaussian partition of unity in $T$ & 234\,372 \\
 DeepONet (\texttt{deeponet}) & branch on the state (3 $\times$ 256, rank 32), trunk on $\log\Delta t$
 \cite{lu2021deeponet} & 325\,046 \\
@@ -243,8 +247,8 @@ and $\Delta t$ each member predicts its rate $\mathbf{R}_m$, and the ensemble us
 $\bar{\mathbf{R}}=\frac14\sum_{m=1}^4\mathbf{R}_m$ (``blend mean''); the element projection and the temperature from
 enthalpy are then applied once, to $\Delta\mathbf{Y}=\Delta t\,\bar{\mathbf{R}}$, exactly as for a single network.
 The ensemble, not the single network, is the unit of comparison from S3 on, because ensembling was the largest
-single gain in earlier work and removes most of the scatter between training runs (\cite{lakshminarayanan2017ensembles}; \todo{cite
-paper 4}).
+single gain in COVLOOP and removes most of the scatter between training runs (\cite{lakshminarayanan2017ensembles};
+\ref{app:earlier}).
 \item[S4, CFD check] The best ensembles exported to the C plug-in of the OpenFOAM solver (bit-level parity with
 the Python networks, maximum difference $10^{-16}$) and run on the 1D bench and Case~B (2~ms).
 \item[S5, long legs] Case~B for 10~ms and Case~A for 25~ms for the two survivors (Section~\ref{sec:s5}).
@@ -284,8 +288,8 @@ flames, not autoignition.
 \paragraph{L2, 1D bench} OpenFOAM, the same numerics as the flow cases: freely propagating premixed flames at
 $\phi=0.7,1.0,1.3$ (ARC22 $S_L=0.1884$, 0.3563, 0.2157~m/s at the bench numerics) and a 1D methane/air mixing
 layer sampled at 1, 2, 5 and 10~ms (peak $T$, integrated heat release). The bench is used relative to ARC22 on the
-same grid and time step (ARC22 itself is 3.7\,\% below its converged $S_L$ there). In earlier work the bench
-$\phi=1$ drift predicted the Case~B front shift with Spearman 0.87 \todo{cite E1 / paper 5}.
+same grid and time step (ARC22 itself is 3.7\,\% below its converged $S_L$ there). In COVLOOP the bench
+$\phi=1$ drift predicted the Case~B front shift with Spearman 0.87 (\ref{app:earlier}).
 
 \paragraph{L3, Case B} Two-dimensional laminar premixed methane/air slit burner after Somers and de Goey
 (\todo{ref}), $\phi=1$, started from the ARC22 solution, run with the surrogate in every cell (no direct-integration
@@ -449,7 +453,7 @@ ARC22's speed, and in Case~B the heat release drops from 0.89 to 0.42 of ARC22's
 \paragraph{ResNet-FiLM and MoE} Both hold every flame and pass Case~B. ResNet-FiLM has the smaller mean flame-speed
 error (8.7 vs 10.7\,\%), the higher heat-release ratio (0.92 vs 0.86) and a mixing-layer peak temperature within
 45~K of ARC22, at 43\,\% of the MoE's cost. The MoE has the slightly smaller front shift (0.25 vs 0.30~mm). Both
-underpredict the stoichiometric flame speed by about 12\,\%, a bias shared with the MoE models of earlier work
+underpredict the stoichiometric flame speed by about 12\,\%, a bias shared with the MoE models of COVLOOP
 (Sec.~\ref{sec:shared}).
 
 \paragraph{Offline versus flow} Offline, the order is latent $<$ ResNet-FiLM $<$ MoE (S3 mean ranks 1.25, 2.5,
@@ -555,9 +559,9 @@ errors offline (Table~\ref{tab:s3}), so the offline NO error did flag this ensem
 used it. AB-k is \emph{supported}. ResNet-FiLM is the only S3 ensemble that holds both long
 legs.
 
-\paragraph{Against earlier ensembles} ResNet-FiLM does not reach the best MoE ensemble of earlier work, trained
-on the same D6 data with a different recipe (Case~B $+0.25$~mm at 10~ms, Case~A 12~K flat over 25~ms)
-\todo{cite COVLOOP ablation 7}. That ensemble differs from the S3 MoE by its members, not its recipe, which shows how much a four-member
+\paragraph{Against earlier ensembles} ResNet-FiLM does not reach the best MoE ensemble of COVLOOP, trained
+on the same D6 data with a different recipe (Case~B $+0.25$~mm at 10~ms, Case~A 12~K flat over 25~ms;
+\ref{app:earlier}). That ensemble differs from the S3 MoE by its members, not its recipe, which shows how much a four-member
 ensemble still depends on which members it draws. Neither S5 ensemble carries NO chemistry correctly: the hot-zone
 NO increment of ResNet-FiLM is 5--9\,\% of direct integration in a one-step shadow comparison, so its NO fields
 mostly carry inflow and initial NO, and the MoE's increments have the wrong sign in Case~A.
@@ -612,7 +616,7 @@ latent ODE worse offline and far better in the flow, a further instance of the p
 The long legs of S5 were then run for both ensembles, with new pre-registered predictions (EL-a to EL-d, same pass
 rules as S5; Table~\ref{tab:s8}). In Case~B over 10~ms both pass. The latent ODE's front shift stays flat at
 0.10--0.15~mm throughout (heat-release ratio 0.92--1.03), the smallest of any surrogate in this work, including the
-four-member MoE ensemble of earlier COVLOOP work (0.25~mm); ResNet-FiLM's shift grows steadily to 0.55~mm (S5,
+four-member MoE ensemble of COVLOOP (0.25~mm); ResNet-FiLM's shift grows steadily to 0.55~mm (S5,
 without the constraint: 0.65~mm). EL-a and EL-b were supported. In Case~A over 25~ms neither ensemble is stable.
 ResNet-FiLM keeps the flame base and hot volume of ARC22 but its hot-zone error rises from 25.6 to 33.0~K and its
 heat release is 28--35\,\% low, worse than without the constraint (flat 25--26~K, ratio 0.93--0.95). The latent ODE
@@ -687,8 +691,8 @@ correction that the test-set error, computed after projection, hides.
 but a flame visits states that are combinations the encoder never saw (mixtures of preheat and burnt gas through
 diffusion). A learned vector field in a compressed space has its own fixed points, and if one of them is a cold
 state the closed loop drifts to it; the monotonic cooling of the mixing layer (1767 to 1171~K) looks like such a
-drift. In earlier work the surrogates' own flame states lay 3--20 times farther from the training data than ARC22's
-and disagreement between training runs grew there \todo{cite training-run scatter analysis}.
+drift. In COVLOOP the surrogates' own flame states lay 3--20 times farther from the training data than ARC22's
+and disagreement between training runs grew there (\ref{app:earlier}).
 \item \emph{Dissipation, not ignition, is the test.} The 0D ignition test probes the reaction path from cold
 reactants; a premixed flame tests the balance of heat release against diffusion in states of all mixtures of
 burnt and unburnt gas. A network can be right on the first and wrong on the second, and the reverse holds for
@@ -707,9 +711,9 @@ not cover.
 ResNet-FiLM and the MoE, with different architectures, both underpredict $S_L$ at $\phi=1$ by 12--13\,\%. The
 first-order estimate of Eq.~\eqref{eq:sk} from their test-set band ratios gives $-1.0$ and $-2.0$\,\%; the
 estimate is right in sign but an order of magnitude too small. A shared bias across architectures points at what
-they share: the data and the loss. Training length is not the full story: in earlier runs an eight-member MoE
+they share: the data and the loss. Training length is not the full story: in COVLOOP an eight-member MoE
 ensemble with a shorter joint stage sat at $-9.6$\,\%, and the converged recipe used here for the MoE reference,
-trained on all of D6, brought a four-member ensemble to $-4.5$\,\% \todo{cite E2/E2f}; the S3 MoE uses that same
+trained on all of D6, brought a four-member ensemble to $-4.5$\,\% (\ref{app:earlier}); the S3 MoE uses that same
 converged recipe on 90\,\% of D6 and sits at $-12.9$\,\%. The 11 new families stopped at 30 epochs, so their
 absolute flame-speed errors should not be read as the limit of the family; the cause of the shared deficit
 remains open.
@@ -722,7 +726,7 @@ follow.
 \item Report a 1D flame bench in the target solver for every candidate. In our hands the bench (three premixed
 flames and a mixing layer, minutes per model) gave the same verdict as the 2D burner.
 \item Report ensembles of several training seeds, not single seeds; seed scatter is otherwise larger than
-architecture differences (\todo{cite paper 4/5}).
+architecture differences (\ref{app:earlier}).
 \item Do not use homogeneous-reactor ignition as a proxy for flame behaviour, in either direction.
 \end{itemize}
 
@@ -740,7 +744,7 @@ large flame-front values, so a typical NO increment is a tiny fraction of one st
 almost nothing when it is missed; the NO-specific loss term of the MoE recipe was off (weight 0) in this benchmark. NO therefore needs a
 treatment of its own, such as a loss term or output scaled to NO alone, a separate small network for NO on top of
 the main one, or a post-step NO sub-model (thermal and prompt rates evaluated from the surrogate's $T$ and radicals),
-which is possible because NO hardly feeds back on the heat release. A first attempt at a separate NO network in earlier work did not learn NO \todo{cite E6/E6b}, so this
+which is possible because NO hardly feeds back on the heat release. A first attempt at a separate NO network in COVLOOP did not learn NO (\ref{app:earlier}), so this
 remains open. The S4 legs are short (2~ms); S5 extended the two survivors to 10 and 25~ms, and earlier work
 found surrogates that met every target at 20~ms and failed after 25~ms (\todo{cite paper 5}), so longer windows may
 still separate them.
@@ -784,6 +788,64 @@ link and data DOI.}
 \section*{Declaration of generative AI use}
 \todo{State the role of the AI assistant in running the benchmark and drafting this text, as required by the
 journal; see paper 9.}
+
+\appendix
+
+\section{Generation of the D6 data set}
+\label{app:d6}
+D6 was produced by the coverage-driven exploration loop (COVLOOP) \cite{covloop} and is available as a data set
+\cite{d6data}. Its design rule is that flow simulations may tell the exploration \emph{where} to start, but never
+provide a label: every pair is an ARC22 integration of a physics reactor, and the flow state that suggested the
+start is itself excluded.
+
+\paragraph{General sampling} Fifteen families that need only the mechanism, the two streams (CH$_4$ and air, and
+premixed mixtures between the flammability limits), the pressure (1~atm) and a range of stream temperatures:
+autoignition; low-temperature ignition; perfectly-stirred-reactor S-curves including the unstable branch and
+extinction transients; a generic partially-stirred reactor; vitiated ignition; equilibrium and relaxation to it;
+freely propagating premixed flames ($\phi=0.5$--1.7, unburnt 298--800~K, mixture-averaged and unity-Lewis
+transport); counterflow diffusion flames to extinction, including the unstable branch by two-point control;
+counterflow premixed and partially premixed flames; unsteady flamelets (extinction, re-ignition, strain jumps);
+off-manifold perturbations; multi-scale perturbations in Box--Cox space; random-pair mixing; and low-temperature
+mixtures. No heat-loss model, jet-entrainment law, strain rate or time scale is taken from a flow simulation. States
+are computed with the 43-species skeleton underlying ARC22, projected onto the 22 transported species, and labelled
+with the ARC22 kernel at two time steps per state, log-uniform in $[10^{-6},10^{-3}]$~s. States are balanced on a
+coverage grid (at most 2000 per bin). The general set has 1.10 million pairs and 4000 reference segments of 24
+steps, which are the segments of the rollout term $\mathcal{L}_{\rm roll}$ in Eq.~(1).
+
+\paragraph{Seeded rounds} Each round takes states from the two target flows, Case~B and Case~A
+(Sec.~\ref{sec:method}), that the current data do not cover: states outside the training data, states in bins
+where a one-step comparison with ARC22 failed, and states whose multi-step comparison drifted. Starts closer than a
+small normalised distance to earlier starts are dropped. From each start four generic operators produce new ARC22
+trajectories: a reactor from a jittered copy of the state (major species $\pm3$\,\%, radicals $\pm0.25$ decade,
+enthalpy $\pm20$~kJ/kg, 1--30~ms); relaxation with the radicals scaled by 0.1--10; random-pair mixing of two starts,
+or of a start with a state of the general set, followed by reaction; and a cloud of perturbations inside the start's
+coverage bin. Pairs are labelled at several time steps. Rounds 1 and 2 were seeded from the ARC22 reference
+solutions of both flows (about 74 and 179 thousand pairs); rounds 3 and 4 from states visited by the surrogates of
+the previous round in Case~B (1.27 million pairs together); and a further round from states visited in Case~A
+(0.66 million pairs). D6 is the union of these five rounds, 2\,184\,110 pairs, without pairs of the general set.
+
+\paragraph{Why D6} Among nested subsets at one fixed recipe, D6 gave the most stable four-member MoE ensemble in both
+flows; training on the pairs seeded from one flow alone was no better in that flow and worse in the other
+\cite{covloop}.
+
+\section{Earlier findings used in this paper}
+\label{app:earlier}
+The following results of COVLOOP \cite{covloop} are quoted in the text; all used D6 and the MoE reference recipe.
+\begin{itemize}
+\item \textbf{Bench as a predictor.} Over 23 earlier Case~B legs, the $\phi=1$ bench flame-speed error predicted the
+2~ms front shift with Spearman $\rho=0.87$; an error above 35\,\% separated all 9 failing legs from the 14 that held.
+\item \textbf{Scatter between training runs.} Eight MoE models that differ only in the training seed had bench
+flame-speed errors from $-73$ to $+30$\,\%; any ensemble of four of them lay near $-10$\,\% with a standard deviation
+of 5\,\%. Ensembling removes the scatter but not the shared bias.
+\item \textbf{Training length.} With the joint stage extended from 20 to 60 epochs, a four-member ensemble reached
+$-4.5$\,\% (eight-member ensemble of the shorter recipe: $-9.6$\,\%).
+\item \textbf{Best MoE ensemble on D6.} Case~B front shift $+0.25$~mm at 10~ms; Case~A hot-zone error flat at 12~K
+over 25~ms.
+\item \textbf{Distance from the data.} In the flame the surrogates' own states lay 3--20 times farther from the
+training data than ARC22's states, and the training runs disagreed there by 5--11\,\% in heat release.
+\item \textbf{Separate NO network.} A small network trained for the nitrogen species alone, on top of the MoE
+ensemble, reproduced only 15\,\% of the reference NO increment on hot pairs.
+\end{itemize}
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
