@@ -123,7 +123,7 @@ the network, neither to fit the weights nor to choose the epoch; all offline met
 them. The test set is 10\,\% of D6 (218\,411 pairs) in S3 and 40\,000 pairs of a 400\,000-pair subset in S1.
 
 \paragraph{Common inputs, outputs and loss} Every family receives the same 24 inputs, standardised
-$[T,\ \mathrm{BC}(\mathbf{Y})]$ with a shifted Box--Cox transform of the 22 mass fractions, and standardised
+$[T,\ \mathrm{BC}(\mathbf{Y})]$ with a shifted Box--Cox transform \cite{box1964cox} of the 22 mass fractions (as used for chemistry networks by Zhang et al.\ \cite{zhang2022multiscale}), and standardised
 $\log_{10}\Delta t$. Every family outputs only the 22 species, never $T$, and ends in the same quantity: the
 species increment divided by the step, $\mathbf{R}=\Delta\mathbf{Y}/\Delta t$ (the mean rate over the step), in
 global standardised units, so that one loss applies to all of them unchanged (the loss of the
