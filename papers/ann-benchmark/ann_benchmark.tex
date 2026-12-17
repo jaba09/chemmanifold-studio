@@ -211,7 +211,7 @@ The two ODE families deserve a note. The neural ODE has no $\Delta t$ input: $\D
 integration time of a learned autonomous field, so consistency across time steps (two half steps equal one full
 step) holds by construction. The latent ODE does the same in an eight-dimensional space learned by an encoder,
 the analogue of a learned reduced manifold; it returns the difference of the decoded end and start states. Both
-were expected, before the run, to be the most consistent in $\Delta t$ and to ignite best (prediction AB-b).
+were expected, before the run, to be the most consistent in $\Delta t$ and to ignite best (prediction AB-b; predictions are labelled AB-a, AB-b, \dots\ for ``ANN benchmark'' in the order they were written in the experiment log, and all are listed with their verdicts in Table~\ref{tab:verdicts}).
 
 %% ------------------------------------------------------------------------------------------------------------
 \section{Evaluation ladder and pre-registration}
