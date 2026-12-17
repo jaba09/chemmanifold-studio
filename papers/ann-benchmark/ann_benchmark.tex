@@ -109,7 +109,7 @@ ARC22 integrated with a stiff solver. \todo{one sentence on how ARC22 was reduce
 
 \paragraph{Data set D6} The training data are 2\,184\,110 pairs $(T,\mathbf{Y},\Delta t)\mapsto
 \Delta\mathbf{Y}=\mathbf{Y}(t+\Delta t)-\mathbf{Y}(t)$ of the 22 species at 1~atm and constant enthalpy (no
-network predicts $T$: $T(t+\Delta t)$ follows from enthalpy conservation), $\Delta t\in[10^{-6},10^{-3}]$~s. The target values $\Delta\mathbf{Y}$ are computed by direct integration (DI) of ARC22 from each starting state over $\Delta t$ with a stiff solver. The pairs come
+network predicts $T$: $T(t+\Delta t)$ follows from enthalpy conservation), $\Delta t\in[10^{-6},10^{-3}]$~s. The target values $\Delta\mathbf{Y}$ are computed by integration of ARC22 from each starting state over $\Delta t$ with a stiff solver. The pairs come
 from physics-based exploration only: a general sampling of 15 canonical families (0D autoignition and
 perfectly-stirred reactors including unstable branches, 1D premixed flames over the flammability range,
 counterflow diffusion and partially premixed flames to extinction on both branches, unsteady flamelets,
