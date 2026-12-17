@@ -296,6 +296,7 @@ ARC22's.
 ARC22 flame; hot-zone mean $|T|$ error, hot-volume ratio $V_{\rm hot}$, heat release and NO.
 
 \subsection{Pre-registration}
+\label{sec:prereg}
 All predictions and the selection rule of S1 were written into the project's experiment log
 (\texttt{docs/experiments/LOG.md}) before any training, and each later stage (S5--S9) was registered the same way
 before its runs. One decision was not covered by the rule: two families tied for fourth place in S1 and
@@ -467,6 +468,14 @@ $\rho=-0.5$ ($n=3$; descriptive only). The 0D ignition test, which favoured the 
 never ignites a reactor and holds every flame.
 
 \subsection{Pre-registered predictions and verdicts}
+
+With twelve families, four offline metrics and several flow tests, some comparison will almost always look
+significant after the fact and can then be presented as the hypothesis that was tested. This practice,
+hypothesising after the results are known (HARKing) \cite{kerr1998harking}, is the usual weakness of architecture
+comparisons. Pre-registration guards against it: each prediction, its refutation criterion and the selection rule
+were fixed in writing before the runs (Sec.~\ref{sec:prereg}). A verdict of ``supported'' or ``refuted'' therefore carries
+information, and the refuted predictions (AB-f, AB-g) cannot be quietly dropped. Table~\ref{tab:verdicts} lists
+all of them.
 
 \begin{table}[p]
 \centering\def\baselinestretch{1}\footnotesize
