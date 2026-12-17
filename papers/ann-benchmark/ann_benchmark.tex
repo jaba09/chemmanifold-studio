@@ -329,7 +329,9 @@ can flatter a poor model.
 \begin{table}[t]
 \centering\def\baselinestretch{1}\small
 \caption{S1 screen: single models, seed 1000, 40\,000 test pairs. Lower is better in every column but the
-0D-ignition count. 0D ign.\ = mean ignition-delay error of igniting cases / cases that never ignite (of 6).}
+0D-ignition count. 0D ign.\ = mean ignition-delay error of igniting cases / cases that never ignite (of 6). Mean
+rank: the 14 networks are ranked 1--14 on each of the four metrics nrmse, dT\_hot, hrr\_med and $|s_k$-bias$|$
+separately, and the four ranks are averaged (e.g.\ latent ODE: $(1+2+2+1)/4=1.50$); the trees are not ranked.}
 \label{tab:s1}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}rlccccccc@{}}
 \toprule
