@@ -115,8 +115,7 @@ perfectly-stirred reactors including unstable branches, 1D premixed flames over 
 counterflow diffusion and partially premixed flames to extinction on both branches, unsteady flamelets,
 equilibrium relaxation, random-pair mixing and perturbations) plus four rounds of seeded re-exploration in which
 states visited by earlier surrogates in the target flows were used \emph{only as starting states} of new
-ARC22 integrations. No state computed by direct integration in a flow simulation is a training label (project rule;
-\todo{cite paper 1}). The pairs are divided into three disjoint sets. \emph{Training pairs} are used to fit the weights.
+ARC22 integrations. No state computed by direct integration in a flow simulation is a training label. The pairs are divided into three disjoint sets. \emph{Training pairs} are used to fit the weights.
 \emph{Validation pairs}, 5\,\% of the training file, are used only to choose the epoch that is kept (early
 stopping). \emph{Test pairs} are set aside before training by a fixed random split (seed 0) and are never seen by
 the network, neither to fit the weights nor to choose the epoch; all offline metrics of this paper are computed on
