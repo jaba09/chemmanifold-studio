@@ -20,6 +20,11 @@
 \sisetup{group-separator={\,},group-minimum-digits=4}
 \linenumbers
 \journal{Combustion and Flame}
+\makeatletter
+\def\ps@pprintTitle{\let\@oddhead\@empty\let\@evenhead\@empty
+  \def\@oddfoot{\footnotesize\itshape Preprint submitted to \ifx\@journal\@empty Elsevier\else\@journal\fi\hfill}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
 
 \begin{document}
 \sloppy
@@ -292,13 +297,11 @@ ARC22 flame; hot-zone mean $|T|$ error, hot-volume ratio $V_{\rm hot}$, heat rel
 
 \subsection{Pre-registration}
 All predictions and the selection rule of S1 were written into the project's experiment log
-(\texttt{docs/experiments/LOG.md}, commit 6824cb4) on 12 December 2026 at 08:31 CET, before any training. Each
-later stage was registered the same way before its runs: S5 (commit 725fe57), S6 (2f78574), S7 (cd96b3d), S8
-(743eab7) and S9 (4c34a1f). One decision was not covered by the rule: two families tied for fourth place in S1 and
+(\texttt{docs/experiments/LOG.md}) before any training, and each later stage (S5--S9) was registered the same way
+before its runs. One decision was not covered by the rule: two families tied for fourth place in S1 and
 both were taken to S3. Table~\ref{tab:verdicts} lists every prediction of S1--S5 with its verdict; the
-predictions of S6--S9 are given with their results in Sec.~\ref{sec:follow}. The registration times are those of
-commits in the project's own version-controlled repository, not of an independent public registry; the log and its
-full history are released with the paper (see Data and code availability).
+predictions of S6--S9 are given with their results in Sec.~\ref{sec:follow}. The log is kept in the project's own version-controlled repository, not in an independent public registry; it
+is released with its full history (see Data and code availability).
 
 %% ------------------------------------------------------------------------------------------------------------
 \section{Results}
@@ -307,7 +310,7 @@ full history are released with the paper (see Data and code availability).
 \subsection{S1: one-seed screen}
 \label{sec:s1}
 
-All 15 models trained without failure (12 December, 12:52--14:59 CET, seven jobs in parallel on a 16-core
+All 15 models trained without failure (about 2~h, seven jobs in parallel on a 16-core
 virtual machine beside other runs). Table~\ref{tab:s1} and Fig.~\ref{fig:s1} show the screen. The two
 families that integrate in a learned space (latent ODE, neural ODE) and ResNet-FiLM form a clear first group;
 the MoE reference ties with the plain MLP and the physics-gated MoE in sixth place; the transformer and the single
@@ -364,7 +367,7 @@ of 136--2018\,\%. One-step accuracy on test pairs does not imply a correct 3000-
 \label{sec:s3}
 
 Six families went to S3 (latent ODE, ResNet-FiLM, neural ODE, DeepONet, heteroscedastic MLP and the MoE
-reference): 24 members, none failed (12 December 15:01 to 13 December 09:01 CET). The neural ODE reached the 7~h
+reference): 24 members, none failed (about 18~h in total). The neural ODE reached the 7~h
 wall-time cap after 17--25 of 30 epochs. Table~\ref{tab:s3} gives the ensembles.
 
 \begin{table}[t]
@@ -507,7 +510,7 @@ the 10~ms Case~B threshold (AB-j, Table~\ref{tab:verdicts}) was missed by 0.15~m
 \section{Long legs: ResNet-FiLM against the MoE}
 \label{sec:s5}
 
-S5 (pre-registered in the log, commit 725fe57) ran the ResNet-FiLM and MoE ensembles of S4 for 10~ms on Case~B and
+S5 (pre-registered in the log) ran the ResNet-FiLM and MoE ensembles of S4 for 10~ms on Case~B and
 for 25~ms on Case~A, the latter started from the ARC22 flame at 0.3~s. Table~\ref{tab:s5} gives the results.
 
 \begin{table}[t]
@@ -559,8 +562,7 @@ mostly carry inflow and initial NO, and the MoE's increments have the wrong sign
 \section{Follow-up tests: element conservation inside the network, and NO}
 \label{sec:follow}
 
-Two follow-up stages were pre-registered after the results above (log sections ANNBENCH S6 and S7, commits 2f78574
-and cd96b3d), with the same data split, recipe and evaluation.
+Two follow-up stages were pre-registered after the results above (log sections ANNBENCH S6 and S7), with the same data split, recipe and evaluation.
 
 \subsection{S6: element conservation built into the network}
 Element conservation is linear in the increment, $\mathsf{A}\,\Delta\mathbf{Y}=0$ with $\mathsf{A}$ the
