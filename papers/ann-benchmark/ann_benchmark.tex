@@ -40,8 +40,8 @@ physics-based exploration of the thermochemical space only, we trained twelve ne
 perceptron, ResNet with feature-wise modulation by the time step (ResNet-FiLM), mixture of experts with a learned
 router and with a fixed temperature gate, DeepONet, neural ODE, latent ODE, Kolmogorov--Arnold network,
 Fourier-feature network, species transformer, heteroscedastic network and a single wide layer), three output forms
-and a gradient-boosted-tree floor, all with the same inputs, outputs, losses and budget of about
-0.1--0.3 million parameters. Every comparison and its refutation criterion was written down before the run. A
+and a gradient-boosted-tree baseline (the ``floor''), all with the same inputs and outputs; the networks also share
+the loss and a budget of about 0.1--0.3 million parameters, while the trees are fitted with plain squared error. Every comparison and its refutation criterion was written down before the run. A
 one-seed screen sent six families to four-member ensembles on the full data, and three of those were run inside
 OpenFOAM on a one-dimensional premixed bench, a one-dimensional mixing layer and a two-dimensional premixed slit
 burner. The latent ODE was the most accurate network on test pairs (mean rank 1.25 of 6; increment error
@@ -206,7 +206,7 @@ Wide (\texttt{wide}) & one hidden layer $\times$ 4096 & 192\,534 \\
 \midrule
 MLP, increment form (\texttt{mlp\_dy}) & as MLP, output form O2 & 209\,430 \\
 MLP, state form (\texttt{mlp\_state}) & as MLP, output form O1 & 209\,430 \\
-Gradient-boosted trees (\texttt{gbt}) & LightGBM per species \cite{ke2017lightgbm}; offline floor only & -- \\
+Gradient-boosted trees (\texttt{gbt}) & histogram gradient boosting per species (scikit-learn \texttt{HistGradientBoostingRegressor}, a LightGBM-type method \cite{ke2017lightgbm}; up to 300 trees of 63 leaves, learning rate 0.1, early stopping), squared error on the standardised rate; offline floor only & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
