@@ -219,7 +219,7 @@ the analogue of a learned reduced manifold; it returns the difference of the dec
 were expected, before the run, to be the most consistent in $\Delta t$ and to ignite best (prediction AB-b; predictions are labelled AB-a, AB-b, \dots\ for ``ANN benchmark'' in the order they were written in the experiment log, and all are listed with their verdicts in Table~\ref{tab:verdicts}).
 
 %% ------------------------------------------------------------------------------------------------------------
-\section{Evaluation ladder and pre-registration}
+\section{Evaluation ladder}
 \label{sec:method}
 
 \subsection{Stages}
@@ -294,15 +294,6 @@ ARC22's.
 
 \paragraph{L4, Case A} Laminar non-premixed burner (\todo{cite paper 5 / burner description}), 25~ms from an
 ARC22 flame; hot-zone mean $|T|$ error, hot-volume ratio $V_{\rm hot}$, heat release and NO.
-
-\subsection{Pre-registration}
-\label{sec:prereg}
-All predictions and the selection rule of S1 were written into the project's experiment log
-(\texttt{docs/experiments/LOG.md}) before any training, and each later stage (S5--S9) was registered the same way
-before its runs. One decision was not covered by the rule: two families tied for fourth place in S1 and
-both were taken to S3. Table~\ref{tab:verdicts} lists every prediction of S1--S5 with its verdict; the
-predictions of S6--S9 are given with their results in Sec.~\ref{sec:follow}. The log is kept in the project's own version-controlled repository, not in an independent public registry; it
-is released with its full history (see Data and code availability).
 
 %% ------------------------------------------------------------------------------------------------------------
 \section{Results}
@@ -473,9 +464,13 @@ With twelve families, four offline metrics and several flow tests, some comparis
 significant after the fact and can then be presented as the hypothesis that was tested. This practice,
 hypothesising after the results are known (HARKing) \cite{kerr1998harking}, is the usual weakness of architecture
 comparisons. Pre-registration guards against it: each prediction, its refutation criterion and the selection rule
-were fixed in writing before the runs (Sec.~\ref{sec:prereg}). A verdict of ``supported'' or ``refuted'' therefore carries
-information, and the refuted predictions (AB-f, AB-g) cannot be quietly dropped. Table~\ref{tab:verdicts} lists
-all of them.
+were written into the project's experiment log (\texttt{docs/experiments/LOG.md}) before any training, and each
+later stage (S5--S9) was registered the same way before its runs. A verdict of ``supported'' or ``refuted''
+therefore carries information, and the refuted predictions (AB-f, AB-g) cannot be quietly dropped.
+Table~\ref{tab:verdicts} lists every prediction of S1--S5 with its verdict; those of S6--S9 are given with their
+results in Sec.~\ref{sec:follow}. One decision was not covered by the rules: two families tied for fourth place in
+S1 and both were taken to S3. The log is kept in the project's own version-controlled repository, not in an
+independent public registry; it is released with its full history (see Data and code availability).
 
 \begin{table}[p]
 \centering\def\baselinestretch{1}\footnotesize
