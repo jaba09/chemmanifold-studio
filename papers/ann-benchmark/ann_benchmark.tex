@@ -55,8 +55,7 @@ burner. The latent ODE was the most accurate network on test pairs (mean rank 1.
 moderate delay error (44\,\%), yet it failed every flow check: it extinguished the mixing layer, held no
 lean or rich premixed flame and moved the slit-burner front by 2.1~mm in 2~ms. ResNet-FiLM, second offline and
 unable to ignite any reactor case, held all flames, passed the slit burner (front shift 0.30~mm, heat-release
-ratio 0.92), had the lowest mean flame-speed error (8.7\,\%) and was the cheapest ensemble (125~$\mu$s per
-state, 2.3 times faster than the mixture of experts). Offline rank thus reversed in the flow (Spearman
+ratio 0.92), had the lowest mean flame-speed error (8.7\,\%) and cost 125~$\mu$s per state. Offline rank thus reversed in the flow (Spearman
 $\rho=-0.5$ over the three ensembles), and neither autoignition rollouts nor a first-order flame-speed bias
 predicted from test-set heat-release errors ($-1$\,\% predicted, $-12$\,\% measured at $\phi=1$) anticipated it.
 In longer runs ResNet-FiLM was the only ensemble to hold both flows: the slit burner for 10~ms (front shift
@@ -331,7 +330,7 @@ can flatter a poor model.
 \caption{S1 screen: single models, seed 1000, 40\,000 test pairs. Lower is better in every column but the
 0D-ignition count. 0D ign.\ = mean ignition-delay error of igniting cases / cases that never ignite (of 6). Mean
 rank: the 14 networks are ranked 1--14 on each of the four metrics nrmse, dT\_hot, hrr\_med and $|s_k$-bias$|$
-separately, and the four ranks are averaged (e.g.\ latent ODE: $(1+2+2+1)/4=1.50$); the trees are not ranked.}
+separately, and the four ranks are averaged (e.g.\ latent ODE: $(1+2+2+1)/4=1.50$); the trees are not ranked. MoE cost$^{*}$: its Python implementation also computes a trust diagnostic, one state at a time, for every state that blends two experts; this loop does not change the prediction and takes about two thirds of the time. Without it a member costs about a third as much (Sec.~\ref{sec:s3}).}
 \label{tab:s1}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}rlccccccc@{}}
 \toprule
@@ -342,7 +341,7 @@ Rank & Family & nrmse & dT\_hot (K) & hrr\_med & $|s_k$-bias$|$ & Mean rank & $\
 3 & neural ODE & 0.751 & 2.15 & 0.088 & 0.034 & 2.75 & 187 & 325\,\% / 0 \\
 4= & DeepONet & 0.906 & 4.19 & 0.121 & 0.064 & 6.00 & 26 & -- / 6 \\
 4= & heterosc.\ MLP & 0.895 & 3.88 & 0.137 & 0.087 & 6.00 & 19 & 1265\,\% / 3 \\
-6= & MoE (reference) & 0.915 & 3.96 & 0.131 & 0.069 & 6.25 & 44 & -- / 6 \\
+6= & MoE (reference) & 0.915 & 3.96 & 0.131 & 0.069 & 6.25 & 44$^{*}$ & -- / 6 \\
 6= & phys.-gated MoE & 0.890 & 3.99 & 0.154 & 0.080 & 6.25 & 25 & 136\,\% / 0 \\
 6= & MLP (rate, O3) & 0.933 & 4.08 & 0.120 & 0.064 & 6.25 & 17 & 2018\,\% / 5 \\
 9 & Fourier MLP & 0.948 & 4.61 & 0.194 & 0.096 & 9.50 & 17 & -- / 6 \\
@@ -380,11 +379,20 @@ Six families went to S3 (latent ODE, ResNet-FiLM, neural ODE, DeepONet, heterosc
 reference): 24 members, none failed (about 18~h in total). The neural ODE reached the 7~h
 wall-time cap after 17--25 of 30 epochs. Table~\ref{tab:s3} gives the ensembles.
 
+\paragraph{Cost of the MoE} An ensemble of four costs about four times one member for every family, the MoE
+included (re-timed: 3.9 times). The MoE costs, however, carry an implementation overhead that the other families do
+not have: its Python inference re-evaluates one expert, state by state, for every state that blends two experts, to
+compute a trust diagnostic that does not change the prediction. This loop is about two thirds of its time (S3
+member 72--75~$\mu$s with it, 25~$\mu$s without; S1 model 49 and 19~$\mu$s, re-timed together on a loaded machine).
+The S3 members blend two experts in 78--84\,\% of states against 52\,\% for the S1 model, which is why one S3 member
+is slower than the S1 MoE. Without the diagnostic the MoE ensemble would cost about two thirds of the ResNet-FiLM
+ensemble. Costs are therefore compared only among the families that share the PyTorch implementation.
+
 \begin{table}[t]
 \centering\def\baselinestretch{1}\small
 \caption{S3: four-member ensembles (seeds 1000--1003, blend mean), 218\,411 test pairs. ``0D ign.'' as in
 Table~\ref{tab:s1}. Mean rank as in Table~\ref{tab:s1}, over the six ensembles (ranks 1--6, same four metrics;
-nrmse NO is reported but not ranked).}
+nrmse NO is reported but not ranked). MoE cost$^{*}$ as in Table~\ref{tab:s1}.}
 \label{tab:s3}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}rlcccccccc@{}}
 \toprule
@@ -393,7 +401,7 @@ Rank & Ensemble & nrmse & nrmse NO & dT\_hot (K) & hrr\_med & $s_k$-bias & Mean 
 1 & latent ODE & 0.579 & 1.07 & 1.25 & 0.045 & $+0.004$ & 1.25 & 310 & 44\,\% / 0 \\
 2= & neural ODE & 0.720 & 1.00 & 1.33 & 0.065 & $-0.008$ & 2.50 & 754 & 595\,\% / 0 \\
 2= & ResNet-FiLM & 0.731 & 0.97 & 1.40 & 0.022 & $-0.010$ & 2.50 & 125 & -- / 6 \\
-4 & MoE (reference) & 1.277 & 1.99 & 2.60 & 0.063 & $-0.020$ & 4.50 & 290 & -- / 6 \\
+4 & MoE (reference) & 1.277 & 1.99 & 2.60 & 0.063 & $-0.020$ & 4.50 & 290$^{*}$ & -- / 6 \\
 5 & heterosc.\ MLP & 0.796 & 0.90 & 1.61 & 0.074 & $-0.033$ & 5.00 & 72 & -- / 6 \\
 6 & DeepONet & 0.807 & 0.95 & 2.91 & 0.073 & $-0.026$ & 5.25 & 100 & 61\,\% / 0 \\
 \bottomrule
@@ -421,7 +429,7 @@ Figs.~\ref{fig:bench}--\ref{fig:flip} give the results.
 \begin{table}[t]
 \centering\def\baselinestretch{1}\small
 \caption{S4: CFD checks of three ensembles. Bench $S_L$ in m/s with the error relative to ARC22 on the same
-grid; Case B fails if the front moves more than 1~mm or the heat-release ratio drops below 0.5.}
+grid; Case B fails if the front moves more than 1~mm or the heat-release ratio drops below 0.5. MoE cost$^{*}$ as in Table~\ref{tab:s1}.}
 \label{tab:s4}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -438,7 +446,7 @@ Mixing layer $\int\dot q$, 1/2/5/10~ms ($10^5$) & 1.96/1.83/2.44/1.15 & 1.90/1.7
 Case B 2~ms: max front shift (mm) & -- & 0.30 & 0.25 & 2.10 \\
 Case B 2~ms: heat-release ratio & 1 & 0.921 & 0.858 & 0.288 \\
 Case B verdict & -- & pass & pass & \textbf{fail} \\
-Cost ($\mu$s/state, 4 members) & -- & 125 & 290 & 310 \\
+Cost ($\mu$s/state, 4 members) & -- & 125 & 290$^{*}$ & 310 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -467,7 +475,7 @@ ARC22's speed, and in Case~B the heat release drops from 0.89 to 0.42 of ARC22's
 
 \paragraph{ResNet-FiLM and MoE} Both hold every flame and pass Case~B. ResNet-FiLM has the smaller mean flame-speed
 error (8.7 vs 10.7\,\%), the higher heat-release ratio (0.92 vs 0.86) and a mixing-layer peak temperature within
-45~K of ARC22, at 43\,\% of the MoE's cost. The MoE has the slightly smaller front shift (0.25 vs 0.30~mm). Both
+45~K of ARC22. The MoE has the slightly smaller front shift (0.25 vs 0.30~mm). Both
 underpredict the stoichiometric flame speed by about 12\,\%, a bias shared with the MoE models of COVLOOP
 (Sec.~\ref{sec:shared}).
 
@@ -814,8 +822,8 @@ best at reactor ignition (44\,\% delay error).
 \item In OpenFOAM the same ensemble extinguishes a mixing layer, holds no lean or rich premixed flame and fails the
 slit burner in 2~ms.
 \item ResNet-FiLM, second offline and unable to ignite a reactor, holds every flame, passes the slit burner (0.30~mm,
-heat-release ratio 0.92), has the lowest mean flame-speed error (8.7\,\%) and is the cheapest ensemble (125~$\mu$s
-per state, 2.3 times faster than the mixture of experts). It is our recommended architecture for this mechanism.
+heat-release ratio 0.92), has the lowest mean flame-speed error (8.7\,\%) and costs 125~$\mu$s
+per state, less than the latent ODE (310~$\mu$s). It is our recommended architecture for this mechanism.
 \item A learned router (MoE) gives no advantage over a dense network of the same size, offline or in the flow.
 \item The latent ODE's failure was caused by the element imbalance of its raw increments: with conservation built
 into the network output (a fixed projection) it holds every flame and has the smallest slit-burner front shift of
