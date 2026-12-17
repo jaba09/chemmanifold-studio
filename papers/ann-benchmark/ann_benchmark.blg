@@ -9,45 +9,45 @@ Warning--empty pages in tancik2020fourier
 Warning--empty pages in vaswani2017attention
 Warning--empty pages in ke2017lightgbm
 Warning--empty pages in lakshminarayanan2017ensembles
-You've used 25 entries,
+You've used 26 entries,
             2952 wiz_defined-function locations,
-            803 strings with 9588 characters,
-and the built_in function-call counts, 7431 in all, are:
-= -- 664
-> -- 289
+            805 strings with 9733 characters,
+and the built_in function-call counts, 7610 in all, are:
+= -- 684
+> -- 293
 < -- 7
-+ -- 113
-- -- 88
-* -- 508
-:= -- 1038
-add.period$ -- 25
-call.type$ -- 25
-change.case$ -- 28
++ -- 115
+- -- 89
+* -- 513
+:= -- 1066
+add.period$ -- 26
+call.type$ -- 26
+change.case$ -- 30
 chr.to.int$ -- 0
-cite$ -- 31
-duplicate$ -- 224
-empty$ -- 853
-format.name$ -- 110
-if$ -- 1907
+cite$ -- 32
+duplicate$ -- 230
+empty$ -- 873
+format.name$ -- 111
+if$ -- 1957
 int.to.chr$ -- 0
-int.to.str$ -- 25
+int.to.str$ -- 26
 missing$ -- 22
-newline$ -- 83
-num.names$ -- 25
-pop$ -- 164
+newline$ -- 86
+num.names$ -- 26
+pop$ -- 167
 preamble$ -- 1
 purify$ -- 0
 quote$ -- 0
-skip$ -- 497
+skip$ -- 513
 stack$ -- 0
-substring$ -- 365
-swap$ -- 31
+substring$ -- 367
+swap$ -- 32
 text.length$ -- 7
 text.prefix$ -- 0
 top$ -- 0
 type$ -- 0
 warning$ -- 6
-while$ -- 54
-width$ -- 27
-write$ -- 214
+while$ -- 55
+width$ -- 28
+write$ -- 222
 (There were 6 warnings)
