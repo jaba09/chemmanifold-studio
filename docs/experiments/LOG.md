@@ -382,3 +382,30 @@ Between prediction and refutation threshold = inconclusive.
 | E11b-b RESULT | | Case B 0.05 -> 0.06 s, M8: axis front shift +0.05 / +0.15 / +0.30 / +0.40 / +0.45 mm at 2 / 4 / 6 / 8 / 10 ms (max 0.45 mm, 9-10 ms); HRR ratio 0.948-1.012. M4a 1.20 mm, M4b 0.30 mm, S5 0.65 mm, E9 <= 0.05 mm. | **Inconclusive** (0.45 mm > 0.30 mm predicted but <= 0.65 mm; HRR inside 0.9-1.1). |
 | E11b-c RESULT | | Bench premixed phi 1.0: M8 x -0.097 (M4a -0.206, M4b -0.079, E2f c0123 -0.045, S4 ens_resfilm -0.116). | **Supported** (abs(x) <= 0.10). |
 | E11b-d RESULT | | NO one-step on ARC22 reference fields, hot ratio B / A 0.95x / 0.63x (E9 1.02x / 0.47x). Own fields: Case A at 0.31 s 0.011x, Case B at 10 ms 0.135x, Case B outlet NO +14 % (E9 0.016x, 0.63x, +4.3 %). Shadow DI NO ratio flagged: A 0.007, B 0.096. Wall time (no pausing, legs concurrent): Case A 3.2 h (E11 2.1 h), Case B 3.0 h (E11 1.15-1.25 h). Ensemble check: C vs Python member mean max abs(dY) 6.8e-14, selftest 306/306. Start-up: a mistaken double launch 20:32-20:34 was killed before any saved time; the clean 20:34 run is the one scored. | Reported. |
+
+## E12 stronger chained-step (rollout) training (pre-registered 2026-12-17 08:00 CET, before any run)
+
+Javier: "Start training over several chained steps" (2026-12-17 07:24 CET). The E2f recipe already has a light
+closed-loop loss: the model is stepped 24 times on its own output (Y + dt R, element projection, T from h) along ARC22
+0D constant-(h, p) segments (general/segments.npz, 4000 x 24) and compared with ARC22 at every step; weight 0.1, one
+32-segment batch every 25 joint batches, from 10 % of the joint epochs. E12 changes only that strength: weight 1.0,
+one batch every RE joint batches (RE = 5; RE = 10 if a timing smoke shows one joint epoch at RE = 5 costs more than
+3x an E2f joint epoch; the smoke is 1 joint epoch of d0 and is discarded). About 50x (25x at RE = 10) more rollout
+signal per epoch. Recipe configs/e12/recipe.sh, committed before training. Runs d0..d3, seeds 1000-1003, paired with
+E2f c0..c3; ensemble d0123 (blend mean), lib runs/e11/lib. Legs exactly as E9/E11: Case B 0.05 -> 0.06 s, Case A 25 ms
+FIXWALL, bench phi 1.0, 2 ms Case B gate per single run, NO budgets.
+
+Hypothesis H14: the long-run drift (E9 Case A growth, single-run scatter in E2/E2f) is error built up over many
+chained steps off the training data; a loss on chained steps reduces it, at some cost in one-step accuracy.
+Prior evidence against (stated here): COVLOOP round 2 (2 Dec) a stronger 24-step rollout did not change 0D ignition;
+0.5 every 2nd batch raised one-step MSE 8-14x (iter0).
+
+| ID | Hypothesis | Prediction | Refuted if |
+| --- | --- | --- | --- |
+| E12-a | H14 | Case A 25 ms (d0123): hot \|dT\| <= 20 K at 25 ms, slope over 15-25 ms < 0.2 K/ms, Vhot >= 0.95 | hot \|dT\| >= 32.8 K (E9) or Vhot < 0.91 (E9) at any saved time |
+| E12-b | H14 | Case B 10 ms (d0123): front shift <= 0.15 mm and HRR ratio 0.9-1.1 at every saved ms | front > 0.55 mm at any saved ms, or HRR outside 0.8-1.2 |
+| E12-c | H14 | bench ensemble \|x\| <= 0.10 | \|x\| > 0.20 |
+| E12-d | H14 | single-run scatter: sd of bench x over d0..d3 <= 0.10 (E2f 0.144) | sd >= 0.144 |
+| E12-e | (reported) | held-out one-step loss and 24-step rollout loss vs E2f; own-flame distance; 2 ms Case B per run; NO on own and reference fields; training time | - |
+
+Between prediction and refutation threshold = inconclusive.
