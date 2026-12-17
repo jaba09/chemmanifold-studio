@@ -84,9 +84,7 @@ errors on test states, sometimes with a homogeneous-reactor rollout, and only oc
 solver, always on its own data set and loss.
 
 That makes architectures hard to compare, and it leaves open a more basic question: does offline accuracy
-select the network that works in the flow? In earlier work on the same project we found that it does not rank
-surrogates trained with different data and recipes (\todo{cite paper 5, CFD evaluation protocol}: best Spearman
-$\rho=0.36$ over 33 offline metrics and 20 models). Here we hold everything fixed except the architecture: one
+select the network that works in the flow? Here we hold everything fixed except the architecture: one
 data set, one input and output standardisation, one loss, one training budget, one plug-in into the flow solver.
 We then ask three questions, each with predictions written down before any run:
 
