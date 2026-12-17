@@ -75,6 +75,7 @@ struct cm_model {
     int b_d, b_nsub, b_nblocks;
     double b_bc_floor, b_ldt_mu, b_ldt_sd, b_dt_max;
     const double *b_x_mu, *b_x_sd, *b_R_mu, *b_R_sd, *b_logk;
+    const double *b_elem_P;  /* optional Ns x Ns element projection of the rate (annbench elem_head); NULL = off */
     cm_linear b_enc[3], b_fld[3], b_dec[3];
     cm_linear b_inp, b_out, b_film[8], b_l1[8], b_l2[8];
     const double *b_lnw[8], *b_lnb[8];
@@ -361,6 +362,7 @@ cm_model *cm_load(const char *path, char *err, int errlen)
         m->b_x_sd = get(m, "bench.x_sd", Fb, err, errlen, &ok);
         m->b_R_mu = get(m, "bench.R_mu", Ns, err, errlen, &ok);
         m->b_R_sd = get(m, "bench.R_sd", Ns, err, errlen, &ok);
+        m->b_elem_P = find(m, "bench.elem_P") ? get(m, "bench.elem_P", Ns * Ns, err, errlen, &ok) : NULL;
         H = m->hidden = (int)get_scalar(m, "bench.hidden", 0);
         if (H <= 0 || H > CM_MAX_HIDDEN) {
             snprintf(err, errlen, "bad bench hidden size %d", H);
@@ -899,6 +901,15 @@ static int bench_dY(const cm_model *m, const double *Y, double T, double dt, dou
         }
         apply(&m->b_out, h, Rs, 0);
         for (k = 0; k < Ns; k++) dY[k] = dt * (Rs[k] * m->b_R_sd[k] + m->b_R_mu[k]);
+    }
+    if (m->b_elem_P) {  /* element head: dY <- P dY (P is linear, so projecting dY = projecting dt R) */
+        double t[CM_MAX_SPECIES];
+        for (k = 0; k < Ns; k++) {
+            double acc = 0.0;
+            for (i = 0; i < Ns; i++) acc += m->b_elem_P[k * Ns + i] * dY[i];
+            t[k] = acc;
+        }
+        for (k = 0; k < Ns; k++) dY[k] = t[k];
     }
     for (k = 0; k < Ns; k++)
         if (!cm_finite(dY[k])) return -1;

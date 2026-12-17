@@ -28,7 +28,7 @@ from dataclasses import dataclass, asdict, field
 
 import numpy as np
 
-from .moe import (BC_FLOOR, BC_LAMBDA, raw_features, project_elements, _StateLoss, _HrrLoss, _Projector,
+from .moe import (BC_FLOOR, BC_LAMBDA, raw_features, project_elements, _StateLoss, _HrrLoss, _Projector, _NoxLoss,
                   _RolloutLoss, _torch)
 
 torch = _torch()
@@ -63,6 +63,9 @@ class BenchConfig:
     hrr_tail: float = 0.0
     w_elem: float = 10.0
     w_rollout: float = 0.1
+    w_nox: float = 0.0              # ANNBENCH S7b: one-step NOx loss of the MoE recipe (moe._NoxLoss), 0 = off
+    nox_tmin: float = 1500.0
+    nox_eps: float = 0.05
     rollout_start: float = 0.10
     rollout_every: int = 25
     rollout_batch: int = 32
@@ -70,6 +73,10 @@ class BenchConfig:
     dt_min: float = 1e-6
     dt_max: float = 1e-3
     n_sub: int = 4                  # RK4 substeps of the ODE cores
+    width: float = 1.0              # ANNBENCH S10: multiplier of the hidden widths of build_core (1 = S3 sizes)
+    plateau_epochs: int = 0         # S10 early stop: stop when best val did not improve by more than plateau_tol
+    plateau_tol: float = 0.005      #  (relative) over the last plateau_epochs epochs; 0 = off (S3 behaviour)
+    elem_head: bool = False         # exact element conservation: fixed linear projection of R onto A R = 0 (net output)
     smoke: bool = False
     species: list = field(default_factory=list)
 
@@ -279,6 +286,9 @@ class SpeciesTransformer(nn.Module):
 
 def build_core(cfg, S, consts):
     f, sm = cfg.family, cfg.smoke
+    w = float(getattr(cfg, "width", 1.0) or 1.0)
+    if w != 1.0:
+        return _build_core_w(cfg, S, consts, w)
     ldt = (consts["ldt_mu"], consts["ldt_sd"])
     if f == "mlp":
         return MLP(S, 32 if sm else 256, 2 if sm else 4)
@@ -305,6 +315,26 @@ def build_core(cfg, S, consts):
     raise ValueError(f"unknown family {f}")
 
 
+def _build_core_w(cfg, S, consts, w):
+    """S10 width sweep: the S3 cores with every hidden width multiplied by w (latent dimension and depth unchanged)."""
+    f, sm = cfg.family, cfg.smoke
+    H = lambda h: max(4, int(round(h * w)))
+    ldt = (consts["ldt_mu"], consts["ldt_sd"])
+    if f == "hetero":
+        return Hetero(S, H(32 if sm else 256), 2 if sm else 4)
+    if f == "resfilm":
+        return ResFiLM(S, H(32 if sm else 192), 1 if sm else 3)
+    if f == "deeponet":
+        return DeepONet(S, 8 if sm else 32, H(32 if sm else 256), 2 if sm else 3)
+    if f == "node":
+        return NeuralODE(S, H(32 if sm else 256), 2 if sm else 3, cfg.n_sub, ldt, cfg.dt_max)
+    if f == "latent":
+        return LatentODE(S, 8, H(32 if sm else 192), cfg.n_sub, ldt, cfg.dt_max)
+    if f == "mlp":
+        return MLP(S, H(32 if sm else 256), 2 if sm else 4)
+    raise ValueError(f"no width option for family {f}")
+
+
 # ---------------------------------------------------------------------------------------------------- head
 
 def _bc(Y, eps=BC_FLOOR):
@@ -324,6 +354,14 @@ class BenchNet(nn.Module):
         for k in ("x_mu", "x_sd", "R_mu", "R_sd", "dY_mu", "dY_sd", "inc_sd"):
             self.register_buffer(k, torch.as_tensor(np.asarray(consts[k], float)))
         self.ldt_mu, self.ldt_sd = float(consts["ldt_mu"]), float(consts["ldt_sd"])
+        P = consts.get("elem_P")
+        self.register_buffer("elem_P", None if P is None else torch.as_tensor(np.asarray(P, float)))
+
+    def _out(self, R):
+        """Physical rate R -> standardised; with elem_P, R is first projected onto the element-conserving subspace."""
+        if self.elem_P is not None:
+            R = R @ self.elem_P.T
+        return (R - self.R_mu) / self.R_sd
 
     def _Y_dt(self, xs, ls):
         b = xs[:, 1:] * self.x_sd[1:] + self.x_mu[1:]
@@ -332,14 +370,23 @@ class BenchNet(nn.Module):
     def forward(self, xs, ls):
         raw = self.core(xs, ls)
         if self.form == "rate":
-            return raw, None, None
+            if self.elem_P is None:
+                return raw, None, None
+            return self._out(raw * self.R_sd + self.R_mu), None, None
         Y, dt, b = self._Y_dt(xs, ls)
         if self.form == "dy":
             R = (raw * self.dY_sd + self.dY_mu) / dt
         else:
             inc = raw * (self.inc_sd if self.form == "state" else self.x_sd[1:])
             R = (_inv_bc(b + inc) - Y) / dt
-        return (R - self.R_mu) / self.R_sd, None, None
+        return self._out(R), None, None
+
+
+def element_projector(A, R_sd):
+    """P = I - D A^T (A D A^T)^-1 A, D = diag(R_sd^2): the projection of a rate R onto {A R = 0} that is orthogonal in
+    standardised-rate units (A = mass-based element matrix, n_el x n_species). A P = 0 exactly (to round-off)."""
+    A, D = np.asarray(A, float), np.diag(np.asarray(R_sd, float) ** 2)
+    return np.eye(A.shape[1]) - D @ A.T @ np.linalg.solve(A @ D @ A.T, A)
 
 
 # ---------------------------------------------------------------------------------------------------- data
@@ -415,6 +462,12 @@ class BenchSurrogate:
         torch.set_num_threads(c.threads)
         N, S = Y.shape
         self.consts = make_consts(T, Y, dt, dY, c)
+        if c.elem_head:
+            if thermo is None:
+                raise ValueError("elem_head needs thermo (element matrix)")
+            A = np.asarray(thermo.proj.A.detach().cpu().numpy() if hasattr(thermo.proj.A, "detach") else thermo.proj.A)
+            self.consts["elem_P"] = element_projector(A, self.consts["R_sd"])
+            log(f"[bench] element head on: |A P| max {np.abs(A @ self.consts['elem_P']).max():.2e}")
         self._alias()
         net = self.build(S)
         log(f"[bench] family {c.family} form {c.form}: {self.n_params()} parameters, {N} pairs")
@@ -428,6 +481,9 @@ class BenchSurrogate:
         sl = _StateLoss(self, Y, dt, dY, c) if c.w_state > 0 else None
         hl = _HrrLoss(self, T, Y, dt, dY, thermo, c) if (c.w_hrr > 0 and thermo is not None) else None
         pj = _Projector(self, Y, dt, thermo) if (c.w_elem > 0 and thermo is not None) else None
+        nl = _NoxLoss(self, T, dt, dY, list(c.species), c) if c.w_nox > 0 else None
+        if nl is not None:
+            log(f"[bench] one-step NOx loss, weight {c.w_nox}, T > {c.nox_tmin} K ({nl.n_hot} pairs), eps {c.nox_eps}")
         roll = None
         if segments is not None and thermo is not None and c.w_rollout > 0 and len(segments["T0"]):
             roll = _RolloutLoss(net, segments, thermo, self, c)
@@ -449,8 +505,12 @@ class BenchSurrogate:
                 terms["hrr"] = hl(i, out)
             if pj is not None:
                 terms["elem"] = pj.elem(i, out)
+            if nl is not None:
+                terms["nox"] = nl(i, out)
             tot = (c.w_rate * l_glob + c.w_state * terms.get("state", 0.0) + c.w_hrr * terms.get("hrr", 0.0)
                    + c.w_elem * terms.get("elem", 0.0))
+            if nl is not None:
+                tot = tot + c.w_nox * terms["nox"]
             return tot, terms
 
         opt = torch.optim.AdamW(net.parameters(), lr=c.lr, weight_decay=c.weight_decay)
@@ -497,10 +557,21 @@ class BenchSurrogate:
                 + " ".join(f"{k} {v:.4g}" for k, v in vterms.items()) + f" roll {float(l_roll):.4g} ({el / 60:.1f} min)")
             if el > c.time_cap_h * 3600:
                 log(f"[bench] time cap {c.time_cap_h} h reached after epoch {ep + 1}")
+                hist["stop"] = "time_cap"
                 break
+            P = int(getattr(c, "plateau_epochs", 0) or 0)
+            if P > 0 and ep + 1 > P:
+                vs = [e["val"] for e in hist["epochs"]]
+                b_now, b_then = min(vs), min(vs[:-P])
+                if np.isfinite(b_then) and b_now > (1.0 - c.plateau_tol) * b_then:
+                    log(f"[bench] plateau: best val {b_now:.4g} vs {b_then:.4g} {P} epochs ago "
+                        f"(< {100 * c.plateau_tol:g} % better), stop after epoch {ep + 1}")
+                    hist["stop"] = "plateau"
+                    break
         if best[1] is not None:
             net.load_state_dict(best[1])
-        hist.update({"best_epoch": best[2], "best_val": best[0], "train_s": time.time() - t0, "n_pairs": N,
+        hist.setdefault("stop", "epochs")
+        hist.update({"last_epoch": len(hist["epochs"]), "best_epoch": best[2], "best_val": best[0], "train_s": time.time() - t0, "n_pairs": N,
                      "n_params": self.n_params()})
         self.history = hist
         log(f"[bench] kept epoch {best[2]} (val {best[0]:.4g}), {hist['train_s'] / 60:.1f} min")
@@ -664,6 +735,8 @@ def write_bench_core(path, sur, mech="gri30.yaml", P_ref=101325.0):
     arr("bench.bc_floor", BC_FLOOR); arr("bench.ldt_mu", k["ldt_mu"]); arr("bench.ldt_sd", k["ldt_sd"])
     arr("bench.dt_max", c.dt_max); arr("bench.x_mu", k["x_mu"]); arr("bench.x_sd", k["x_sd"])
     arr("bench.R_mu", k["R_mu"]); arr("bench.R_sd", k["R_sd"]); arr("moe.T_frozen", c.T_frozen)
+    if k.get("elem_P") is not None:
+        arr("bench.elem_P", k["elem_P"])
     sd = {n: v.detach().numpy() for n, v in sur.net.core.state_dict().items()}
     if arch == "bench_latent":
         arr("bench.hidden", sd["enc.0.bias"].size); arr("bench.latent", sd["enc.4.bias"].size); arr("bench.n_sub", c.n_sub)

@@ -1,0 +1,49 @@
+{
+ "heldout": "/home/ubuntu/runs/annbench/s3/split/heldout.npz",
+ "ens": "/home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1000,/home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1001,/home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1002,/home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1003",
+ "tmin": 1500.0,
+ "base": {
+  "ratio": 1.3085488452392686,
+  "n": 84720,
+  "med_rel_err": 0.3917921015813891,
+  "ratio_1500_1800": 1.495312095747961,
+  "n_1500_1800": 38594,
+  "ratio_1800_2100": 1.4139672045392158,
+  "n_1800_2100": 36739,
+  "ratio_2100_9999": 0.9101673282711106,
+  "n_2100_9999": 9387
+ },
+ "noxsub": {
+  "ratio": 1.2183076666785317,
+  "n": 84720,
+  "med_rel_err": 0.07981291647338537,
+  "ratio_1500_1800": -0.0631135381573373,
+  "n_1500_1800": 38594,
+  "ratio_1800_2100": 1.7177094083837883,
+  "n_1800_2100": 36739,
+  "ratio_2100_9999": 1.4902116614815946,
+  "n_2100_9999": 9387,
+  "substeps_median": 1.0,
+  "substeps_p99": 36.0,
+  "frac_nmax": 0.006480169971671388,
+  "newton_not_converged": 58,
+  "us_per_state_ctypes": 384.34483174224073
+ },
+ "upper": {
+  "ratio": 1.6323906613400956,
+  "n": 84720,
+  "med_rel_err": 0.0324147450219998,
+  "ratio_1500_1800": 1.016325882065893,
+  "n_1500_1800": 38594,
+  "ratio_1800_2100": 1.9919967587879654,
+  "n_1800_2100": 36739,
+  "ratio_2100_9999": 1.5225211157227878,
+  "n_2100_9999": 9387,
+  "substeps_median": 1.0,
+  "substeps_p99": 50.0,
+  "frac_nmax": 0.011803588290840416,
+  "newton_not_converged": 20,
+  "us_per_state_ctypes": 456.89095349892676
+ },
+ "ens_us_per_state_batch": 239.39223420068382
+}

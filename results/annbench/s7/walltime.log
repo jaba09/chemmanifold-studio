@@ -1,0 +1,17 @@
+S7 driver start 2026-12-15T13:25:02+01:00 6141446
+S7 driver start 2026-12-15T16:23:02+01:00 6141446
+S7 CFD/training start (NOWAIT=1) 2026-12-15T16:23:02+01:00
+legB caseB_ab_ens_resfilm_noxsub_10ms start 2026-12-15T16:47:22+01:00
+legB caseB_ab_ens_resfilm_noxsub_10ms rc=0 2026-12-15T19:15:01+01:00
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 8.33e-17, max |dT| 1.82e-06 K
+wrote /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1000/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 5.55e-17, max |dT| 2.17e-06 K
+wrote /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1001/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 4.16e-17, max |dT| 1.86e-06 K
+wrote /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1002/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 7.29e-17, max |dT| 2.05e-06 K
+wrote /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s7/models/resfilm_nox_s1003/chemmanifold_tests.txt
+cleanleg caseB_ab_ens_resfilm_nox_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-15T19:46:03+01:00
+legA caseA25_ab_ens_resfilm_noxsub start 2026-12-15T19:46:03+01:00
+legA caseA25_ab_ens_resfilm_noxsub rc=0 2026-12-15T21:56:59+01:00
+S7 done 2026-12-15T21:57:06+01:00

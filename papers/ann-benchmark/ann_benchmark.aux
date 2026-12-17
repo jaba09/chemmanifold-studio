@@ -1,0 +1,151 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\Newlabel{a}{a}
+\citation{christo1996ann}
+\citation{blasco1998ann}
+\citation{ihme2009ann,sen2010les,franke2017rcce,ding2021hybrid,readshaw2021hybrid}
+\citation{owoyele2022chemnode,chen2018node}
+\citation{lu2021deeponet}
+\citation{jacobs1991moe}
+\citation{liu2024kan}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{3}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{3}{Introduction}{section.1}{}}
+\citation{jaravel2018arc}
+\citation{paper7}
+\citation{covloop,d6data}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Chemistry, data and common set-up}{4}{section.2}\protected@file@percent }
+\newlabel{sec:data}{{2}{4}{Chemistry, data and common set-up}{section.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Mechanism}{4}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Data set D6}{4}{section*.2}\protected@file@percent }
+\citation{box1964cox}
+\citation{zhang2022multiscale}
+\@writefile{toc}{\contentsline {paragraph}{Common inputs, outputs and loss}{5}{section*.3}\protected@file@percent }
+\newlabel{eq:loss}{{1}{6}{Common inputs, outputs and loss}{equation.2.1}{}}
+\newlabel{eq:noloss}{{2}{6}{Common inputs, outputs and loss}{equation.2.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Network output}{6}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Network families}{7}{section.3}\protected@file@percent }
+\newlabel{sec:families}{{3}{7}{Network families}{section.3}{}}
+\citation{perez2018film,he2016resnet}
+\citation{lu2021deeponet}
+\citation{chen2018node,owoyele2022chemnode}
+\citation{liu2024kan}
+\citation{tancik2020fourier}
+\citation{vaswani2017attention}
+\citation{nix1994hetero}
+\citation{ke2017lightgbm}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Evaluation ladder}{8}{section.4}\protected@file@percent }
+\newlabel{sec:method}{{4}{8}{Evaluation ladder}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Stages}{8}{subsection.4.1}\protected@file@percent }
+\citation{lakshminarayanan2017ensembles}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Metrics}{10}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{L0, test pairs}{10}{section*.5}\protected@file@percent }
+\newlabel{eq:sk}{{3}{10}{L0, test pairs}{equation.4.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{L1, 0D ignition test (diagnostic)}{11}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{L2, 1D bench}{11}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{L3, Case B}{11}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{L4, Case A}{11}{section*.9}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces S1 screen: test-set increment error against inference cost for the 14 networks (trees off scale at nrmse 4.75). Filled markers: families sent to S3.}}{12}{figure.1}\protected@file@percent }
+\newlabel{fig:s1}{{1}{12}{S1 screen: test-set increment error against inference cost for the 14 networks (trees off scale at nrmse 4.75). Filled markers: families sent to S3}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Results}{12}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{5}{12}{Results}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}S1: one-seed screen}{12}{subsection.5.1}\protected@file@percent }
+\newlabel{sec:s1}{{5.1}{12}{S1: one-seed screen}{subsection.5.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Output form}{13}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{0D ignition test}{13}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}S3: four-member ensembles on the full data}{13}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:s3}{{5.2}{13}{S3: four-member ensembles on the full data}{subsection.5.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Cost of the MoE}{13}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}S4: the flame checks}{14}{subsection.5.3}\protected@file@percent }
+\newlabel{sec:s4}{{5.3}{14}{S4: the flame checks}{subsection.5.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces 1D premixed bench: flame-speed error of the ResNet-FiLM and MoE ensembles relative to ARC22 on the same grid and time step. The latent-ODE ensemble is off scale.}}{15}{figure.2}\protected@file@percent }
+\newlabel{fig:bench}{{2}{15}{1D premixed bench: flame-speed error of the ResNet-FiLM and MoE ensembles relative to ARC22 on the same grid and time step. The latent-ODE ensemble is off scale}{figure.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Latent ODE}{15}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{ResNet-FiLM and MoE}{15}{section*.14}\protected@file@percent }
+\citation{kerr1998harking}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Rank of the three ensembles offline (S3 mean rank) and in the flow checks (Case~B heat-release ratio and bench $|S_L|$ error give the same order).}}{16}{figure.3}\protected@file@percent }
+\newlabel{fig:flip}{{3}{16}{Rank of the three ensembles offline (S3 mean rank) and in the flow checks (Case~B heat-release ratio and bench $|S_L|$ error give the same order)}{figure.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Offline versus flow}{16}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Pre-registered predictions and verdicts}{16}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Long legs: ResNet-FiLM against the MoE}{17}{section.6}\protected@file@percent }
+\newlabel{sec:s5}{{6}{17}{Long legs: ResNet-FiLM against the MoE}{section.6}{}}
+\@writefile{toc}{\contentsline {paragraph}{Case B}{17}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Case A}{18}{section*.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Against earlier ensembles}{18}{section*.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Follow-up tests: element conservation inside the network, and NO}{19}{section.7}\protected@file@percent }
+\newlabel{sec:follow}{{7}{19}{Follow-up tests: element conservation inside the network, and NO}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}S6: element conservation built into the network}{19}{subsection.7.1}\protected@file@percent }
+\newlabel{eq:P}{{4}{19}{S6: element conservation built into the network}{equation.7.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}S7: NO}{21}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Discussion}{22}{section.8}\protected@file@percent }
+\newlabel{sec:discussion}{{8}{22}{Discussion}{section.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}Why the most accurate network loses the flame}{22}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}The shared 12\,\% flame-speed deficit}{24}{subsection.8.2}\protected@file@percent }
+\newlabel{sec:shared}{{8.2}{24}{The shared 12\,\% flame-speed deficit}{subsection.8.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.3}What a benchmark of chemistry networks should report}{24}{subsection.8.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.4}Limitations}{25}{subsection.8.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Conclusions}{26}{section.9}\protected@file@percent }
+\newlabel{sec:conclusions}{{9}{26}{Conclusions}{section.9}{}}
+\citation{paper9}
+\citation{covloop}
+\citation{d6data}
+\@writefile{toc}{\let\numberline\tmptocnumberline}
+\@writefile{toc}{\contentsline {section}{\numberline {Appendix ~A}Generation of the D6 data set}{28}{appendix.A}\protected@file@percent }
+\newlabel{app:d6}{{Appendix ~A}{28}{Generation of the D6 data set}{appendix.A}{}}
+\@writefile{toc}{\contentsline {paragraph}{General sampling}{28}{section*.21}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Seeded rounds}{29}{section*.22}\protected@file@percent }
+\citation{covloop}
+\citation{covloop}
+\@writefile{toc}{\contentsline {paragraph}{Why D6}{30}{section*.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {Appendix ~B}Earlier findings used in this paper}{30}{appendix.B}\protected@file@percent }
+\newlabel{app:earlier}{{Appendix ~B}{30}{Earlier findings used in this paper}{appendix.B}{}}
+\bibstyle{elsarticle-num}
+\bibdata{refs}
+\bibcite{christo1996ann}{{1}{}{{}}{{}}}
+\bibcite{blasco1998ann}{{2}{}{{}}{{}}}
+\bibcite{ihme2009ann}{{3}{}{{}}{{}}}
+\bibcite{sen2010les}{{4}{}{{}}{{}}}
+\bibcite{franke2017rcce}{{5}{}{{}}{{}}}
+\bibcite{ding2021hybrid}{{6}{}{{}}{{}}}
+\bibcite{readshaw2021hybrid}{{7}{}{{}}{{}}}
+\bibcite{owoyele2022chemnode}{{8}{}{{}}{{}}}
+\bibcite{chen2018node}{{9}{}{{}}{{}}}
+\bibcite{lu2021deeponet}{{10}{}{{}}{{}}}
+\bibcite{jacobs1991moe}{{11}{}{{}}{{}}}
+\bibcite{liu2024kan}{{12}{}{{}}{{}}}
+\bibcite{jaravel2018arc}{{13}{}{{}}{{}}}
+\bibcite{paper7}{{14}{}{{}}{{}}}
+\bibcite{covloop}{{15}{}{{}}{{}}}
+\bibcite{d6data}{{16}{}{{}}{{}}}
+\bibcite{box1964cox}{{17}{}{{}}{{}}}
+\bibcite{zhang2022multiscale}{{18}{}{{}}{{}}}
+\bibcite{perez2018film}{{19}{}{{}}{{}}}
+\bibcite{he2016resnet}{{20}{}{{}}{{}}}
+\bibcite{tancik2020fourier}{{21}{}{{}}{{}}}
+\bibcite{vaswani2017attention}{{22}{}{{}}{{}}}
+\bibcite{nix1994hetero}{{23}{}{{}}{{}}}
+\bibcite{ke2017lightgbm}{{24}{}{{}}{{}}}
+\bibcite{lakshminarayanan2017ensembles}{{25}{}{{}}{{}}}
+\bibcite{kerr1998harking}{{26}{}{{}}{{}}}
+\bibcite{paper9}{{27}{}{{}}{{}}}
+\providecommand\NAT@force@numbers{}\NAT@force@numbers
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Families of the benchmark. All map the same 24 inputs to the same standardised rate (Sec.~\ref {sec:data}).}}{35}{table.1}\protected@file@percent }
+\newlabel{tab:families}{{1}{35}{Families of the benchmark. All map the same 24 inputs to the same standardised rate (Sec.~\ref {sec:data})}{table.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces S1 screen: single models, seed 1000, 40\,000 test pairs. Lower is better in every column but the 0D-ignition count. 0D ign.\ = mean ignition-delay error of igniting cases / cases that never ignite (of 6). Mean rank: the 14 networks are ranked 1--14 on each of the four metrics nrmse, dT\_hot, hrr\_med and $|s_k$-bias$|$ separately, and the four ranks are averaged (e.g.\ latent ODE: $(1+2+2+1)/4=1.50$); the trees are not ranked. MoE cost$^{*}$: its Python implementation also computes a trust diagnostic, one state at a time, for every state that blends two experts; this loop does not change the prediction and takes about two thirds of the time. Without it a member costs about a third as much (Sec.~\ref {sec:s3}).}}{36}{table.2}\protected@file@percent }
+\newlabel{tab:s1}{{2}{36}{S1 screen: single models, seed 1000, 40\,000 test pairs. Lower is better in every column but the 0D-ignition count. 0D ign.\ = mean ignition-delay error of igniting cases / cases that never ignite (of 6). Mean rank: the 14 networks are ranked 1--14 on each of the four metrics nrmse, dT\_hot, hrr\_med and $|s_k$-bias$|$ separately, and the four ranks are averaged (e.g.\ latent ODE: $(1+2+2+1)/4=1.50$); the trees are not ranked. MoE cost$^{*}$: its Python implementation also computes a trust diagnostic, one state at a time, for every state that blends two experts; this loop does not change the prediction and takes about two thirds of the time. Without it a member costs about a third as much (Sec.~\ref {sec:s3})}{table.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces S3: four-member ensembles (seeds 1000--1003, blend mean), 218\,411 test pairs. ``0D ign.'' as in Table~\ref {tab:s1}. Mean rank as in Table~\ref {tab:s1}, over the six ensembles (ranks 1--6, same four metrics; nrmse NO is reported but not ranked). MoE cost$^{*}$ as in Table~\ref {tab:s1}.}}{36}{table.3}\protected@file@percent }
+\newlabel{tab:s3}{{3}{36}{S3: four-member ensembles (seeds 1000--1003, blend mean), 218\,411 test pairs. ``0D ign.'' as in Table~\ref {tab:s1}. Mean rank as in Table~\ref {tab:s1}, over the six ensembles (ranks 1--6, same four metrics; nrmse NO is reported but not ranked). MoE cost$^{*}$ as in Table~\ref {tab:s1}}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces S4: CFD checks of three ensembles. Bench $S_L$ in m/s with the error relative to ARC22 on the same grid; Case B fails if the front moves more than 1~mm or the heat-release ratio drops below 0.5. MoE cost$^{*}$ as in Table~\ref {tab:s1}.}}{37}{table.4}\protected@file@percent }
+\newlabel{tab:s4}{{4}{37}{S4: CFD checks of three ensembles. Bench $S_L$ in m/s with the error relative to ARC22 on the same grid; Case B fails if the front moves more than 1~mm or the heat-release ratio drops below 0.5. MoE cost$^{*}$ as in Table~\ref {tab:s1}}{table.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Every pre-registered prediction of the benchmark, with its refutation criterion and verdict (experiment log).}}{38}{table.5}\protected@file@percent }
+\newlabel{tab:verdicts}{{5}{38}{Every pre-registered prediction of the benchmark, with its refutation criterion and verdict (experiment log)}{table.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces S5 long legs. Case~B front shift is the maximum over the axis and two off-axis stations (axis / $x_1$ / $1.8x_1$). Case~A values at 5, 10, 15, 20 and 25~ms; hot-zone NO is the ratio to ARC22.}}{39}{table.6}\protected@file@percent }
+\newlabel{tab:s5}{{6}{39}{S5 long legs. Case~B front shift is the maximum over the axis and two off-axis stations (axis / $x_1$ / $1.8x_1$). Case~A values at 5, 10, 15, 20 and 25~ms; hot-zone NO is the ratio to ARC22}{table.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Pre-registered predictions of the follow-up stages S6--S9, with refutation criteria and verdicts. Predictions that only fixed what would be reported (cost, diagnostics) are omitted. ``eh'': element head; shift and HRR as in Table~\ref {tab:verdicts}; hot $|\Delta T|$, $V_{\rm  hot}$ and hot NO ratio at 25~ms in Case~A.}}{40}{table.7}\protected@file@percent }
+\newlabel{tab:followverdicts}{{7}{40}{Pre-registered predictions of the follow-up stages S6--S9, with refutation criteria and verdicts. Predictions that only fixed what would be reported (cost, diagnostics) are omitted. ``eh'': element head; shift and HRR as in Table~\ref {tab:verdicts}; hot $|\Delta T|$, $V_{\rm hot}$ and hot NO ratio at 25~ms in Case~A}{table.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces S6: ensembles with element conservation built in (``EC''), against the same families without it (S3/S4).}}{41}{table.8}\protected@file@percent }
+\newlabel{tab:s6}{{8}{41}{S6: ensembles with element conservation built in (``EC''), against the same families without it (S3/S4)}{table.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces S8: long legs of the element-conserving ensembles, compared with ResNet-FiLM without the constraint (S5). Case~B: largest front shift and heat-release ratio over 10~ms. Case~A: hot-zone mean $|\Delta T|$, heat-release ratio, hot-volume ratio and hot-zone NO ratio at 25~ms after the start (values at 5~ms in brackets).}}{41}{table.9}\protected@file@percent }
+\newlabel{tab:s8}{{9}{41}{S8: long legs of the element-conserving ensembles, compared with ResNet-FiLM without the constraint (S5). Case~B: largest front shift and heat-release ratio over 10~ms. Case~A: hot-zone mean $|\Delta T|$, heat-release ratio, hot-volume ratio and hot-zone NO ratio at 25~ms after the start (values at 5~ms in brackets)}{table.9}{}}
+\gdef \@abspage@last{41}

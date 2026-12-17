@@ -28,6 +28,13 @@ ap.add_argument("--segments", nargs="*", default=[])
 ap.add_argument("--no-rollout", action="store_true")
 ap.add_argument("--mech", default=SKEL)
 ap.add_argument("--smoke", action="store_true")
+ap.add_argument("--elem-head", action="store_true", help="exact element conservation built into the output")
+ap.add_argument("--width", type=float, default=1.0, help="S10: hidden-width multiplier (1 = S3 sizes)")
+ap.add_argument("--plateau-epochs", type=int, default=0, help="S10: early stop window (0 = off)")
+ap.add_argument("--plateau-tol", type=float, default=0.005)
+ap.add_argument("--w-nox", type=float, default=0.0, help="ANNBENCH S7b: one-step NOx loss weight (0 = off)")
+ap.add_argument("--nox-tmin", type=float, default=1500.0)
+ap.add_argument("--nox-eps", type=float, default=0.05)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 D = ab.load_pairs(a.pairs)
@@ -45,7 +52,9 @@ if a.family == "gbt":
     log(f"gbt trained in {time.time() - t0:.0f} s")
     sys.exit()
 cfg = ab.BenchConfig(family=a.family, form=a.form, seed=a.seed, threads=a.threads, epochs=a.epochs,
-                     time_cap_h=a.time_cap_h, smoke=a.smoke, species=D["species"])
+                     time_cap_h=a.time_cap_h, smoke=a.smoke, elem_head=a.elem_head, species=D["species"],
+                     w_nox=a.w_nox, nox_tmin=a.nox_tmin, nox_eps=a.nox_eps, width=a.width,
+                     plateau_epochs=a.plateau_epochs, plateau_tol=a.plateau_tol)
 if a.lr: cfg.lr = a.lr
 if a.batch: cfg.batch = a.batch
 seg = None
