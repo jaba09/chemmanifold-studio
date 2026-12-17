@@ -252,11 +252,15 @@ below: L0 one step on test pairs, L1 a homogeneous-reactor rollout, L2 one-dimen
 two-dimensional burners. L0 and L2--L4 decide which networks go on; L1 is reported as a diagnostic only and
 rules no network out.
 
-\paragraph{L0, test pairs} \emph{nrmse\_all}: per-species increment error $\lVert\Delta\mathbf{Y}_k^{\rm
-pred}-\Delta\mathbf{Y}_k\rVert/\lVert\Delta\mathbf{Y}_k\rVert$, averaged over species; \emph{dT\_hot}: mean
-$|T(t+\Delta t)|$ error after projection and temperature inversion for $T>1000$~K; \emph{hrr\_med\_rel}: median
-relative heat-release-rate error over pairs with $|\dot q|>1\,\%$ of the maximum; $|s_k$\emph{-bias}$|$: the
-first-order laminar-flame-speed bias predicted from band-wise heat-release ratios,
+\paragraph{L0, test pairs} Four metrics, computed on the test pairs, plus the cost:
+\begin{itemize}
+\item \textbf{nrmse\_all}: per-species increment error $\lVert\Delta\mathbf{Y}_k^{\rm
+pred}-\Delta\mathbf{Y}_k\rVert/\lVert\Delta\mathbf{Y}_k\rVert$, averaged over species.
+\item \textbf{dT\_hot}: mean $|T(t+\Delta t)|$ error after projection and temperature inversion for $T>1000$~K.
+\item \textbf{hrr\_med\_rel}: median relative heat-release-rate error over pairs with $|\dot q|>1\,\%$ of the
+maximum.
+\item $\boldsymbol{|s_k}$\textbf{-bias}$\boldsymbol{|}$: the first-order laminar-flame-speed bias predicted from
+band-wise heat-release ratios,
 \begin{equation}
 \frac{\delta S_L}{S_L}\approx\sum_k s_k\,(r_k-1),\qquad r_k=\frac{\sum_{T\in k}\dot q^{\rm pred}}{\sum_{T\in
 k}\dot q},
@@ -264,7 +268,8 @@ k}\dot q},
 \end{equation}
 with $s_k=0.029,\ 0.10,\ 0.29,\ 0.085$ for the 200-K bands from 1200 to 2000~K, measured by perturbing the band
 heat release of ARC22 stoichiometric flames ($\sum_k s_k\approx0.5$, the Zeldovich--Frank-Kamenetskii value).
-Cost: $\mu$s per state on one thread in batches of 4096.
+\item \textbf{Cost}: $\mu$s per state on one thread in batches of 4096.
+\end{itemize}
 
 \paragraph{L1, 0D ignition test (diagnostic)} Constant-pressure reactors at $\phi=0.7,1.0,1.4$ and $T_0=1100$, 1300,
 1500~K, $\Delta t=10^{-5}$~s for 30~ms; mean ignition-delay error of the cases that ignite, number of cases that
