@@ -1,0 +1,77 @@
+E12 driver start 2026-12-17T08:07:48+01:00 354a531 e0-wt f5651b5 RE=5
+train d0 start 2026-12-17T08:07:48+01:00 cores 0-3
+train d1 start 2026-12-17T08:07:49+01:00 cores 4-7
+train d2 start 2026-12-17T08:07:50+01:00 cores 8-11
+train d3 start 2026-12-17T08:07:51+01:00 cores 12-15
+cpuguard: v4 start driver 3448172 sids [3448172] keep none 2026-12-17T08:07:51+0100
+cpuguard: free blocks [], reserved 0 cores; units 3448174:stop 2026-12-17T08:07:56+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3448174:move0 2026-12-17T08:08:51+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T08:08:56+0100
+cpuguard: v4 start driver 3448174 sids [3448172] keep none 2026-12-17T08:09:01+0100
+cpuguard: free blocks [], reserved 0 cores; units 3448192:stop 3448207:stop 3448219:stop 3448238:stop 2026-12-17T08:09:06+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T08:10:02+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11'], reserved 1 cores; units 3448238:stop 2026-12-17T10:19:39+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T10:20:44+0100
+cpuguard: free blocks ['4-7', '8-11', '12-15'], reserved 1 cores; units 3448192:move4 3448207:move8 3448219:move12 3448238:stop 2026-12-17T15:12:48+0100
+cpuguard: free blocks ['4-7', '8-11', '12-15'], reserved 1 cores; units 3448238:stop 2026-12-17T15:12:53+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3448238:move0 2026-12-17T15:15:13+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T15:15:18+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11'], reserved 1 cores; units 3448219:move0 3448238:stop 2026-12-17T15:37:18+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11'], reserved 1 cores; units 3448238:stop 2026-12-17T15:37:23+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3448238:move12 2026-12-17T15:39:28+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T15:39:34+0100
+train d3 rc=0 2026-12-17T22:50:28+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T22:50:30+0100
+train d2 rc=0 2026-12-17T23:07:07+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:07:08+0100
+train d0 rc=0 2026-12-17T23:38:24+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:38:29+0100
+train d1 rc=0 2026-12-17T23:51:51+01:00
+trainings done 2026-12-17T23:51:51+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:51:56+0100
+leg d1: max front shift 0.60 mm, final HRR ratio 0.760 -> GATE FAIL 2026-12-17T23:57:08+01:00
+cleanleg caseB_e12_d1_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-17T23:57:11+01:00
+leg d2: max front shift 0.35 mm, final HRR ratio 0.831 -> GATE PASS 2026-12-17T23:57:26+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:57:27+0100
+cleanleg caseB_e12_d2_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-17T23:57:29+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:57:32+0100
+leg d3: max front shift 0.15 mm, final HRR ratio 0.985 -> GATE PASS 2026-12-17T23:57:45+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:57:47+0100
+cleanleg caseB_e12_d3_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-17T23:57:48+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:57:52+0100
+leg d0: max front shift 0.20 mm, final HRR ratio 0.937 -> GATE PASS 2026-12-17T23:57:58+01:00
+cleanleg caseB_e12_d0_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-17T23:57:59+01:00
+bench d1 S_L 0.24109661074309546 2026-12-17T23:59:43+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-17T23:59:47+0100
+bench d2 S_L 0.27073685104081363 2026-12-18T00:00:04+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:00:07+0100
+bench d3 S_L 0.30166569050304537 2026-12-18T00:02:01+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:02:03+0100
+bench d0 S_L 0.3036241893938917 2026-12-18T00:02:10+01:00
+singles done 2026-12-18T00:02:10+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:02:13+0100
+ensemble /home/ubuntu/runs/e12/ens/d0123 verified: C ensemble vs Python mean: max |dY| 2.09e-15, max |dT| 1.22e-06 K 2026-12-18T00:02:15+01:00
+leg caseA25_e12 start 2026-12-18T00:02:15+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3504652:move4 2026-12-18T00:02:18+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3504657:move0 2026-12-18T00:02:23+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:02:28+0100
+leg caseB_e12_10ms try 1 on idle block 4-7 2026-12-18T00:04:17+01:00
+leg caseB_e12_10ms start 2026-12-18T00:04:17+01:00
+bench d0123 S_L 0.2934773901996304 2026-12-18T00:09:24+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:13:40+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:48:53+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:48:58+0100
+leg caseB_e12_10ms rc=0 2026-12-18T00:49:01+01:00
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:58:40+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3504295:move0 2026-12-18T00:59:35+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T00:59:40+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3504295:move0 2026-12-18T01:11:42+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T01:11:47+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3504295:move0 2026-12-18T01:20:48+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T01:20:53+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T01:42:42+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units 3504295:move0 2026-12-18T01:43:07+0100
+cpuguard: free blocks ['0-3', '4-7', '8-11', '12-15'], reserved 0 cores; units all in place 2026-12-18T01:43:12+0100
+leg caseA25_e12 rc=0 2026-12-18T01:43:19+01:00
+E12 driver done 2026-12-18T01:50:27+01:00
+cpuguard: no E2 process left, exit 2026-12-18T01:50:28+0100

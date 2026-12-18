@@ -1,0 +1,19 @@
+train	d3	trained on 2184110 pairs in 52949 s -> /home/ubuntu/runs/e12/models/d3		2026-12-17T22:50:28+01:00
+train	d2	trained on 2184110 pairs in 53949 s -> /home/ubuntu/runs/e12/models/d2		2026-12-17T23:07:07+01:00
+train	d0	trained on 2184110 pairs in 55828 s -> /home/ubuntu/runs/e12/models/d0		2026-12-17T23:38:24+01:00
+train	d1	trained on 2184110 pairs in 56635 s -> /home/ubuntu/runs/e12/models/d1		2026-12-17T23:51:51+01:00
+leg	d1	max front shift 0.60 mm, final HRR ratio 0.760 -> GATE FAIL	NO (T0 > 1500 K): sum MoE / sum DI increment 0.243 FLAGGED (outside 0.5-2.0)	2026-12-17T23:57:08+01:00
+leg	d2	max front shift 0.35 mm, final HRR ratio 0.831 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.512 ok	2026-12-17T23:57:26+01:00
+leg	d3	max front shift 0.15 mm, final HRR ratio 0.985 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.209 FLAGGED (outside 0.5-2.0)	2026-12-17T23:57:45+01:00
+leg	d0	max front shift 0.20 mm, final HRR ratio 0.937 -> GATE PASS	NO (T0 > 1500 K): sum MoE / sum DI increment 0.329 FLAGGED (outside 0.5-2.0)	2026-12-17T23:57:58+01:00
+bench	d1	0.24109661074309546	rc=0	2026-12-17T23:59:43+01:00
+bench	d2	0.27073685104081363	rc=0	2026-12-18T00:00:04+01:00
+bench	d3	0.30166569050304537	rc=0	2026-12-18T00:02:01+01:00
+bench	d0	0.3036241893938917	rc=0	2026-12-18T00:02:10+01:00
+bench	d0123	0.2934773901996304	rc=0	2026-12-18T00:09:24+01:00
+budget	ref_B_e12	ratio 1.255; T>1500 K 1.345 	2026-12-18T00:11:20+01:00
+budget	ref_A_e12	ratio 1.359; T>1500 K 1.255 	2026-12-18T00:13:39+01:00
+budget	caseB_e12_10ms	ratio 0.165; T>1500 K 0.214 ratio 0.168; T>1500 K 0.211 	2026-12-18T00:58:39+01:00
+leg	caseB_e12_10ms	cleaned: removed 61 time dirs, kept processor*/0.06 2026-12-18T00:49:01+01:00	2026-12-18T00:58:39+01:00
+budget	caseA25_e12		2026-12-18T01:50:27+01:00
+leg	caseA25_e12	cleaned: removed 72 time dirs, kept processor*/0.325 2026-12-18T01:43:19+01:00	2026-12-18T01:50:27+01:00
