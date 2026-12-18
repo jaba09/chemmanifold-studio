@@ -1,0 +1,37 @@
+deeponet {'lr': 0.003, 'width': 2.0, 'best_val': 0.4581162621856412, 'run': 'deeponet_lr3e-3_w2'}
+hetero {'lr': 0.003, 'width': 1.0, 'best_val': -4.7356105171383716, 'run': 'hetero_lr3e-3_w1'}
+latent {'lr': 0.003, 'width': 1.0, 'best_val': 0.7113175737067389, 'run': 'latent_lr3e-3_w1'}
+node {'lr': 0.003, 'width': 2.0, 'best_val': 0.38734589166298417, 'run': 'node_lr3e-3_w2'}
+resfilm {'lr': 0.001, 'width': 2.0, 'best_val': 0.5381349135596326, 'run': 'resfilm_lr1e-3_w2'}
+latent_eh {'lr': 0.003, 'width': 1.0, 'best_val': 0.7113175737067389, 'run': 'latent_lr3e-3_w1', 'from_family': 'latent'}
+resfilm_eh {'lr': 0.001, 'width': 2.0, 'best_val': 0.5381349135596326, 'run': 'resfilm_lr1e-3_w2', 'from_family': 'resfilm'}
+  deeponet_lr3e-3_w2           best_val 0.4581 epoch 20/20 150.7 min 905142 params
+  deeponet_lr1e-3_w2           best_val 0.5004 epoch 20/20 150.7 min 905142 params
+  deeponet_lr3e-3_w1           best_val 0.515 epoch 20/20 84.7 min 325046 params
+  deeponet_lr1e-3_w1           best_val 0.762 epoch 20/20 84.5 min 325046 params
+  deeponet_lr3e-4_w2           best_val 0.8412 epoch 20/20 146.8 min 905142 params
+  deeponet_lr3e-4_w1           best_val 1.093 epoch 20/20 83.9 min 325046 params
+  hetero_lr3e-3_w1             best_val -4.736 epoch 20/20 69.6 min 215084 params
+  hetero_lr3e-4_w2             best_val -4.591 epoch 20/20 139.6 min 823340 params
+  hetero_lr1e-3_w1             best_val -4.52 epoch 20/20 70.0 min 215084 params
+  hetero_lr3e-4_w1             best_val -4.44 epoch 20/20 67.9 min 215084 params
+  hetero_lr1e-3_w2             best_val -4.418 epoch 20/20 140.1 min 823340 params
+  hetero_lr3e-3_w2             best_val 8.782 epoch 20/20 151.7 min 823340 params
+  latent_lr3e-3_w1             best_val 0.7113 epoch 19/20 216.0 min 126574 params
+  latent_lr1e-3_w2             best_val 0.7158 epoch 20/20 443.1 min 474286 params
+  latent_lr1e-3_w1             best_val 0.7296 epoch 20/20 215.9 min 126574 params
+  latent_lr3e-4_w2             best_val 0.8336 epoch 20/20 444.2 min 474286 params
+  latent_lr3e-4_w1             best_val 0.9195 epoch 20/20 218.6 min 126574 params
+  latent_lr3e-3_w2             best_val 1.182 epoch 9/20 464.2 min 474286 params
+  node_lr3e-3_w2               best_val 0.3873 epoch 18/20 1024.5 min 549422 params
+  node_lr3e-3_w1               best_val 0.7111 epoch 20/20 375.0 min 143662 params
+  node_lr1e-3_w1               best_val 0.7941 epoch 20/20 378.8 min 143662 params
+  node_lr1e-3_w2               best_val 0.807 epoch 20/20 1027.8 min 549422 params
+  node_lr3e-4_w2               best_val 0.8474 epoch 20/20 1030.6 min 549422 params
+  node_lr3e-4_w1               best_val 1.036 epoch 20/20 379.1 min 143662 params
+  resfilm_lr1e-3_w2            best_val 0.5381 epoch 20/20 174.5 min 912022 params
+  resfilm_lr3e-4_w2            best_val 0.6005 epoch 20/20 173.0 min 912022 params
+  resfilm_lr1e-3_w1            best_val 0.6148 epoch 20/20 91.5 min 234838 params
+  resfilm_lr3e-3_w1            best_val 0.8037 epoch 20/20 80.8 min 234838 params
+  resfilm_lr3e-4_w1            best_val 0.8393 epoch 20/20 93.2 min 234838 params
+  resfilm_lr3e-3_w2            best_val 0.9032 epoch 20/20 170.6 min 912022 params
