@@ -16,7 +16,7 @@ if [ -z "${NOWAIT:-}" ]; then
   while [ -f /home/ubuntu/runs/e12/driver.pid ] && kill -0 "$(cat /home/ubuntu/runs/e12/driver.pid)" 2>/dev/null; do sleep 300; done
 fi
 echo "S10 start (E12 driver gone or NOWAIT) $(date -Is)" >> $LOG
-export R P W E S3 TH
+export R P W E S3 TH CHOSEN
 # 1) sweep: 5 families x lr {3e-4,1e-3,3e-3} x width {1,2}, seed 1000, 20 epochs
 sjob() { # fam lr width
   local d=$E/sweep/$1_lr$2_w$3; [ -f $d/DONE ] && return 0; mkdir -p $d
@@ -41,11 +41,11 @@ fi
 cjob() { # fam seed
   local d=$E/models/$1_s$2; [ -f $d/DONE ] && return 0; mkdir -p $d
   local base=${1%_eh} eh=""; [ "$base" != "$1" ] && eh="--elem-head"
-  local lr w; read lr w < <($P -c "import json;c=json.load(open('$E/sweep/chosen.json'))['chosen']['$1'];print(c['lr'],c['width'])")
+  local lr w; read lr w < <($P -c "import json;c=json.load(open('$E/sweep/${CHOSEN:-chosen.json}'))['chosen']['$1'];print(c['lr'],c['width'])")
   export OMP_NUM_THREADS=$TH MKL_NUM_THREADS=$TH OPENBLAS_NUM_THREADS=$TH
   (cd $R && nice -n 19 $P -I $W/scripts/51_annbench_train.py $d $S3/split/train.npz --family $base --seed $2 \
     --threads $TH --epochs 75 --plateau-epochs 10 --plateau-tol 0.005 --time-cap-h 20 --segments general/segments.npz \
-    --lr $lr --width $w $eh) > $d/stdout.log 2>&1 || return 1
+    --lr $lr --width $w --div-guard $eh) > $d/stdout.log 2>&1 || return 1
   touch $d/DONE; }
 export -f cjob
 for f in node latent latent_eh deeponet hetero resfilm resfilm_eh; do for s in 1000 1001 1002 1003; do echo "$f $s"; done; done \

@@ -76,6 +76,7 @@ class BenchConfig:
     width: float = 1.0              # ANNBENCH S10: multiplier of the hidden widths of build_core (1 = S3 sizes)
     plateau_epochs: int = 0         # S10 early stop: stop when best val did not improve by more than plateau_tol
     plateau_tol: float = 0.005      #  (relative) over the last plateau_epochs epochs; 0 = off (S3 behaviour)
+    div_guard: bool = False         # S10 amendment: val non-finite or > best + 9|best| -> reload best, halve lr
     elem_head: bool = False         # exact element conservation: fixed linear projection of R onto A R = 0 (net output)
     smoke: bool = False
     species: list = field(default_factory=list)
@@ -517,6 +518,7 @@ class BenchSurrogate:
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(c.epochs, 1))
         t0, nb = time.time(), 0
         best = (np.inf, None, 0)
+        init_state = copy.deepcopy(net.state_dict()) if getattr(c, "div_guard", False) else None
         hist = {"epochs": []}
         l_roll = torch.zeros(())
         for ep in range(c.epochs):
@@ -550,6 +552,16 @@ class BenchSurrogate:
                 vterms = {k: v / max(len(iv), 1) for k, v in vterms.items()}
             if np.isfinite(vt) and vt < best[0]:
                 best = (vt, copy.deepcopy(net.state_dict()), ep + 1)
+            elif getattr(c, "div_guard", False) and (
+                    not np.isfinite(vt) or vt > best[0] + 9.0 * abs(best[0])):
+                net.load_state_dict(best[1] if best[1] is not None else init_state)
+                opt.state.clear()
+                for g in opt.param_groups:
+                    g["lr"] *= 0.5
+                sched.base_lrs = [b * 0.5 for b in sched.base_lrs]
+                hist.setdefault("guard", []).append({"epoch": ep + 1, "val": float(vt), "lr": opt.param_groups[0]["lr"]})
+                log(f"[bench] divergence guard: val {vt:.4g} (best {best[0]:.4g} at epoch {best[2]}), reloaded best, "
+                    f"lr -> {opt.param_groups[0]['lr']:.3g}")
             el = time.time() - t0
             hist["epochs"].append({"epoch": ep + 1, "train": run / max(nrun, 1), "val": vt, **{"val_" + k: v for k, v in vterms.items()},
                                    "roll": float(l_roll), "wall_s": el})
@@ -561,9 +573,10 @@ class BenchSurrogate:
                 break
             P = int(getattr(c, "plateau_epochs", 0) or 0)
             if P > 0 and ep + 1 > P:
-                vs = [e["val"] for e in hist["epochs"]]
-                b_now, b_then = min(vs), min(vs[:-P])
-                if np.isfinite(b_then) and b_now > (1.0 - c.plateau_tol) * b_then:
+                vs = [e["val"] for e in hist["epochs"] if np.isfinite(e["val"])]   # non-finite epochs ignored (S10 amendment)
+                b_now = min(vs) if vs else np.inf
+                b_then = min(vs[:-P]) if len(vs) > P else np.nan
+                if np.isfinite(b_then) and b_now > b_then - c.plateau_tol * abs(b_then):
                     log(f"[bench] plateau: best val {b_now:.4g} vs {b_then:.4g} {P} epochs ago "
                         f"(< {100 * c.plateau_tol:g} % better), stop after epoch {ep + 1}")
                     hist["stop"] = "plateau"

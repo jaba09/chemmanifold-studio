@@ -8,12 +8,15 @@ the latent / resfilm choice.
 import glob, json, os, sys
 
 sweep, out = sys.argv[1], sys.argv[2]
+only_lr = float(sys.argv[3]) if len(sys.argv) > 3 else None   # S10 amendment: restrict to one lr (1e-3)
 rows = {}
 for f in sorted(glob.glob(os.path.join(sweep, "*", "bench.json"))):
     name = os.path.basename(os.path.dirname(f))
     fam, lr, w = name.rsplit("_", 2)
     d = json.load(open(f))
     h = d.get("history", {})
+    if only_lr is not None and abs(float(lr[2:]) - only_lr) > 1e-12:
+        continue
     rows.setdefault(fam, []).append({"name": name, "lr": float(lr[2:]), "width": float(w[1:]),
                                      "best_val": float(h.get("best_val", float("inf"))),
                                      "best_epoch": h.get("best_epoch"), "last_epoch": h.get("last_epoch"),

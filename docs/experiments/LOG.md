@@ -531,3 +531,26 @@ rankings over that set (n = 7, or 8 with node).
 
 Cores: start only on cores the other thread's E12 training does not need (its cpuguard yields to other jobs, so in
 practice after E12 ends); nice 19; disk >= 5 GB before each CFD unit.
+
+#### ANNBENCH S10 amendment 1 (2026-12-19, before any converged member finished, any scoring or any flow run)
+
+Reason: the converged training started 18 Dec 23:02 with the sweep choice (b61eb90: latent lr 3e-3 w1, node 3e-3 w2,
+hetero 3e-3 w1, deeponet 3e-3 w2, resfilm 1e-3 w2). In the first 2 h every latent, latent_eh and node member diverged
+(training loss up to 1e+300, validation NaN); latent s1000/s1001 were stopped by the plateau rule at epochs 12/14 with
+the epoch-2/4 checkpoints (val 1.88 / 1.37 vs 0.71 in the sweep). The lr 3e-3 sweep winners had been unstable in the
+sweep too (training loss spikes to 1e+139 for latent, 1e+289 for node) and only recovered because the 20-epoch cosine
+schedule annealed; over 75 epochs the learning rate stays high far longer. The selection rule did not test training
+stability. I stopped the run at 01:05; the aborted members are kept in s10/models_aborted_lr3e-3 (not used).
+Javier chose (19 Dec 06:58 CET, decision card "Default rate, swept width"):
+
+- learning rate 1e-3 (the S3 default) for every family; width chosen from the sweep at lr 1e-3 only, by the same
+  lowest-validation rule (s10/sweep/chosen_amended.json): latent 2x, resfilm 2x, node 1x, deeponet 2x, hetero 1x;
+  latent_eh / resfilm_eh follow latent / resfilm;
+- divergence guard (`--div-guard`): when the validation loss of an epoch is non-finite or above best + 9|best| (10x the
+  best for a positive loss), the best checkpoint so far (or the initial weights) is reloaded, the optimiser state is
+  reset and the learning rate halved (also the cosine base); every guard event is recorded per member;
+- the plateau rule ignores non-finite epochs and measures the 0.5 % improvement relative to |best| (the hetero loss is
+  negative).
+
+Everything else in "ANNBENCH S10" (seeds, 75-epoch cap, plateau 10 epochs / 0.5 %, 20 h cap, scoring, flow gate,
+definitions, CV-a..f and their thresholds) is unchanged.
