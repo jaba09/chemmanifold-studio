@@ -1,0 +1,4 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-19,python,/home/ubuntu/runs/covloop,274.38,15.32,15.68,00:00,23:55
+2026-12-19,other,(system / other),10.85,0.89,1.06,00:00,22:05
+2026-12-19,python,/home/ubuntu/fds_aitana/fds_phase1,0.00,0.00,0.00,00:00,10:25
