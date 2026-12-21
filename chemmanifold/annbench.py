@@ -722,6 +722,12 @@ def write_bench_core(path, sur, mech="gri30.yaml", P_ref=101325.0):
         arch = "bench_latent"
     elif c.family == "resfilm" and c.form == "rate":
         arch = "bench_resfilm"
+    elif c.family == "hetero" and c.form == "rate":       # ANNBENCH S10: mean head only
+        arch = "bench_hetero"
+    elif c.family == "deeponet" and c.form == "rate":
+        arch = "bench_deeponet"
+    elif c.family == "node" and c.form == "xstate":
+        arch = "bench_node"
     else:
         raise ValueError(f"no C core for family {c.family} / form {c.form}")
     species = list(c.species)
@@ -751,8 +757,17 @@ def write_bench_core(path, sur, mech="gri30.yaml", P_ref=101325.0):
     if k.get("elem_P") is not None:
         arr("bench.elem_P", k["elem_P"])
     sd = {n: v.detach().numpy() for n, v in sur.net.core.state_dict().items()}
+    nlin = lambda pre: len([n for n in sd if n.startswith(pre + ".") and n.endswith(".weight")])
     if arch == "bench_latent":
         arr("bench.hidden", sd["enc.0.bias"].size); arr("bench.latent", sd["enc.4.bias"].size); arr("bench.n_sub", c.n_sub)
+    elif arch == "bench_hetero":
+        arr("bench.hidden", sd["f.0.bias"].size); arr("bench.n_layers", nlin("f"))
+    elif arch == "bench_deeponet":
+        arr("bench.hidden", sd["branch.0.bias"].size); arr("bench.n_layers", nlin("branch"))
+        arr("bench.p", sur.net.core.p); arr("bench.trunk_hidden", sd["trunk.0.bias"].size)
+        arr("bench.trunk_layers", nlin("trunk"))
+    elif arch == "bench_node":
+        arr("bench.hidden", sd["g.0.bias"].size); arr("bench.n_layers", nlin("g")); arr("bench.n_sub", c.n_sub)
     else:
         arr("bench.hidden", sd["inp.bias"].size); arr("bench.n_blocks", len(sur.net.core.blocks))
     for n, v in sd.items():
