@@ -27,7 +27,7 @@ slot() { # cores threads
   for s in $SEEDS; do
     d=$E/models/ssfilm_s$s; mkdir -p $d
     [ -f $d/DONE ] && continue
-    mkdir $d/CLAIM 2>/dev/null || continue
+    ( set -C; : > $d/CLAIM ) 2>/dev/null || continue     # not mkdir: uutils mkdir on sim1 lets two racing slots both win
     echo "train s$s on $1 start $(date -Is)" >> $LOG
     if (cd $R && OMP_NUM_THREADS=$2 MKL_NUM_THREADS=$2 OPENBLAS_NUM_THREADS=$2 taskset -c $1 nice -n 19 \
         $P -I $W/scripts/51_annbench_train.py $d $S3/split/train.npz --family ssfilm --seed $s --threads $2 \
