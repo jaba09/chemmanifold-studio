@@ -35,7 +35,7 @@ torch = _torch()
 nn = torch.nn
 
 FAMILIES = ["mlp", "resfilm", "pgmoe", "deeponet", "node", "latent", "kan", "fourier", "transformer", "hetero",
-            "wide"]
+            "wide", "ssfilm"]
 FORMS = ["rate", "dy", "state"]
 DEFAULT_FORM = {"node": "xstate", "latent": "xstate"}
 
@@ -142,6 +142,49 @@ class ResFiLM(nn.Module):
         for b in self.blocks:
             h = b(h, ls)
         return self.out(h)
+
+
+class GroupLinear(nn.Module):
+    """G independent linear layers evaluated together: (G, N, n_in) -> (G, N, n_out); nn.Linear initialisation each."""
+
+    def __init__(self, G, n_in, n_out):
+        super().__init__()
+        self.weight = nn.Parameter(torch.empty(G, n_out, n_in))
+        self.bias = nn.Parameter(torch.empty(G, 1, n_out))
+        lim = 1.0 / math.sqrt(n_in)
+        nn.init.uniform_(self.weight, -lim, lim), nn.init.uniform_(self.bias, -lim, lim)
+
+    def forward(self, x):
+        return torch.baddbmm(self.bias, x, self.weight.transpose(1, 2))
+
+
+class SingleSpeciesFiLM(nn.Module):
+    """One small ResFiLM per species: S networks that share no parameter, each with all inputs and ONE output.
+
+    Same maths as ResFiLM (input layer, dt-FiLM residual blocks with LayerNorm, linear output), stacked along a group
+    dimension only for speed. hidden 79 x 3 blocks x 22 species = 910,734 parameters (ResFiLM at width 2: 912,022).
+    """
+
+    def __init__(self, S, hidden=79, blocks=3):
+        super().__init__()
+        self.S, self.h, self.nb = S, hidden, blocks
+        self.inp = GroupLinear(S, S + 2, hidden)
+        self.film = nn.ModuleList([GroupLinear(S, 1, 2 * hidden) for _ in range(blocks)])
+        self.l1 = nn.ModuleList([GroupLinear(S, hidden, hidden) for _ in range(blocks)])
+        self.l2 = nn.ModuleList([GroupLinear(S, hidden, hidden) for _ in range(blocks)])
+        self.lnw = nn.ParameterList([nn.Parameter(torch.ones(S, 1, hidden)) for _ in range(blocks)])
+        self.lnb = nn.ParameterList([nn.Parameter(torch.zeros(S, 1, hidden)) for _ in range(blocks)])
+        self.out, self.act = GroupLinear(S, hidden, 1), nn.SiLU()
+
+    def forward(self, xs, ls):
+        G = self.S
+        c = ls[None].expand(G, -1, -1)
+        h = self.act(self.inp(torch.cat([xs, ls], -1)[None].expand(G, -1, -1)))
+        for i in range(self.nb):
+            g, b = self.film[i](c).chunk(2, -1)
+            n = nn.functional.layer_norm(self.l1[i](h), (self.h,), eps=1e-5) * self.lnw[i] + self.lnb[i]
+            h = h + self.act(self.l2[i](self.act(n) * (1.0 + g) + b))
+        return self.out(h).squeeze(-1).T
 
 
 class PhysGatedMoE(nn.Module):
@@ -299,6 +342,8 @@ def build_core(cfg, S, consts):
         return Hetero(S, 32 if sm else 256, 2 if sm else 4)
     if f == "resfilm":
         return ResFiLM(S, 32 if sm else 192, 1 if sm else 3)
+    if f == "ssfilm":
+        return SingleSpeciesFiLM(S, 8 if sm else 79, 1 if sm else 3)
     if f == "pgmoe":
         return PhysGatedMoE(S, 2 if sm else 6, 16 if sm else 128, 2 if sm else 3, consts.get("pg_centres"))
     if f == "deeponet":
@@ -331,6 +376,8 @@ def _build_core_w(cfg, S, consts, w):
         return NeuralODE(S, H(32 if sm else 256), 2 if sm else 3, cfg.n_sub, ldt, cfg.dt_max)
     if f == "latent":
         return LatentODE(S, 8, H(32 if sm else 192), cfg.n_sub, ldt, cfg.dt_max)
+    if f == "ssfilm":
+        return SingleSpeciesFiLM(S, H(8 if sm else 79), 1 if sm else 3)
     if f == "mlp":
         return MLP(S, H(32 if sm else 256), 2 if sm else 4)
     raise ValueError(f"no width option for family {f}")
@@ -722,6 +769,8 @@ def write_bench_core(path, sur, mech="gri30.yaml", P_ref=101325.0):
         arch = "bench_latent"
     elif c.family == "resfilm" and c.form == "rate":
         arch = "bench_resfilm"
+    elif c.family == "ssfilm" and c.form == "rate":       # one network per species
+        arch = "bench_ssfilm"
     elif c.family == "hetero" and c.form == "rate":       # ANNBENCH S10: mean head only
         arch = "bench_hetero"
     elif c.family == "deeponet" and c.form == "rate":
@@ -768,6 +817,8 @@ def write_bench_core(path, sur, mech="gri30.yaml", P_ref=101325.0):
         arr("bench.trunk_layers", nlin("trunk"))
     elif arch == "bench_node":
         arr("bench.hidden", sd["g.0.bias"].size); arr("bench.n_layers", nlin("g")); arr("bench.n_sub", c.n_sub)
+    elif arch == "bench_ssfilm":
+        arr("bench.hidden", sur.net.core.h); arr("bench.n_blocks", sur.net.core.nb)
     else:
         arr("bench.hidden", sd["inp.bias"].size); arr("bench.n_blocks", len(sur.net.core.blocks))
     for n, v in sd.items():
