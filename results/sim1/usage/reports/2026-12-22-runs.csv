@@ -1,0 +1,9 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-22,python,/home/ubuntu/runs/covloop,75.57,6.62,11.85,12:35,23:55
+2026-12-22,openfoam,/home/ubuntu/runs/annbench/s10/long/legs/caseA25_ab_ens_latent_eh,71.22,7.99,8.00,10:55,19:45
+2026-12-22,openfoam,/home/ubuntu/runs/annbench/s10/long/legs/caseB_ab_ens_latent_eh_10ms,55.63,4.00,4.00,01:10,15:00
+2026-12-22,openfoam,/home/ubuntu/runs/annbench/s10/long/legs/caseA25_ab_ens_resfilm_eh,48.59,7.99,8.00,04:45,10:45
+2026-12-22,openfoam,/home/ubuntu/runs/annbench/s10/long/legs/caseB_ab_ens_deeponet_10ms,18.65,4.00,4.00,00:00,04:35
+2026-12-22,openfoam,/home/ubuntu/runs/annbench/s10/long/legs/caseB_ab_ens_resfilm_eh_10ms,16.32,4.00,4.00,00:00,04:00
+2026-12-22,openfoam,/home/ubuntu/runs/annbench/s10/long/legs/caseA25_ab_ens_deeponet,8.65,7.98,7.99,00:00,01:00
+2026-12-22,other,(system / other),0.01,0.07,0.08,12:25,12:50
