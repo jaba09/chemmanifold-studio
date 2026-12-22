@@ -34,6 +34,7 @@ Suggested order: **1, 2, 5 first**, then 3, 7, 6, 4, 8.
 | 6 | Same flame, two codes: OpenFOAM vs Fluent differences | Combust. Theory Model. or Flow Turb. Combust. | Material only | results in Library `fluent-vs-openfoam-simple/`, `comparacion-T-openfoam-fluent/`, sim1 A1/A1r G1 | Fluent F1/F2/F3 reruns at dt 1e-4; write outline |
 | 7 | 22-species ARC from GRI-Mech 3.0 in a laminar burner | Combustion and Flame or Fuel | **Two drafts** (Claude Docs) | https://claude.ai/artifact/RjFHRJUX3q3qmztavmHjWT and https://claude.ai/artifact/RpamXr1iSLYWMr9eVUakDh | Same-code OpenFOAM GRI-53 leg (~06 CET Tue 17 Nov); ARC ignition leg (Tue); choose one draft |
 | 8 | Reduced mechanism and coverage-hole exploration methods | later | Ideas only | memory `reduced-mechanism`, hole methods doc https://claude.ai/artifact/W8RXBwYEJpXiqN8THz4Eb7 | Hole methods M1-M7 runs (PR #27) |
+| 11 | Why does a neural chemistry surrogate drift in a coupled flame? Thirteen pre-registered experiments | Combustion and Flame (alt. Energy and AI) | **Draft v0** (22 Dec) | `papers/hypothesis-tests/` (branch `claude/project-thread-aow9v4`) | Authors, ARC22/burner citations, cross-cite paper 10 |
 
 ## Per paper
 
@@ -95,3 +96,4 @@ Suggested order: **1, 2, 5 first**, then 3, 7, 6, 4, 8.
 - 2026-11-21: sim1 offline_v2 (n = 20 Spearman, tix2c regime coverage) added; phase D started.
 - 2026-11-21: coverage ablation (paper 1) and offline-vs-v2 Spearman (paper 5) added under papers/data/; phase D and the sim1-only benchmarks asked of the sim1 thread.
 - 2026-11-21: sim1 campaign results added (P_tix2c S 2.00, C3/C3b, cost study).
+- 2026-12-22: paper 11 draft v0 (pre-registered E0-E12 programme, 19 p) in papers/hypothesis-tests/.

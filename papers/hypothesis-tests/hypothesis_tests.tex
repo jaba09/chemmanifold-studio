@@ -1,0 +1,414 @@
+%% Paper 11: pre-registered hypothesis tests of a neural chemistry surrogate in coupled flame simulations.
+%% Draft v0, 2026-12-22 (Spain time). Target: Combustion and Flame (alt. Energy and AI, Data-Centric Engineering).
+%% Sources: docs/experiments/LOG.md (pre-registrations and RESULT rows), results/{e0,e1,h9,e2,e2f,e6,e6b,e8,e9,e10,
+%%   e10b,e11,e11b,e12}/ on branch claude/project-thread-aow9v4; ANN benchmark S3-S5 on claude/project-thread-1fegxx;
+%%   COVLOOP ablation 7 (results/covloop/ablation7.md). Figures: python scripts/make_figs.py
+%% \todo{} = must be resolved before submission.
+\documentclass[preprint,review,12pt]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{lineno}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\sisetup{group-separator={\,},group-minimum-digits=4}
+\linenumbers
+\journal{Combustion and Flame}
+
+\begin{document}
+\begin{frontmatter}
+
+\title{Why does a neural chemistry surrogate drift in a coupled flame simulation? Thirteen pre-registered
+experiments}
+
+\author[a]{Javier \todo{surname}}
+\author[a]{\todo{co-authors}}
+\address[a]{\todo{affiliation}}
+
+\begin{abstract}
+Neural surrogates of finite-rate chemistry that are accurate on held-out data often drift when they are
+coupled to a flow solver, and the usual response is to change data, loss or architecture until a simulation
+looks right. We replaced that loop with a pre-registered programme: every experiment states its hypothesis,
+the one factor it changes, numerical predictions and refutation thresholds before it runs, and is judged on
+paired training seeds and on fixed coupled simulations. The surrogate is a mixture of experts that takes the
+time step as an input and returns species increments for a 22-species analytically reduced methane mechanism
+with NO$_x$ (ARC22); it is trained only on physics-based thermochemical exploration data (2.18~M pairs) and
+tested in OpenFOAM on a laminar slit flame (Case B) and a laboratory burner flame (Case A), and on a 1D
+premixed flame bench. Thirteen experiments gave 42 verdicts: 8 supported, 24 refuted and 10 inconclusive.
+Six findings stand. (i) A flame-speed sensitivity analysis shows that heat release in 1400--2000~K controls the
+laminar flame speed ($\sum_k s_k = 0.497$), while the preheat zone below 1000~K contributes 0.006. (ii) With a
+frozen recipe, the random seed alone moves the bench flame-speed error from $-73\,\%$ to $+30\,\%$; a
+four-member ensemble removes this scatter and leaves a shared bias. (iii) The scatter is not missing data:
+physics data along the models' own drift directions, or started from Case A states, made the models worse in
+three of three tests. (iv) Training to convergence holds Case B within \SI{0.05}{mm} for 10~ms but lets the
+Case A error grow from 22 to 33~K over 25~ms. (v) Every change that improved Case A---Case A data, mixing in
+ResNet-FiLM members, or a 50 times stronger 24-step closed-loop loss---moved the Case B front by 0.3--1.2~mm,
+even when, as for the closed-loop loss, every offline metric improved (held-out rollout loss 0.28--0.44 times,
+200-step temperature error 117 to 29~K). (vi) No NO$_x$ recipe tested learned NO. We argue that the coupled
+error is a property of the closed-loop dynamics on states visited by the flow, which neither offline accuracy
+nor data coverage controls, and that pre-registration made this visible within two weeks.
+\end{abstract}
+
+\begin{keyword}
+Chemistry acceleration \sep Neural network surrogate \sep A posteriori validation \sep Pre-registration \sep
+Ensembles \sep Laminar flame speed
+\end{keyword}
+\end{frontmatter}
+
+%% =====================================================================================================
+\section{Introduction}
+
+Neural networks have been used to replace the integration of stiff chemical source terms in reacting-flow
+solvers since the 1990s \cite{christo1996ann,blasco1998ann}, and later in large-eddy simulation
+\cite{ihme2009ann,sen2010les}, with hybrid flamelet and random training data \cite{ding2021hybrid,
+readshaw2021hybrid} and with neural ordinary differential equations \cite{owoyele2022chemnode}. A recurring
+observation is that test-set accuracy does not guarantee a correct coupled simulation: the surrogate's errors
+are fed back through transport, and the simulation visits states the network was never trained on. In situ
+adaptive tabulation (ISAT) \cite{pope1997isat} controls this with an error tolerance; a network does not.
+
+Our own earlier programme on this question, a coverage-driven loop that sampled new physics data around the
+states where coupled runs failed (``COVLOOP''), produced the best model we have (a 4-member ensemble on 2.18~M
+pairs, data set D6). It also produced a list of recipe changes whose effects were confounded with training
+noise: each iteration changed data, loss and seed at once, and each conclusion rested on one coupled run.
+This is the pattern pre-registration was introduced to break in other fields \cite{nosek2018prereg}: when the
+analyst decides after seeing the result what counts as success, many explanations survive and few are tested.
+
+This paper reports what happened when we stopped the loop and ran the work as pre-registered experiments.
+Each experiment (i) names a hypothesis about the cause of coupled drift, (ii) changes one factor against a
+frozen recipe, (iii) trains four paired seeds, (iv) writes numerical predictions and refutation thresholds
+into a versioned log before any run, and (v) is judged on fixed coupled simulations. The contributions are:
+\begin{itemize}
+\item a sensitivity analysis that ties the coupled flame-front drift to band-wise heat-release bias
+  (Section~\ref{sec:theory});
+\item a separation of training-seed scatter from shared bias, and evidence that ensembles, not data, remove
+  the scatter (Section~\ref{sec:scatter});
+\item three refuted data hypotheses, an architecture-mixing test and a closed-loop-loss test that together
+  show a trade-off between the two flames that offline metrics do not see
+  (Sections~\ref{sec:data}--\ref{sec:rollout});
+\item the full verdict record (42 predictions), including the negative and inconclusive ones
+  (Table~\ref{tab:verdicts}).
+\end{itemize}
+
+%% =====================================================================================================
+\section{Set-up}
+\label{sec:setup}
+
+\subsection{Chemistry, reference and rule on data}
+The mechanism is ARC22, a 22-species analytically reduced mechanism derived from GRI-Mech~3.0 \cite{gri30}
+with NO$_x$ chemistry \todo{cite the ARC22 paper of this project}. Direct integration of ARC22 is the reference
+everywhere. A standing rule of the project is that the surrogate is never trained on data from the flow
+simulations it is tested in. CFD states may only serve as \emph{starting states} for physics-based
+exploration: a state is taken from a flow field, and only the ARC22 integrations from it (0D reactors,
+perturbations, mixing) produce training pairs. Comparisons with direct integration inside CFD (``shadow DI'')
+are for diagnosis only.
+
+\subsection{Surrogate}
+The model is a top-2 mixture of experts \cite{jacobs1991moe}: six experts (multilayer perceptrons) and a router
+over Box-Cox transformed mass fractions and temperature; the time step enters as $\log_{10}\Delta t$. The output
+is a standardised reaction rate $R$, the step is $Y \leftarrow \Pi(Y + \Delta t\,R)$ with an
+element-conserving projection $\Pi$, and $T$ follows from the conserved enthalpy with NASA-7 polynomials. The
+loss combines the rate error, a relative state error, a heat-release term (weight 20), an element term and a
+closed-loop term: the model is stepped 24 times on its own output along ARC22 0D trajectories (4000 segments)
+and compared with ARC22 at each step (weight 0.1, one batch every 25). Training is three-stage (router warm
+start, experts, joint) on CPU; ``D6'' is 2\,184\,110 pairs from general exploration and five COVLOOP seeding
+rounds. The E2 recipe uses 20 joint epochs; E2f, which most later experiments pair against, uses 60. A
+\emph{model} in this paper is a mean ensemble of four training runs with seeds 1000--1003
+\cite{lakshminarayanan2017ensembles,dietterich2000ensembles}, unless stated otherwise. The C implementation in
+the OpenFOAM plug-in reproduces the Python model to $10^{-13}$ in $Y$ and $10^{-6}$~K in $T$.
+
+\subsection{Test cases and metrics}
+\textbf{1D bench.} A freely propagating premixed CH$_4$/air flame at $\phi = 1.0$ in OpenFOAM \cite{openfoam},
+run with the coupled solver's numerics ($\Delta t \le \SI{e-5}{s}$, Courant 0.4). At these numerics ARC22
+gives $S_L = \SI{0.3563}{m/s}$, \SI{3.7}{\%} below the converged value (first-order splitting error), so the
+bench is used only relatively: $x = S_L/S_{L,\mathrm{ARC22}} - 1$ at identical numerics.
+
+\textbf{Case B.} A 2D laminar premixed slit-burner flame \todo{cite Somers--de Goey burner}, 50~\textmu m
+cells. Legs start from the converged ARC22 field at 50~ms and run 10~ms (2~ms for single-run gates). Metrics:
+the axial flame-front shift against ARC22, and the ratio of integrated heat release (HRR) to ARC22.
+
+\textbf{Case A.} An axisymmetric laboratory burner flame with ARC22 \todo{cite burner}, started at 0.3~s from
+the ARC22 field and run 25~ms with a fixed outlet-wall temperature (``FIXWALL''), against an ARC22 control leg.
+Metrics: the mean $|\Delta T|$ over hot cells, its slope over 15--25~ms, the hot-gas volume ratio
+$V_\mathrm{hot}$ and the flame-base position.
+
+NO is reported as the ratio of the model's hot-zone NO source to ARC22's, on the leg's own fields and one step
+from the ARC22 reference fields.
+
+\subsection{Pre-registration and verdicts}
+Before each experiment a section of the experiment log (\texttt{docs/experiments/LOG.md}) states the decision
+that started it, the single factor changed, the frozen recipe file, the hypothesis, and for each prediction a
+support condition and a refutation condition. Results are written as separate rows; a prediction is
+\emph{supported} if its support condition holds, \emph{refuted} if its refutation condition holds, and
+\emph{inconclusive} otherwise. Two post-hoc corrections occurred and are recorded in the log: a scorer
+rounding error ($0.55 + 3\times10^{-16} > 0.55$) that turned an inconclusive into a refutation, and one
+pre-registration that did not name its primary flame state (H9).
+
+%% =====================================================================================================
+\section{Why flame-front drift follows the 1400--2000~K heat release}
+\label{sec:theory}
+In a coupled run the surrogate is applied to the states the run visits. If $\beta_k$ is the relative bias of
+the surrogate's heat release in temperature band $k$, a linear response gives
+\begin{equation}
+\frac{\delta S_L}{S_L} \approx \sum_k s_k\, \beta_k, \qquad s_k = \frac{\partial \ln S_L}{\partial \ln q_k},
+\label{eq:sk}
+\end{equation}
+where $q_k$ is the heat release in band $k$. We measured $s_k$ with ARC22 1D flames (600 points), multiplying
+the source terms of one band by $1 + \varepsilon$ ($\varepsilon = 0.1$). At $\phi = 1.0$ the band
+sensitivities sum to 0.497, equal to the all-band run (0.497) and to the Zeldovich--Frank-Kamenetskii value
+1/2. The 1600--1800~K band carries 0.29, 1400--1600~K 0.10, 1800--2000~K 0.085, 1200--1400~K 0.029, and all
+bands below 1000~K together 0.006. At $\phi = 0.7$ the peak is 0.35 in 1400--1600~K. Two consequences guided
+the programme: a preheat-zone deficit cannot move the flame, and a 10\,\% bias in 1600--1800~K alone moves
+$S_L$ by about 3\,\%.
+
+A retrospective on about 20 earlier coupled legs (E0) tested four hypotheses. H2 (spurious growth of the
+model Jacobian causes collapse) was refuted: the ratio of model to ARC22 excess growth was 1.6, not the
+predicted factor 10. H1 (the sensitivity-weighted bias $P = \sum_k s_k\beta_k$ on the leg's own fields ranks
+the 2~ms Case B front shift) was inconclusive ($|\rho| = 0.54$--0.60 against $\ge 0.8$ required). H3 (state
+error grows with distance from the training data) was supported for Case B (slope 1.17, $r = 0.81$). H6
+(post-hoc corrections add bias) was refuted for the projection.
+
+The 1D bench (E1) then gave the first usable screen: the bench premixed flame-speed error ranked the 2~ms
+Case B shift of 23 models with Spearman $\rho = 0.87$, and $|x| > 0.35$ separated all 9 failing legs from the
+14 that held. A projection test refuted the idea that one-step heat-release bias is the controlling quantity:
+a projection that removed that bias (P-1 supported) made the coupled bench flames worse in 6 of 7 models (P-2
+refuted). H9 replaced heat release by the radical pool (H+O+OH increment, $s_k$-weighted, 1400--2000~K) and
+was not supported (rank correlation 0.37 on the bench state, 0.59 on Case B, against 0.8).
+
+%% =====================================================================================================
+\section{Seed scatter, shared bias and convergence}
+\label{sec:scatter}
+E2 trained eight runs of one frozen recipe that differ only in the seed. Their bench errors were
+$x = -0.19, -0.17, +0.03, -0.37, -0.73, -0.42, -0.26, +0.30$ (Fig.~\ref{fig:scatter}); seven of eight passed
+the 2~ms Case B gate, and the $-0.73$ run held Case B perfectly, so the bench cutoff of E1 was wrong on two of
+nine new models (E2-c inconclusive) and the 2~ms Case B leg stayed the gate. All 98 ensemble subsets with
+$M \ge 2$ members sat near $x = -0.10$ (standard deviation 0.10 for $M = 2$, 0.05 for $M = 4$); the
+8-member ensemble gave $x = -0.096$ and held Case B. The model $\mathrm{E}[x_M^2] = \sigma_b^2 + \sigma_s^2/M$
+fitted with $R^2 = 0.89$ but a negative $\sigma_b^2$, because an ensemble's flame speed is not the mean of its
+members' flame speeds: averaging acts on the rates, and the flame responds nonlinearly.
+
+Diagnostics on the eight runs (236\,298 weights against $2.18\times 10^6$ pairs $\times$ 22 outputs) ruled
+out over-parameterisation and the K-means expert partition (adjusted Rand index 0.99 between runs). On the
+ARC22 bench flame the runs agree: total heat release 0.95--1.01, band biases $\le 0.16$, predicted
+$|\delta S_L/S_L| \le 0.05$ by Eq.~\eqref{eq:sk}. On their \emph{own} bench flames they sit 3--20 times
+farther from the training data, disagree by 5--11\,\% in heat release and 40--130\,\% in radical rates, and
+drift in trace species (HO$_2$, H$_2$O$_2$, N$_2$O, NO$_2$, HCN, H$_2$). The scatter is therefore an
+off-data property of equally good fits, amplified by the closed loop.
+
+E2f trained the same seeds for 60 instead of 20 joint epochs. The loss fell by 36\,\%, the mean $|x|$ fell from
+0.19 to 0.11 and the ensemble error from $-0.10$ to $-0.045$ (E2f-a supported), but the own-flame distance did
+not fall (2.84 against 3.32). Under-training was part of the shared bias, not of the scatter.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{figs/fig_scatter.pdf}
+\caption{Bench flame-speed error of single training runs (dots, seeds 1000--1003; E2 has eight) and of their
+mean ensemble (diamonds), by recipe. Grey band: $|x| \le 0.10$. Ensembles land inside or near the band even
+when the single runs scatter over 0.4--1.0.}
+\label{fig:scatter}
+\end{figure}
+
+%% =====================================================================================================
+\section{More data made the models worse}
+\label{sec:data}
+If the scatter came from missing coverage, physics data placed where the models drift should reduce it. E8
+generated 300\,000 ARC22 pairs from the four E2f runs' own bench flames (0D integration, trace-species
+perturbations by factors 0.1--10, and mixing), with labels from ARC22 only, and replaced the same number of D6
+pairs. All four predictions were refuted: the own-flame distance rose from 2.84 to 3.25, the scatter of $x$
+doubled (standard deviation 0.311 against 0.144) and the mean $|x|$ rose to 0.29; only the ensemble improved
+($x = -0.026$). Over 16 runs, distance from the training data and $|x|$ were not related (Spearman 0.29,
+$p = 0.27$). A caveat recorded in the log: 55--66\,\% of the new pairs lay above 2000~K.
+
+The Case A drift seen in E9 (Section~\ref{sec:long}) suggested a different gap. E10 took 300\,000 pairs from
+ARC22 integrations started at ARC22 Case A states, swapped in at fixed pair count. The ensemble lost both
+flames: Case A $|\Delta T| = \SI{756}{K}$ and $V_\mathrm{hot} = 0.06$ after 25~ms, Case B front
+\SI{2.85}{mm} and HRR 0.1 after 10~ms. Because the swap also removed D6 pairs and the new pairs lay 61\,\% at
+450--1000~K, E10b added the same pairs to the full D6. Case B then drifted to the 0.55~mm limit (inconclusive)
+and Case A still collapsed after 15~ms ($|\Delta T| = \SI{456}{K}$, $V_\mathrm{hot} = 0.40$). Three data
+changes in a row hurt.
+
+%% =====================================================================================================
+\section{Long runs: Case B holds, Case A drifts}
+\label{sec:long}
+E9 ran the E2f ensemble for 10~ms in Case B and 25~ms in Case A, against the E2 ensemble (``BASE''). In Case B
+the front stayed within \SI{0.05}{mm} of ARC22 at every saved millisecond with HRR 1.005--1.033 (BASE drifted
+to 0.55~mm). In Case A the hot-zone error grew from 22 to 33~K at 0.46~K/ms, the flame base lifted
+\SI{0.25}{mm} and $V_\mathrm{hot}$ fell to 0.91, worse than BASE (23~K). Converged training fixed one flame
+and degraded the other.
+
+%% =====================================================================================================
+\section{Mixing architectures}
+\label{sec:mix}
+An independent benchmark of 12 network families on D6 (paper in preparation \todo{cite p10}) found a
+dt-conditioned residual network with FiLM layers \cite{perez2018film} (``ResNet-FiLM'') whose 4-member
+ensemble held Case A flat at 26~K over 25~ms but drifted 0.65~mm in Case B. E11 tested whether the two
+architectures fail in different places (H13) by averaging two E2f members with two ResNet-FiLM members (M4a:
+seeds 1000--1001; replicate M4b: seeds 1002--1003). No model was trained. Both mixes held Case A better than
+E9 with a flat error (24.4 and 26.0~K), but Case B depended on the draw: M4a drifted 1.20~mm with HRR down to
+0.78, worse than either parent, while M4b drifted 0.30~mm. E11b used all eight members to remove the draw:
+Case A 24.8~K flat ($V_\mathrm{hot} = 0.947$), Case B 0.45~mm, bench $x = -0.097$, at 1.5--2.5 times the
+cost of a 4-member ensemble. Mixing flattens the Case A error but does not keep the Case B accuracy of the
+MoE ensemble.
+
+%% =====================================================================================================
+\section{A stronger closed-loop loss}
+\label{sec:rollout}
+If the drift is error accumulated over chained steps, a stronger loss on chained steps should reduce it (H14).
+E12 changed only the closed-loop term of E2f, from weight 0.1 every 25 batches to weight 1.0 every 5 (about
+50 times more signal; the choice between every 5 and every 10 was fixed in advance by a timing rule). Table
+\ref{tab:e12} compares the two recipes. Every offline measure improved, including the one-step loss that the
+closed-loop term was expected to cost (a stronger rollout loss had raised the one-step error 8--14 times in an
+earlier, under-trained configuration). The model's own flames moved closer to the training data and the
+single-run scatter halved (E12-d supported). Case A reached the lowest error of any ensemble, 21.7~K. But all
+four runs became slow ($x = -0.15$ to $-0.32$), the ensemble error was $-0.176$, and the Case B front drifted
+0.65~mm (E12-b refuted). The scatter shrank because all runs moved to a common slow bias.
+
+\begin{table}[t]
+\centering
+\caption{E2f against E12 (same data, seeds and epochs; only the closed-loop loss differs). Offline losses are
+ratios of the four-run means.}
+\label{tab:e12}
+\begin{tabular}{lcc}
+\toprule
+ & E2f & E12 \\
+\midrule
+held-out 24-step rollout loss & 1 & 0.28--0.44 \\
+held-out one-step loss & 1 & 0.78 \\
+$|\Delta T|$ after 200 closed-loop steps & 117~K & 29~K \\
+own-flame distance from training data (ensemble) & 2.33 & 0.97 \\
+standard deviation of single-run $x$ & 0.144 & 0.083 \\
+mean single-run $|x|$ & 0.111 & 0.216 \\
+ensemble $x$ & $-0.045$ & $-0.176$ \\
+Case A $|\Delta T|$ after 25~ms; $V_\mathrm{hot}$ & 32.8~K; 0.91 & 21.7~K; 0.944 \\
+Case B front shift after 10~ms & 0.05~mm & 0.65~mm \\
+training time per run & 7~h & 15~h \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% =====================================================================================================
+\section{NO}
+\label{sec:nox}
+With the NO$_x$ loss off, every ensemble under-produces NO on its own hot cells (0.016--0.63 of ARC22), while
+its one-step NO on the ARC22 reference fields is close (0.47--1.02): the NO error is mostly drift of the
+coupled state, not of the one-step map. E6 tested a separate NO$_x$ network over the E2 ensemble, switched in
+through the plug-in. It never learned NO (0.15 times the ARC22 increment on its own hot pairs): the
+per-species standardised loss was dominated by flame-front spikes. E6b replaced it by a band-balanced relative
+loss and collapsed in optimisation (loss 2.63 against 0.42 for predicting zero), failing the offline gate
+before any coupled run. NO$_x$ was then set aside as an offline engineering problem.
+
+%% =====================================================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\linewidth]{figs/fig_tradeoff.pdf}
+\caption{Case A hot-zone error after 25~ms against Case B front shift after 10~ms for every ensemble (log
+axes). Circles: MoE recipes; square: ResNet-FiLM; triangles: mixed ensembles. Dashed lines: the E9 values used
+as refutation thresholds. $\ast$~COVLOOP ablation 7 (same D6 data and E2 recipe as BASE, other seeds; run
+before this programme, not pre-registered).}
+\label{fig:tradeoff}
+\end{figure}
+
+\paragraph{A trade-off the offline metrics do not see}
+Figure~\ref{fig:tradeoff} places every ensemble on the two coupled metrics. Within the pre-registered
+programme no model improves both: the E2f ensemble is best in Case B and worse in Case A; Case A data destroys
+both; mixing and the closed-loop loss buy Case A with Case B. E12 is the clearest case: every offline measure
+improved by factors of 1.3--4 while the flame slowed by 13\,\% more than E2f. Together with E8 and with the
+earlier finding that the bench error of single runs does not predict their Case B behaviour, this supports a
+view of the coupled error as a property of the closed-loop dynamics on states the flow visits: equally good
+fits differ off the data, the flow amplifies the difference, and the 1400--2000~K heat release
+(Eq.~\eqref{eq:sk}) converts it into front motion. Neither coverage (E8, E10, E10b) nor one-step or 0D
+closed-loop accuracy (E12) controls those dynamics.
+
+\paragraph{The size of ensemble-to-ensemble variation}
+The red cross in Fig.~\ref{fig:tradeoff} is a caution. COVLOOP ablation 7 trained the same D6 recipe as
+the E2 BASE ensemble with other seeds, and was better than every model here on both cases (12~K flat, 0.25~mm),
+while BASE gave 23~K and 0.55~mm. E11 showed the same at the member level: two equal-weight draws of the same
+families differed more from each other than from their parents. One ensemble per recipe, which is what each
+experiment here could afford (four runs of 7--15~h each, plus 3--5~h of coupled legs), cannot resolve effects
+smaller than this variation. Several of our inconclusive verdicts may be of this kind, and the clear
+refutations (E8, E10, E10b) are the ones that exceed it by a wide margin.
+
+\paragraph{What pre-registration changed}
+Of 42 verdicts, 24 were refutations (Table~\ref{tab:verdicts}). Most of them would have been read as partial
+successes without written thresholds: E8 improved the ensemble error, E11 improved Case A, E12 improved every
+offline metric. Writing the factor and the threshold first also stopped two common slips: E10 was recognised
+as confounded (it swapped data and removed data at once) because the log demanded one factor, and the
+scorer's rounding error was found because a refutation disagreed with the numbers written beside it. The cost
+was speed: one hypothesis per one to two days of compute, with the order chosen by the person running the
+programme from a short list after each result.
+
+\paragraph{Limitations}
+Two flames and one bench, one mechanism, one surrogate family (plus one alternative in E11), four seeds per
+recipe and one ensemble per recipe; coupled legs of 10 and 25~ms, which E9 shows are needed but may still be
+too short; the bench at the coupled solver's numerics, which are \SI{3.7}{\%} from converged; and an NO$_x$
+problem left open.
+
+%% =====================================================================================================
+\section{Conclusions}
+\begin{enumerate}
+\item Flame-front motion in the coupled runs is governed by heat-release bias in 1400--2000~K
+  ($\sum_k s_k = 0.497$); the preheat zone does not matter (0.006).
+\item Seed scatter in a frozen recipe is as large as any recipe effect ($-73\,\%$ to $+30\,\%$ in flame speed);
+  the unit of comparison must be an ensemble, and ensemble-to-ensemble variation must be measured before small
+  effects are claimed.
+\item Adding physics data where the models drift, or where Case A lives, made the models worse three times out
+  of three.
+\item Converged training, architecture mixing and a 50 times stronger closed-loop loss each trade one flame for
+  the other; offline accuracy, including multi-step accuracy, does not predict which.
+\item Pre-registration turned a loop of recipe changes into 42 verdicts in two weeks, most of them
+  refutations, and exposed one confound and one scoring error that would otherwise have passed.
+\end{enumerate}
+The open direction is a training signal that acts on coupled, transported states rather than on 0D
+trajectories, under the same rule that no flow-simulation data is used as a label.
+
+%% =====================================================================================================
+\appendix
+\section{Verdict record}
+\begin{table}[h]
+\centering
+\caption{All pre-registered predictions with a verdict (S supported, R refuted, I inconclusive). Reported-only
+items are omitted. Log commits on branch \texttt{claude/project-thread-aow9v4}.}
+\label{tab:verdicts}
+\small
+\begin{tabular}{llllp{6.8cm}}
+\toprule
+Test & Date (2026) & S/R/I & Factor & Key number \\
+\midrule
+E1 + P & 6--7 Dec & 3/2/0 & bench; projection & bench vs Case B $\rho=0.87$; removing projection bias worsens 6/7 \\
+H9 & 9 Dec & 0/2/1 & radical-pool bias & $\rho = 0.37$ / 0.59, needed 0.8 \\
+E2 & 10--11 Dec & 1/3/1 & seed only (8 runs) & $x$ from $-0.73$ to $+0.30$ \\
+E2f & 11 Dec & 1/0/0 & 60 joint epochs & mean $|x|$ 0.19 $\to$ 0.11 \\
+E6 & 12 Dec & 0/4/0 & separate NO$_x$ net & 0.15 of NO learned \\
+E6b & 12 Dec & 0/1/0 & relative NO$_x$ loss & offline gate failed (one verdict), 0.0014 \\
+E8 & 12 Dec & 0/4/0 & drift-direction data & $x$ s.d. 0.144 $\to$ 0.311 \\
+E9 & 13 Dec & 1/2/0 & long legs & B 0.05~mm; A 22 $\to$ 33~K \\
+E10 & 14 Dec & 0/2/1 & Case A data (swap) & A 756~K, B 2.85~mm \\
+E10b & 15 Dec & 0/1/1 & Case A data (added) & A 456~K, B 0.55~mm \\
+E11 & 16 Dec & 0/2/2 & 2 MoE + 2 ResNet-FiLM & A 24~K flat; B 1.20 / 0.30~mm \\
+E11b & 16--17 Dec & 1/0/2 & 4 MoE + 4 ResNet-FiLM & A 24.8~K; B 0.45~mm \\
+E12 & 17--18 Dec & 1/1/2 & closed-loop loss $\times 50$ & A 21.7~K; B 0.65~mm; $x=-0.176$ \\
+\midrule
+Total & & 8/24/10 & & 42 verdicts (H9 judged on its bench state) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Data and code}
+Pre-registrations, frozen recipes, scorers and results: \todo{public repository and DOI}.
+
+\section*{Acknowledgements}
+\todo{funding}. The experiments were designed, run and scored with an AI assistant (Claude, Anthropic) working
+under the pre-registration rules described here; all decisions on which experiment to run were taken by the
+first author.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\end{document}

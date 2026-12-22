@@ -1,0 +1,82 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{christo1996ann}
+F.~C. Christo, A.~R. Masri, E.~M. Nebot, Artificial neural network
+  implementation of chemistry with pdf simulation of {H2/CO2} flames,
+  Combustion and Flame 106 (1996) 406--427.
+
+\bibitem{blasco1998ann}
+J.~A. Blasco, N.~Fueyo, C.~Dopazo, J.~Ballester, Modelling the temporal
+  evolution of a reduced combustion chemical system with an artificial neural
+  network, Combustion and Flame 113 (1998) 38--52.
+
+\bibitem{ihme2009ann}
+M.~Ihme, C.~Schmitt, H.~Pitsch, Optimal artificial neural networks and
+  tabulation methods for chemistry representation in {LES} of a bluff-body
+  swirl-stabilized flame, Proceedings of the Combustion Institute 32 (2009)
+  1527--1535.
+
+\bibitem{sen2010les}
+B.~A. Sen, S.~Menon, Linear eddy mixing based tabulation and artificial neural
+  networks for large eddy simulations of turbulent flames, Combustion and Flame
+  157 (2010) 62--74.
+
+\bibitem{ding2021hybrid}
+T.~Ding, T.~Readshaw, S.~Rigopoulos, W.~P. Jones, Machine learning tabulation
+  of thermochemistry in turbulent combustion: An approach based on hybrid
+  flamelet/random data, Combustion and Flame 231 (2021) 111493.
+
+\bibitem{readshaw2021hybrid}
+T.~Readshaw, T.~Ding, S.~Rigopoulos, W.~P. Jones, Modeling of turbulent flames
+  with the large eddy simulation--probability density function ({LES--PDF})
+  approach, stochastic fields, and artificial neural networks, Physics of
+  Fluids 33 (2021) 035154.
+
+\bibitem{owoyele2022chemnode}
+O.~Owoyele, P.~Pal, {ChemNODE}: A neural ordinary differential equations
+  framework for efficient chemical kinetic solvers, Energy and AI 7 (2022)
+  100118.
+
+\bibitem{pope1997isat}
+S.~B. Pope, Computationally efficient implementation of combustion chemistry
+  using in situ adaptive tabulation, Combustion Theory and Modelling 1 (1997)
+  41--63.
+
+\bibitem{nosek2018prereg}
+B.~A. Nosek, C.~R. Ebersole, A.~C. DeHaven, D.~T. Mellor, The preregistration
+  revolution, Proceedings of the National Academy of Sciences 115~(11) (2018)
+  2600--2606.
+
+\bibitem{gri30}
+G.~P. Smith, D.~M. Golden, M.~Frenklach, N.~W. Moriarty, B.~Eiteneer,
+  M.~Goldenberg, C.~T. Bowman, R.~K. Hanson, S.~Song, W.~C. Gardiner, V.~V.
+  Lissianski, Z.~Qin, {GRI-Mech} 3.0,
+  \url{http://combustion.berkeley.edu/gri-mech/} (1999).
+
+\bibitem{jacobs1991moe}
+R.~A. Jacobs, M.~I. Jordan, S.~J. Nowlan, G.~E. Hinton, Adaptive mixtures of
+  local experts, Neural Computation 3~(1) (1991) 79--87.
+
+\bibitem{lakshminarayanan2017ensembles}
+B.~Lakshminarayanan, A.~Pritzel, C.~Blundell, Simple and scalable predictive
+  uncertainty estimation using deep ensembles, in: Advances in Neural
+  Information Processing Systems, Vol.~30, 2017.
+
+\bibitem{dietterich2000ensembles}
+T.~G. Dietterich, Ensemble methods in machine learning, in: Multiple Classifier
+  Systems, Lecture Notes in Computer Science, Vol. 1857, 2000, pp. 1--15.
+
+\bibitem{openfoam}
+{OpenCFD Ltd}, {OpenFOAM} v2412, \url{https://www.openfoam.com} (2024).
+
+\bibitem{perez2018film}
+E.~Perez, F.~Strub, H.~de~Vries, V.~Dumoulin, A.~Courville, {FiLM}: Visual
+  reasoning with a general conditioning layer, in: Proceedings of the AAAI
+  Conference on Artificial Intelligence, Vol.~32, 2018.
+
+\end{thebibliography}
