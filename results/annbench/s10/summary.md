@@ -132,3 +132,20 @@ for the families that already held flames: converged deeponet is the best networ
 (Case B 0.10 mm with HRR 1.00 over 10 ms; Case A 11-13 K flat over 25 ms, on par with the COVLOOP D6 MoE ensemble),
 and converged resfilm_eh improved from 33 K (S8) to 15 K in Case A. NO remains untreated by every network (outlet NO
 2-4x ARC22 in Case B); the S7 NOx sub-model is the obvious addition for the best ensemble.
+
+## Addendum (22 Dec 19:50): latent_eh long legs
+
+| | Case B 10 ms (01:02-15:04, 14 h 2 min, 4 ranks) | Case A 25 ms (10:48-19:50, 9 h 2 min, 8 ranks) |
+| --- | --- | --- |
+| converged latent_eh | PASS (gate), max shift 0.60 mm, final HRR 0.877 (0.83-1.09); shift 51/52/54/56/58/60 ms 0.10/0.10/0.20/0.35/0.50/0.60 mm (still growing) | hot abs dT 36.5 / 51.9 / 66.2 / 80.5 / 95.7 K; HRR 0.887 / 0.886 / 0.887 / 0.884 / 0.840; Vhot 0.950 / 0.904 / 0.876 / 0.854 / 0.831; hot NO 0.81 / 0.61 / 0.49 / 0.47 / 0.54 |
+| S8 latent_eh (S6, 30 epochs) | 0.15 mm flat, HRR 0.92-1.03 | 40.8 -> 96.3 K, Vhot 0.81, NO 0.97 -> 1.66 |
+
+latent_eh Case B: outlet NO 6.80e-5 at 60 ms (ARC22 6.77e-5, carried; hot NO increment vs DI 0.007), shadow 83.3 % fail.
+Case A: Tmax falls 2125 -> 2039 K (ARC22 2111), OH max 0.0032 -> 0.0018 and moves upstream (15.6 -> 5.1 mm), NO2 max
+rises to 156 ppm (ARC22 43); shadow 47.9 % fail, hot NO increment -0.016.
+
+Reading: the longer training did not help the element-head latent ODE in the long legs. Its Case B front drifts
+(0.60 mm at 10 ms and growing, vs 0.15 mm flat for the 30-epoch S6 ensemble) and its Case A error grows at the same rate
+as in S8 (96 K at 25 ms), with the radical pool collapsing (OH -48 %). Among the three long-leg ensembles the order is
+deeponet (Case B 0.10 mm, Case A 11-13 K flat) > resfilm_eh (0.25 mm, 15-18 K) > latent_eh (0.60 mm, 36 -> 96 K). The
+flow-rank gate (Case B 2 ms) ordered them the same way, but it did not see the latent_eh drift, which starts after 3 ms.

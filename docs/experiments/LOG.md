@@ -567,3 +567,5 @@ Deviations, all logged in the summary: stopping mostly at the 75-epoch / 20 h ca
 deeponet, node (a332285; existing archs byte-identical); latent mixing-layer bench aborted after numerical breakdown
 (flame not held); gate collision on the latent leg (rerun). Long legs: deeponet Case B 10 ms 0.10 mm / HRR 1.00, Case A
 25 ms 11-13 K flat; resfilm_eh 0.25 mm / 0.96 and 15-18 K; latent_eh legs running (addendum).
+S10 addendum (22 Dec 19:50): converged latent_eh long legs: Case B 10 ms PASS but drifting (0.60 mm at 10 ms vs 0.15 mm
+for the S6 ensemble), Case A 25 ms 36 -> 96 K (as S8). Long-leg order deeponet > resfilm_eh > latent_eh.

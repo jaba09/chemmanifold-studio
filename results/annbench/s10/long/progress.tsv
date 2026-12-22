@@ -2,3 +2,5 @@ legA	ens_deeponet	end 2026-12-22T01:02:26+01:00 rc=0	2026-12-22T01:02:34+01:00
 legB	ens_resfilm_eh	max front shift 0.25 mm, final HRR ratio 0.961 -> GATE PASS	2026-12-22T04:03:45+01:00
 legB	ens_deeponet	max front shift 0.10 mm, final HRR ratio 1.002 -> GATE PASS	2026-12-22T04:37:52+01:00
 legA	ens_resfilm_eh	end 2026-12-22T10:48:43+01:00 rc=0	2026-12-22T10:48:51+01:00
+legB	ens_latent_eh	max front shift 0.60 mm, final HRR ratio 0.877 -> GATE PASS	2026-12-22T15:04:37+01:00
+legA	ens_latent_eh	end 2026-12-22T19:50:00+01:00 rc=0	2026-12-22T19:50:08+01:00
