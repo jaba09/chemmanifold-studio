@@ -554,3 +554,16 @@ Javier chose (19 Dec 06:58 CET, decision card "Default rate, swept width"):
 
 Everything else in "ANNBENCH S10" (seeds, 75-epoch cap, plateau 10 epochs / 0.5 %, 20 h cap, scoring, flow gate,
 definitions, CV-a..f and their thresholds) is unchanged.
+
+### ANNBENCH S10 results (22 Dec 2026, results/annbench/s10/summary.md)
+
+CV-a **supported** (Spearman rho offline mean rank vs flow rank 0.071, n = 7; -0.36 if resfilm_eh's 2 ms leg is
+counted failing under the 0.8 HRR rule of leg_gate.py instead of the pre-registered 0.5 rule); CV-b **supported**
+(converged latent loses all bench flames, mixing layer breaks down, Case B 2 ms 1.35 mm); CV-c **supported** (converged
+resfilm Case B 2 ms 0.25 mm, HRR 0.935); CV-d **refuted** (nrmse -10 % for 1 of 5 families); CV-e **refuted** (mean
+abs S_L error at phi 1.0 15.2 %, median 5.2 %); CV-f **refuted** (resfilm now ahead of the MoE on a 0.25 mm tie broken
+by bench error). Flow rank: deeponet, resfilm_eh, latent_eh, resfilm, MoE, latent, hetero; node not gated (offline 5/7).
+Deviations, all logged in the summary: stopping mostly at the 75-epoch / 20 h cap; C core archs added for hetero,
+deeponet, node (a332285; existing archs byte-identical); latent mixing-layer bench aborted after numerical breakdown
+(flame not held); gate collision on the latent leg (rerun). Long legs: deeponet Case B 10 ms 0.10 mm / HRR 1.00, Case A
+25 ms 11-13 K flat; resfilm_eh 0.25 mm / 0.96 and 15-18 K; latent_eh legs running (addendum).
