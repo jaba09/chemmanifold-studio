@@ -1,0 +1,20 @@
+S11 start 2026-12-22T12:29:46+01:00 7cdf2d5
+train s1000 on 14-15 start 2026-12-22T12:29:46+01:00
+train s1001 on 12-13 start 2026-12-22T12:29:46+01:00
+train s1002 on 4-7 start 2026-12-22T19:54:47+01:00
+train s1003 on 0-3 start 2026-12-22T19:54:47+01:00
+ssfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 4.16e-17, max |dT| 1.63e-06 K
+wrote /home/ubuntu/runs/annbench/s11/models/ssfilm_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s11/models/ssfilm_s1000/chemmanifold_tests.txt
+ssfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 4.16e-17, max |dT| 2.07e-06 K
+wrote /home/ubuntu/runs/annbench/s11/models/ssfilm_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s11/models/ssfilm_s1001/chemmanifold_tests.txt
+ssfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 2.78e-17, max |dT| 1.82e-06 K
+wrote /home/ubuntu/runs/annbench/s11/models/ssfilm_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s11/models/ssfilm_s1002/chemmanifold_tests.txt
+ssfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 2.78e-17, max |dT| 1.86e-06 K
+wrote /home/ubuntu/runs/annbench/s11/models/ssfilm_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s11/models/ssfilm_s1003/chemmanifold_tests.txt
+legA caseA25_ab_ens_ssfilm start 2026-12-23T10:18:29+01:00
+legB caseB_ab_ens_resfilm_10ms start 2026-12-23T12:30:56+01:00
+cleanleg caseB_ab_ens_ssfilm_s11_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-23T12:46:45+01:00
+legB caseB_ab_ens_ssfilm_10ms start 2026-12-23T12:46:45+01:00
+legA caseA25_ab_ens_ssfilm rc=0 2026-12-23T19:18:17+01:00
+cleanleg caseA25_ab_ens_ssfilm: removed 85 time dirs, kept processor*/0.325 2026-12-23T19:18:28+01:00
+legA caseA25_ab_ens_resfilm start 2026-12-23T19:18:28+01:00
