@@ -28,8 +28,8 @@
 #define CM_MAX_FEAT (CM_MAX_SPECIES + 1)
 
 enum { ARCH_RESNET = 1, ARCH_NODE = 2, ARCH_MOE = 3, ARCH_BLAT = 4, ARCH_BRES = 5,
-       ARCH_BHET = 6, ARCH_BDON = 7, ARCH_BNODE = 8 };  /* 6-8: ANNBENCH S10 (hetero, DeepONet, neural ODE) */
-#define IS_BENCH(a) ((a) >= ARCH_BLAT && (a) <= ARCH_BNODE)
+       ARCH_BHET = 6, ARCH_BDON = 7, ARCH_BNODE = 8, ARCH_BSSF = 9 };  /* 6-8: ANNBENCH S10 (hetero, DeepONet, neural ODE) */
+#define IS_BENCH(a) ((a) >= ARCH_BLAT && (a) <= ARCH_BSSF)
 #define CM_BENCH_MAX_LAYERS 8
 #define CM_BENCH_MAX_WIDE (CM_MAX_SPECIES * 64)
 #define CM_BENCH_MAX_LATENT 32
@@ -87,6 +87,8 @@ struct cm_model {
     int b_nl, b_nl2, b_p;
     cm_linear b_mlp[CM_BENCH_MAX_LAYERS], b_mlp2[CM_BENCH_MAX_LAYERS];
     const double *b_bias;
+    /* "bench_ssfilm": one small dt-FiLM residual net per species (no shared weights), arrays stacked over species */
+    const double *s_inp[2], *s_out[2], *s_film[8][2], *s_l1[8][2], *s_l2[8][2];   /* [0] weights, [1] biases */
 
     /* OOD data */
     int has_ood;
@@ -362,7 +364,7 @@ cm_model *cm_load(const char *path, char *err, int errlen)
             }
     } else if (strcmp(m->arch_name, "bench_latent") == 0 || strcmp(m->arch_name, "bench_resfilm") == 0
                || strcmp(m->arch_name, "bench_hetero") == 0 || strcmp(m->arch_name, "bench_deeponet") == 0
-               || strcmp(m->arch_name, "bench_node") == 0) {
+               || strcmp(m->arch_name, "bench_node") == 0 || strcmp(m->arch_name, "bench_ssfilm") == 0) {
         const int Fb = Ns + 1;
         m->b_bc_floor = get_scalar(m, "bench.bc_floor", 1e-10);
         m->b_ldt_mu = get_scalar(m, "bench.ldt_mu", -4.0);
@@ -417,6 +419,36 @@ cm_model *cm_load(const char *path, char *err, int errlen)
             for (i = 0; i < nl; i++) {
                 snprintf(name, sizeof name, "bench.core.%s.%d", net, 2 * i);
                 linear(m, &m->b_mlp[i], name, i == nl - 1 ? n_out : H, i == 0 ? n_in : H, err, errlen, &ok);
+            }
+        } else if (m->arch_name[6] == 's') {
+            m->arch = ARCH_BSSF;
+            m->b_nblocks = (int)get_scalar(m, "bench.n_blocks", 0);
+            if (m->b_nblocks <= 0 || m->b_nblocks > 8) {
+                snprintf(err, errlen, "bad bench ssfilm blocks %d", m->b_nblocks);
+                cm_free(m);
+                return NULL;
+            }
+            m->s_inp[0] = get(m, "bench.core.inp.weight", Ns * H * (Fb + 1), err, errlen, &ok);
+            m->s_inp[1] = get(m, "bench.core.inp.bias", Ns * H, err, errlen, &ok);
+            m->s_out[0] = get(m, "bench.core.out.weight", Ns * H, err, errlen, &ok);
+            m->s_out[1] = get(m, "bench.core.out.bias", Ns, err, errlen, &ok);
+            for (i = 0; i < m->b_nblocks; i++) {
+                snprintf(name, sizeof name, "bench.core.film.%d.weight", i);
+                m->s_film[i][0] = get(m, name, Ns * 2 * H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.film.%d.bias", i);
+                m->s_film[i][1] = get(m, name, Ns * 2 * H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.l1.%d.weight", i);
+                m->s_l1[i][0] = get(m, name, Ns * H * H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.l1.%d.bias", i);
+                m->s_l1[i][1] = get(m, name, Ns * H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.l2.%d.weight", i);
+                m->s_l2[i][0] = get(m, name, Ns * H * H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.l2.%d.bias", i);
+                m->s_l2[i][1] = get(m, name, Ns * H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.lnw.%d", i);
+                m->b_lnw[i] = get(m, name, Ns * H, err, errlen, &ok);
+                snprintf(name, sizeof name, "bench.core.lnb.%d", i);
+                m->b_lnb[i] = get(m, name, Ns * H, err, errlen, &ok);
             }
         } else if (m->arch_name[6] == 'l') {
             int d;
@@ -906,6 +938,39 @@ static void bench_mlpn(const cm_linear *L, int nl, const double *x, double *y)
     apply(&L[nl - 1], in, y, 0);
 }
 
+/* layer q of G stacked linear layers: wb[0] = weights (G x n_out x n_in), wb[1] = biases (G x n_out) */
+static void slice(cm_linear *L, const double *const *wb, int q, int n_out, int n_in)
+{
+    L->W = wb[0] + (size_t)q * n_out * n_in;
+    L->b = wb[1] + (size_t)q * n_out;
+    L->n_out = n_out;
+    L->n_in = n_in;
+}
+
+/* dt-FiLM residual net (annbench ResFiLM): x = features + ls, ls = standardised log10(dt) */
+static void bench_film(const cm_linear *inp, const cm_linear *out, const cm_linear *film, const cm_linear *l1,
+                       const cm_linear *l2, const double *const *lnw, const double *const *lnb, int nb, int H,
+                       const double *x, double ls, double *Rs)
+{
+    double h[CM_MAX_HIDDEN], u[CM_MAX_HIDDEN], v[CM_MAX_HIDDEN], gb[2 * CM_MAX_HIDDEN];
+    int b, i;
+    apply(inp, x, h, 1);
+    for (b = 0; b < nb; b++) {
+        double mean = 0.0, var = 0.0;
+        apply(&film[b], &ls, gb, 0);
+        apply(&l1[b], h, u, 0);
+        for (i = 0; i < H; i++) mean += u[i];
+        mean /= H;
+        for (i = 0; i < H; i++) var += (u[i] - mean) * (u[i] - mean);
+        var /= H;
+        for (i = 0; i < H; i++)
+            u[i] = silu((u[i] - mean) / sqrt(var + 1e-5) * lnw[b][i] + lnb[b][i]) * (1.0 + gb[i]) + gb[H + i];
+        apply(&l2[b], u, v, 1);
+        for (i = 0; i < H; i++) h[i] += v[i];
+    }
+    apply(out, h, Rs, 0);
+}
+
 /* increment dY over dt for the bench archs; returns 0 on success */
 static int bench_dY(const cm_model *m, const double *Y, double T, double dt, double *dY)
 {
@@ -984,26 +1049,31 @@ static int bench_dY(const cm_model *m, const double *Y, double T, double dt, dou
             const double b = x[k + 1] * m->b_x_sd[k + 1] + m->b_x_mu[k + 1];
             dY[k] = bench_inv_bc(m, b + (d1[k] - d0[k]) * m->b_x_sd[k + 1]) - bench_inv_bc(m, b);
         }
-    } else {
-        const int H = m->hidden;
-        double h[CM_MAX_HIDDEN], u[CM_MAX_HIDDEN], v[CM_MAX_HIDDEN], gb[2 * CM_MAX_HIDDEN], Rs[CM_MAX_SPECIES];
-        int b;
+    } else if (m->arch == ARCH_BSSF) {   /* one net per species: network q uses slice q of every stacked array */
+        const int H = m->hidden, nb = m->b_nblocks;
+        double Rs[CM_MAX_SPECIES];
+        int q, b;
         x[F] = ls;
-        apply(&m->b_inp, x, h, 1);
-        for (b = 0; b < m->b_nblocks; b++) {
-            double mean = 0.0, var = 0.0;
-            apply(&m->b_film[b], &ls, gb, 0);
-            apply(&m->b_l1[b], h, u, 0);
-            for (i = 0; i < H; i++) mean += u[i];
-            mean /= H;
-            for (i = 0; i < H; i++) var += (u[i] - mean) * (u[i] - mean);
-            var /= H;
-            for (i = 0; i < H; i++)
-                u[i] = silu((u[i] - mean) / sqrt(var + 1e-5) * m->b_lnw[b][i] + m->b_lnb[b][i]) * (1.0 + gb[i]) + gb[H + i];
-            apply(&m->b_l2[b], u, v, 1);
-            for (i = 0; i < H; i++) h[i] += v[i];
+        for (q = 0; q < Ns; q++) {
+            cm_linear inp, out, fi[8], l1[8], l2[8];
+            const double *lnw[8], *lnb[8];
+            slice(&inp, m->s_inp, q, H, F + 1);
+            slice(&out, m->s_out, q, 1, H);
+            for (b = 0; b < nb; b++) {
+                slice(&fi[b], m->s_film[b], q, 2 * H, 1);
+                slice(&l1[b], m->s_l1[b], q, H, H);
+                slice(&l2[b], m->s_l2[b], q, H, H);
+                lnw[b] = m->b_lnw[b] + q * H;
+                lnb[b] = m->b_lnb[b] + q * H;
+            }
+            bench_film(&inp, &out, fi, l1, l2, lnw, lnb, nb, H, x, ls, &Rs[q]);
         }
-        apply(&m->b_out, h, Rs, 0);
+        for (k = 0; k < Ns; k++) dY[k] = dt * (Rs[k] * m->b_R_sd[k] + m->b_R_mu[k]);
+    } else {
+        double Rs[CM_MAX_SPECIES];
+        x[F] = ls;
+        bench_film(&m->b_inp, &m->b_out, m->b_film, m->b_l1, m->b_l2, m->b_lnw, m->b_lnb, m->b_nblocks, m->hidden,
+                   x, ls, Rs);
         for (k = 0; k < Ns; k++) dY[k] = dt * (Rs[k] * m->b_R_sd[k] + m->b_R_mu[k]);
     }
     if (m->b_elem_P) {  /* element head: dY <- P dY (P is linear, so projecting dY = projecting dt R) */

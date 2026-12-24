@@ -1,0 +1,2 @@
+32813 shadow checks, 62.8 % fail -> /home/ubuntu/runs/annbench/s11/long/legs/caseA25_ab_ens_ssfilm/shadow.npz
+NO (T0 > 1500 K): sum MoE / sum DI increment -0.379 FLAGGED (outside 0.5-2.0)

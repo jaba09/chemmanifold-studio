@@ -569,3 +569,43 @@ deeponet, node (a332285; existing archs byte-identical); latent mixing-layer ben
 25 ms 11-13 K flat; resfilm_eh 0.25 mm / 0.96 and 15-18 K; latent_eh legs running (addendum).
 S10 addendum (22 Dec 19:50): converged latent_eh long legs: Case B 10 ms PASS but drifting (0.60 mm at 10 ms vs 0.15 mm
 for the S6 ensemble), Case A 25 ms 36 -> 96 K (as S8). Long-leg order deeponet > resfilm_eh > latent_eh.
+
+### ANNBENCH S11: one ResNet-FiLM per species (pre-registered 2026-12-22, before any S11 training; time = commit time)
+
+Javier (22 Dec): "single species in the ANN output: train ResNet-FiLM this way and carry out CFD tests". Reading: every
+network sees the full state (T, 22 species, dt) and returns the rate of ONE species; 22 such networks share no weight.
+Question: does the shared trunk of the all-outputs ResNet-FiLM cost or bring accuracy in the flow?
+
+**One factor.** Family `ssfilm`: 22 ResNet-FiLMs, hidden 79, 3 blocks, 910,734 parameters in total, against the S10
+resfilm ensemble (hidden 384, 3 blocks, 912,022). Same D6 split (physics exploration pairs only), inputs, rate output,
+loss, lr 1e-3, 75 epochs, plateau rule, guard, seeds 1000-1003, blend mean of 4. T is not an output: it follows from the
+enthalpy, as for every S10 network. No element head (it would mix the outputs again). The plug-in's element projection is
+the same for both.
+**What stays coupled.** The HRR, element and rollout losses and the global gradient clipping see all 22 outputs together,
+so the networks are separate but not trained in isolation. Training each on its own loss is a different test.
+**Known differences.** No lr/width sweep for ssfilm; wall cap 45 h instead of 20 h, so that it gets the 75 epochs that
+all 4 control members completed.
+**Flow.** S10 gate (bench phi 0.7/1.0/1.3 + mixing layer, Case B 2 ms), then Case B 10 ms and Case A 25 ms whatever the
+gate says. The control gets the same two long legs, which S10 did not run. Library lib_s11 (new C arch bench_ssfilm; C vs
+PyTorch 1e-16; the resfilm test output of the C core is byte-identical before and after the change).
+
+| ID | Prediction | Supported if | Refuted if |
+| --- | --- | --- | --- |
+| SS-a | separate nets lower the offline error | ensemble nrmse_all <= 0.638 (control 0.672, -5 %) | >= 0.672 |
+| SS-b | they lose element balance before projection | ensemble elem_raw >= 1.5x control | <= 1.0x |
+| SS-c (primary) | they hold the slit flame | Case B 2 ms shift <= 0.55 mm and final HRR 0.8-1.2 | either fails |
+| SS-d | they do not improve flame speed | bench mean abs S_L error >= 6.1 % or a flame lost (control 5.1 %) | <= 4.1 % |
+| SS-e | NO stays wrong | Case B outlet NO at 60 ms outside 0.67-1.5x ARC22 | inside 0.8-1.25x |
+| SS-f | Case A is no better than the control | hot mean abs dT at 25 ms >= control - 2 K | <= control - 5 K |
+
+Between the two thresholds = inconclusive. One ensemble and one run per leg: differences of the size of the training-run
+scatter are not evidence. Outputs /home/ubuntu/runs/annbench/s11, results/annbench/s11. Driver configs/annbench/s11.sh.
+
+### ANNBENCH S11 results (24 Dec 2026, results/annbench/s11/summary.md)
+
+4 members, 75 of 75 epochs each, no guard event; CFD done 24 Dec 03:02, no failed leg. One relaunch at the start (seed-claim
+race, 7cdf2d5). All six predictions **supported**: SS-a nrmse_all 0.551 (control 0.672); SS-b elem_raw 2.59x control; SS-c
+(primary) Case B 2 ms 0.20 mm, HRR 0.977; SS-d mean abs S_L error 22.8 % (+28.8 / -6.6 / +32.9 %; control 5.1 %); SS-e outlet
+NO 2.63x ARC22 (control 1.48x); SS-f Case A 26.2 K at 25 ms (control 25.2 K). Case B 10 ms: 0.40 mm / 0.999 (control 0.60 /
+0.967). Case A NO max 1009 ppm (ARC22 253, control 185). CFD cost 7-24 % more per solver step than the control. Separate networks
+fit the held-out pairs better but do not improve the flow overall. One ensemble and one run per leg.
