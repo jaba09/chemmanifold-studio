@@ -18,3 +18,10 @@ legB caseB_ab_ens_ssfilm_10ms start 2026-12-23T12:46:45+01:00
 legA caseA25_ab_ens_ssfilm rc=0 2026-12-23T19:18:17+01:00
 cleanleg caseA25_ab_ens_ssfilm: removed 85 time dirs, kept processor*/0.325 2026-12-23T19:18:28+01:00
 legA caseA25_ab_ens_resfilm start 2026-12-23T19:18:28+01:00
+legB caseB_ab_ens_resfilm_10ms rc=0 2026-12-24T00:50:31+01:00
+cleanleg caseB_ab_ens_resfilm_10ms: removed 501 time dirs, kept processor*/0.06 2026-12-24T00:50:43+01:00
+legB caseB_ab_ens_ssfilm_10ms rc=0 2026-12-24T02:24:45+01:00
+cleanleg caseB_ab_ens_ssfilm_10ms: removed 501 time dirs, kept processor*/0.06 2026-12-24T02:24:57+01:00
+legA caseA25_ab_ens_resfilm rc=0 2026-12-24T03:02:36+01:00
+cleanleg caseA25_ab_ens_resfilm: removed 85 time dirs, kept processor*/0.325 2026-12-24T03:02:45+01:00
+S11 done 2026-12-24T03:02:45+01:00

@@ -8,3 +8,6 @@ bench	p13	{"case": "ens_ssfilm_p13", "info": "premixed phi 1.3, u_in 0.2291 m/s,
 bench	p10	{"case": "ens_ssfilm_p10", "info": "premixed phi 1, u_in 0.3701 m/s, Tu 298 K, Tb 2224.2 K, Y_CH4_u 0.05516641; cells 800 at 2.5e-05 m; model /home/ubuntu/runs/annbench/s11/ens/ens_ssfilm; end 0.01 s; outlet wave lInf 0.02; maxDeltaT 1e-05 maxCo 0.4", "t_last": 0.01, "complete": true, "uin": 0.3701,	2026-12-23T12:30:56+01:00
 leg2ms	ens_ssfilm	max front shift 0.20 mm, final HRR ratio 0.977 -> GATE PASS	2026-12-23T12:46:43+01:00
 legA	ens_ssfilm	end 2026-12-23T19:18:17+01:00 rc=0	2026-12-23T19:18:26+01:00
+legB	ens_resfilm	max front shift 0.60 mm, final HRR ratio 0.967 -> GATE PASS	2026-12-24T00:50:33+01:00
+legB	ens_ssfilm	max front shift 0.40 mm, final HRR ratio 0.999 -> GATE PASS	2026-12-24T02:24:47+01:00
+legA	ens_resfilm	end 2026-12-24T03:02:36+01:00 rc=0	2026-12-24T03:02:43+01:00
