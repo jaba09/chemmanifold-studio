@@ -22,7 +22,7 @@ all-outputs ResNet-FiLM (912,022); both are 4-seed mean ensembles. The control's
 | dT_hot (K) | 0.90 | 1.14 |
 | hrr_med_rel | 0.0243 | 0.0156 |
 | elem_raw | 0.0269 | 0.0104 |
-| us/state | 1824 | 315 |
+| PyTorch us/state (scripts/52; not the plug-in cost, see section 3) | 1824 | 315 |
 
 ## 3. Flow
 
@@ -43,6 +43,26 @@ all-outputs ResNet-FiLM (912,022); both are 4-seed mean ensembles. The control's
 | Case A shadow fail / hot NO increment vs DI | 62.8 % / -0.379 | 35.7 % / 0.030 |
 | wall Case B 10 ms (4 ranks) / Case A (8 ranks) | 13 h 38 min / 9 h 00 min | 12 h 19 min / 7 h 44 min |
 
+Case B 10 ms, front shift (mm) / HRR ratio over time (last sample 59.9 ms: 0.40 / 0.999 and 0.60 / 0.967):
+
+| t (ms) | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ssfilm | 0.15 / 1.017 | 0.20 / 0.977 | 0.30 / 0.974 | 0.35 / 0.982 | 0.40 / 0.993 | 0.40 / 0.999 | 0.40 / 1.002 | 0.40 / 1.002 | 0.40 / 1.002 |
+| resfilm | 0.15 / 1.106 | 0.25 / 0.935 | 0.30 / 0.922 | 0.40 / 0.926 | 0.45 / 0.942 | 0.45 / 0.961 | 0.50 / 0.977 | 0.55 / 0.981 | 0.55 / 0.986 |
+
+Real CFD cost (whole solver step: flow, plug-in, shadow DI every 10 steps), wall clock:
+
+| leg (ranks) | ssfilm steps, wall s, s/step | resfilm steps, wall s, s/step | s/step ratio |
+| --- | --- | --- | --- |
+| Case B 2 ms (4) | 342, 8880, 25.96 | 334, 7306, 21.87 (S10 run) | 1.19 |
+| Case B 10 ms (4) | 1702, 49059, 28.82 | 1648, 44352, 26.91 | 1.07 |
+| Case A 25 ms (8) | 1250, 32385, 25.91 | 1250, 27845, 22.28 | 1.16 |
+| bench phi 0.7 / 1.0 / 1.3 / mix (1) | 3.20 / 3.15 / 2.89 / 2.97 s/step | 2.74 / 2.54 / 2.63 / 2.50 s/step (S10 run) | 1.10-1.24 |
+
+Load: the S11 legs ran together and filled all 16 cores (0-3, 4-7, 8-15) for most of the time; from 24 Dec 00:50 cores 0-3
+and from 02:25 also 4-7 were free of S11 jobs, so the ends of ssfilm Case B and control Case A ran on a less loaded machine.
+The S10 resfilm 2 ms leg and benches ran on 21 Dec beside other S10 jobs. So the ratios are indicative, not a timing test.
+
 ## 4. Verdicts (pre-registered thresholds)
 
 | ID | Result | Verdict |
@@ -59,8 +79,8 @@ all-outputs ResNet-FiLM (912,022); both are 4-seed mean ensembles. The control's
 One network per species fits the held-out pairs better on average, but not the radicals or the heat release, and that
 gain does not carry over to the flow as a whole. Slit flame: slightly closer to ARC22 than the control (0.40 against
 0.60 mm over 10 ms). 1D flame speeds: much worse at phi 0.7 and 1.3. Case A: same temperature error at 25 ms, but still
-growing, where the control is flat; lower HRR; and a local NO runaway the control does not have. It costs 5.8x more per
-state in the PyTorch scoring; the CFD legs were only 11-16 % longer in wall time.
+growing, where the control is flat; lower HRR; and a local NO runaway the control does not have. In CFD it costs 7-24 % more per solver
+step; the 5.8x in PyTorch us/state does not carry over to the C plug-in.
 Offline error is again a poor guide to flow behaviour, as in S10. Losing the shared trunk is a possible cause of the
 radical, element and flame-speed errors, but S11 does not test the mechanism. The networks were still trained with
 losses that see all outputs together. One ensemble and one run per leg: small differences (0.20 against 0.25 mm, 26.2

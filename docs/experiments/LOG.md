@@ -598,3 +598,12 @@ PyTorch 1e-16; the resfilm test output of the C core is byte-identical before an
 
 Between the two thresholds = inconclusive. One ensemble and one run per leg: differences of the size of the training-run
 scatter are not evidence. Outputs /home/ubuntu/runs/annbench/s11, results/annbench/s11. Driver configs/annbench/s11.sh.
+
+### ANNBENCH S11 results (24 Dec 2026, results/annbench/s11/summary.md)
+
+4 members, 75 of 75 epochs each, no guard event; CFD done 24 Dec 03:02, no failed leg. One relaunch at the start (seed-claim
+race, 7cdf2d5). All six predictions **supported**: SS-a nrmse_all 0.551 (control 0.672); SS-b elem_raw 2.59x control; SS-c
+(primary) Case B 2 ms 0.20 mm, HRR 0.977; SS-d mean abs S_L error 22.8 % (+28.8 / -6.6 / +32.9 %; control 5.1 %); SS-e outlet
+NO 2.63x ARC22 (control 1.48x); SS-f Case A 26.2 K at 25 ms (control 25.2 K). Case B 10 ms: 0.40 mm / 0.999 (control 0.60 /
+0.967). Case A NO max 1009 ppm (ARC22 253, control 185). CFD cost 7-24 % more per solver step than the control. Separate networks
+fit the held-out pairs better but do not improve the flow overall. One ensemble and one run per leg.
