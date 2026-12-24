@@ -1,0 +1,83 @@
+S10 driver start 2026-12-17T15:40:08+01:00 bd05ba2
+S10 start (E12 driver gone or NOWAIT) 2026-12-18T01:55:09+01:00
+SELECT FAILED
+S10 driver start 2026-12-18T23:01:57+01:00 a6a2841
+S10 start (E12 driver gone or NOWAIT) 2026-12-18T23:01:57+01:00
+sweep selection committed b61eb90 2026-12-18T23:01:59+01:00
+S10 driver stopped by Claude 2026-12-19T01:01:37+01:00: converged training diverging at lr 3e-3 over 75 epochs (see report)
+S10 amendment 1 (fea6c34): restart converged training 2026-12-19T07:02:50+01:00
+S10 driver start 2026-12-19T07:02:50+01:00 fea6c34
+S10 start (E12 driver gone or NOWAIT) 2026-12-19T07:02:50+01:00
+S10 early gate start 2026-12-21T04:35:19+01:00
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.39e-16, max |dT| 2.08e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_s1000/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 4.44e-16, max |dT| 2.14e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_eh_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_eh_s1000/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 8.15e-17, max |dT| 1.83e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_s1000/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.39e-16, max |dT| 1.67e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_s1001/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 7.63e-16, max |dT| 2.14e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_eh_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_eh_s1001/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 4.16e-17, max |dT| 1.76e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_s1001/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.53e-16, max |dT| 1.81e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_s1002/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 8.74e-16, max |dT| 1.46e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_eh_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_eh_s1002/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.94e-16, max |dT| 1.86e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_s1002/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.11e-16, max |dT| 1.68e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_s1003/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 5.55e-16, max |dT| 1.88e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/latent_eh_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/latent_eh_s1003/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 8.41e-17, max |dT| 2.06e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_s1003/chemmanifold_tests.txt
+cleanleg caseB_ab_ens_resfilm_s10_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-21T08:23:06+01:00
+Traceback (most recent call last):
+  File "/home/ubuntu/annbench-eh-wt/scripts/53_annbench_export.py", line 22, in <module>
+    A = write_bench_core(model_txt, s)
+  File "/home/ubuntu/annbench-eh-wt/scripts/../chemmanifold/annbench.py", line 726, in write_bench_core
+    raise ValueError(f"no C core for family {c.family} / form {c.form}")
+ValueError: no C core for family deeponet / form rate
+EXPORT FAILED /home/ubuntu/runs/annbench/s10/models/deeponet_s1000
+lib3 .so replaced by lib5 build (a332285; adds bench_hetero/deeponet/node; old archs byte-identical, bitcheck_s10) 2026-12-21T08:55:46+01:00; original kept as lib3/libuserChemStep.so.orig_2f78574
+S10 gate deeponet on 8-11 start 2026-12-21T08:56:10+01:00
+deeponet: 301 cases, 295 single-step checked vs PyTorch: max |dY| 5.55e-17, max |dT| 1.56e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/deeponet_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/deeponet_s1000/chemmanifold_tests.txt
+deeponet: 301 cases, 295 single-step checked vs PyTorch: max |dY| 3.47e-17, max |dT| 1.51e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/deeponet_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/deeponet_s1001/chemmanifold_tests.txt
+deeponet: 301 cases, 295 single-step checked vs PyTorch: max |dY| 3.12e-17, max |dT| 1.86e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/deeponet_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/deeponet_s1002/chemmanifold_tests.txt
+deeponet: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.11e-16, max |dT| 1.76e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/deeponet_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/deeponet_s1003/chemmanifold_tests.txt
+cleanleg caseB_ab_ens_latent_eh_s10_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-21T10:24:07+01:00
+cleanleg caseB_ab_ens_deeponet_s10_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-21T12:24:02+01:00
+S10 gate deeponet done 2026-12-21T12:24:02+01:00
+ens_latent_mix bench stopped by Claude 2026-12-21T12:49:19+01:00: numerical breakdown (T min clipped at 200 K, deltaT 7e-15 s, t = 0.318 ms after 8 h); counted as flame not held
+hetero: 301 cases, 295 single-step checked vs PyTorch: max |dY| 7.81e-17, max |dT| 1.95e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/hetero_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/hetero_s1000/chemmanifold_tests.txt
+hetero: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.39e-16, max |dT| 2.15e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/hetero_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/hetero_s1001/chemmanifold_tests.txt
+hetero: 301 cases, 295 single-step checked vs PyTorch: max |dY| 5.55e-17, max |dT| 2.07e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/hetero_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/hetero_s1002/chemmanifold_tests.txt
+hetero: 301 cases, 295 single-step checked vs PyTorch: max |dY| 8.33e-17, max |dT| 2.16e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/hetero_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/hetero_s1003/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 5.55e-17, max |dT| 1.85e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1000/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.11e-16, max |dT| 1.87e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1001/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 6.94e-17, max |dT| 1.78e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1002/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 7.29e-17, max |dT| 1.81e-06 K
+wrote /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s10/models/resfilm_eh_s1003/chemmanifold_tests.txt
+Claude 2026-12-21T13:14:08+01:00: stopped s10.sh driver (after scoring/exports started) and the early-gate shells to avoid a duplicate latent leg; running latent leg continues; remaining gates via s10_gate_one.sh
+S10 gate latent on 4-7 start 2026-12-21T13:14:26+01:00
+S10 gate resfilm_eh on 12-15 start 2026-12-21T13:14:26+01:00
+S10 gate hetero on 0-3 start 2026-12-21T13:14:26+01:00
+cleanleg caseB_ab_ens_hetero_s10_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-21T13:47:45+01:00
+S10 gate hetero done 2026-12-21T13:47:45+01:00
+cleanleg caseB_ab_ens_latent_s10_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-21T15:09:05+01:00
+S10 gate latent done 2026-12-21T15:09:05+01:00
+cleanleg caseB_ab_ens_resfilm_eh_s10_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-21T16:18:28+01:00
+S10 gate resfilm_eh done 2026-12-21T16:18:28+01:00

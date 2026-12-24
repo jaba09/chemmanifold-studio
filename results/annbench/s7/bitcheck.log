@@ -1,0 +1,62 @@
+off3 rc=0 114.38 s
+off4 rc=0 129.75 s
+on4 rc=0 166.75 s
+processor0 last time 0.050057663
+C2H2 off4:same on4:diff
+C2H4 off4:same on4:diff
+C2H6 off4:same on4:diff
+CH2O off4:same on4:diff
+CH3 off4:same on4:diff
+CH3OH off4:same on4:diff
+CH4 off4:same on4:diff
+CO off4:same on4:diff
+CO2 off4:same on4:diff
+H off4:same on4:diff
+H2 off4:same on4:diff
+H2O off4:same on4:diff
+H2O2 off4:same on4:diff
+HCN off4:same on4:diff
+HO2 off4:same on4:diff
+N2 off4:same on4:diff
+N2O off4:same on4:diff
+NO off4:same on4:diff
+NO2 off4:same on4:diff
+O off4:same on4:diff
+O2 off4:same on4:diff
+OH off4:same on4:diff
+Qdot off4:same on4:diff
+T off4:same on4:diff
+U off4:same on4:diff
+p off4:same on4:diff
+p_rgh off4:same on4:diff
+phi off4:same on4:diff
+processor1 last time 0.050057663
+C2H2 off4:same on4:diff
+C2H4 off4:same on4:diff
+C2H6 off4:same on4:diff
+CH2O off4:same on4:diff
+CH3 off4:same on4:diff
+CH3OH off4:same on4:diff
+CH4 off4:same on4:diff
+CO off4:same on4:diff
+CO2 off4:same on4:diff
+H off4:same on4:diff
+H2 off4:same on4:diff
+H2O off4:same on4:diff
+H2O2 off4:same on4:diff
+HCN off4:same on4:diff
+HO2 off4:same on4:diff
+N2 off4:same on4:diff
+N2O off4:same on4:diff
+NO off4:same on4:diff
+NO2 off4:same on4:diff
+O off4:same on4:diff
+O2 off4:same on4:diff
+OH off4:same on4:diff
+Qdot off4:same on4:diff
+T off4:same on4:diff
+U off4:same on4:diff
+p off4:same on4:diff
+p_rgh off4:same on4:diff
+phi off4:same on4:diff
+      1 userChemStep: NOx sub-model on (NO NO2 N2O HCN N2 re-integrated with ARC22 after the step)

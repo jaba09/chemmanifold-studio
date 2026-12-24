@@ -1,0 +1,20 @@
+S6 start 2026-12-15T12:40:12+01:00 2f78574
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 1.23e-15, max |dT| 1.74e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/latent_eh_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/latent_eh_s1000/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 4.44e-16, max |dT| 1.57e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/latent_eh_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/latent_eh_s1001/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 3.33e-16, max |dT| 1.84e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/latent_eh_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/latent_eh_s1002/chemmanifold_tests.txt
+latent: 301 cases, 295 single-step checked vs PyTorch: max |dY| 3.33e-16, max |dT| 1.67e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/latent_eh_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/latent_eh_s1003/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 9.71e-17, max |dT| 1.85e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1000/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1000/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 5.55e-17, max |dT| 2.21e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1001/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1001/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 5.55e-17, max |dT| 1.96e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1002/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1002/chemmanifold_tests.txt
+resfilm: 301 cases, 295 single-step checked vs PyTorch: max |dY| 8.33e-17, max |dT| 1.69e-06 K
+wrote /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1003/chemmanifold_model.txt and /home/ubuntu/runs/annbench/s6/models/resfilm_eh_s1003/chemmanifold_tests.txt
+cleanleg caseB_ab_ens_resfilm_eh_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-15T19:23:21+01:00
+cleanleg caseB_ab_ens_latent_eh_2ms: removed 101 time dirs, kept processor*/0.052 2026-12-15T20:17:21+01:00
+S6 done 2026-12-15T20:17:21+01:00

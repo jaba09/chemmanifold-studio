@@ -1,0 +1,2 @@
+31767 shadow checks, 71.7 % fail -> /home/ubuntu/runs/annbench/s7/legs/caseB_ab_ens_resfilm_noxsub_10ms/shadow.npz
+NO (T0 > 1500 K): sum MoE / sum DI increment 1.090 ok

@@ -334,3 +334,238 @@ References: D6 ensemble (ablation7) Case B 10 ms front +0.25 mm, Case A 25 ms ho
 ens_resfilm is the only S3 ensemble that holds both long legs, but it is worse than the COVLOOP D6 ensemble of ablation 7
 (Case B +0.25 mm, Case A 12 K) and carries no NO chemistry (flame-zone NO increment 5-9 % of DI). The S3 MoE
 ensemble (3/4 members with large NO errors offline) collapses in Case A through a NO runaway.
+
+### ANNBENCH S6: element conservation built into the network (pre-registered 2026-12-15 12:55 CET, before any run)
+
+Javier (15 Dec 12:31 CET, paper thread): can element conservation be imposed by the network itself instead of the
+correction after the step? 12:33 CET: "Please start that test". Question (paper 10, Sec. 7.1, hypothesis 1): does the
+latent ODE lose the flames because its raw increments violate element conservation 2.5x more than ResNet-FiLM's
+(elem_raw 0.035 vs 0.014), so that the post-step projection distorts every step?
+
+Method: `--elem-head` (chemmanifold/annbench.py, commit of this entry): the network's rate R is multiplied by the fixed
+matrix P = I - D A^T (A D A^T)^-1 A, D = diag(R_sd^2), A the mass-based element matrix (projection onto A R = 0,
+orthogonal in standardised-rate units), INSIDE the network, in training and inference (C core: optional array
+`bench.elem_P`, absent = bit-identical). Everything else as S3: full D6 split of S3, seeds 1000-1003, 30 epochs, 7 h
+cap, same loss (L_el is then ~0 by construction), ensembles = blend mean of 4. The plug-in's abundance-weighted
+projection still runs after the step but has no element imbalance to remove (only the Y >= 0 active set).
+Cloud smoke test: |A P| 1.4e-15, output imbalance <= 5e-13 relative, C vs PyTorch parity dY <= 1.4e-17.
+CFD: as S4 (bench premixed phi 0.7/1.0/1.3 + mixing layer, then 2 ms Case B leg), library lib3 (this C core).
+Driver configs/annbench/s6.sh. Primary comparison: ens_latent_eh vs S4 ens_latent; control: ens_resfilm_eh vs S4
+ens_resfilm.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| EH-a | (primary) ens_latent_eh holds the 3 premixed bench flames with phi 1.0 |S_L err| <= 0.20 and the mixing layer does not extinguish (Tmax at 10 ms >= 1800 K) | phi 1.0 |S_L err| > 0.50, or any premixed flame not held, or mixing-layer Tmax at 10 ms < 1500 K |
+| EH-b | ens_latent_eh passes Case B 2 ms (shift <= 1 mm, HRR >= 0.5) | fails |
+| EH-c | control: ens_resfilm_eh is not worse than ens_resfilm: mean |S_L err| <= 8.7 % + 3 pp and Case B passes | mean |S_L err| > 15 % or Case B fails |
+| EH-d | the constraint costs little offline: nrmse_all of each eh ensemble within 5 % of its S3 counterpart (latent 0.579, resfilm 0.731) | > 15 % worse |
+| EH-e | (reported) elem_raw of the eh models ~1e-12 or below; offline mean rank of the two eh ensembles vs S3 | - |
+
+If EH-a is refuted, hypothesis 1 is dropped for the latent ODE and the next candidate is hypothesis 2 (latent
+dimension 8/12/16, not pre-registered here).
+
+### ANNBENCH S7: NO after the network step (pre-registered 2026-12-15 13:20 CET, before any S7 run)
+
+Javier (15 Dec 13:01 CET, paper thread): "what ideas could be tried to improve NO predictions?"; 13:02 CET "Please
+do!" for: write down predictions for a physics NO sub-model after each network step, with the existing NOx loss
+term switched on as a cheap side test, run on sim1 after S6. E6/E6b (above) already refuted separate NO networks
+(NO-only net 0.05-0.15x the ARC22 NO source; relative NO loss: optimisation failure, 0.0014x), so the main test is
+not a network. Offline (S3 test pairs, T > 1500 K): S3/S4 ens_resfilm has nrmse_NO 0.97 (all pairs); its Case B
+10 ms outlet NO is +73 % and its Case A hot-zone NO ratio falls 0.92 -> 0.73 over 25 ms (S5); the S5 one-step
+shadow puts its hot NO increment at 5-9 % of direct integration.
+
+**S7a, NOx sub-model ("noxsub").** After the network step (T0, Y0) -> (T1, Y1) over dt, only the N-species set
+K = {NO, NO2, N2O, HCN, N2} is re-integrated with the ARC22 kernel (mechanisms/arc_gri30_nox22, arc_wdot incl. its
+QSS species), the other 17 species frozen at the midpoint Ym = (Y0 + Y1)/2, T frozen at Tm = (T0 + T1)/2, density
+from the ideal gas at p, Tm and the mixture. The N species start from Y0[K]; backward Euler + Newton (5x5
+finite-difference Jacobian), substeps so that the largest relative NO change per substep is below 10 % (min 1,
+max 50). Y1[K] is replaced by the result, then arc_project onto the element totals of Y0, then T from the enthalpy
+of Y0/T0 as usual. The network's own N-species increments are discarded. Python: chemmanifold/noxsub.py (numpy +
+general_sampling.ARC ctypes), used for offline scoring. C: openfoam/userChemStep (USERCHEMSTEP_ARC builds), coeffs
+switch `noxSubModel on|off`, default off = bit-identical (checked with an S4/S5 self-test); Python vs C parity on
+300 test states, relative |dY_NO| < 1e-8. Library /home/ubuntu/runs/annbench/lib4 (-arc).
+Offline (L0): S3 test pairs (s3/split/heldout.npz) with T > 1500 K; metric = hot NO-equivalent increment ratio
+sum(dNO_pred + 30/46 dNO2_pred) / sum(dNO_ref + 30/46 dNO2_ref), for (i) ens_resfilm alone (baseline), (ii)
+ens_resfilm + noxsub, (iii) noxsub fed with the reference end state of the 17 non-N species and reference T1
+(upper bound of the freezing approximation); also per T band (1500-1800, 1800-2100, > 2100 K) and the median
+per-pair relative error. CFD with ens_resfilm (S4 ensemble s4/ens/ens_resfilm) + noxsub: 1D bench (premixed phi
+0.7/1.0/1.3 + mixing layer; post-flame NO vs the ARC22 bench where the bench writes NO), Case B 10 ms and Case A
+25 ms legs exactly as S5 (same drivers, references and scoring).
+
+**S7b, NOx loss on (side test).** w_nox / nox_tmin / nox_eps added to annbench.BenchConfig and scripts/51
+(`--w-nox`), reusing chemmanifold.moe._NoxLoss on the rate output (as in the MoE recipe). resfilm retrained with
+--w-nox 10 (nox_tmin 1500, nox_eps 0.05), seeds 1000-1003, S3 split, 30 epochs, everything else as S3; name
+resfilm_nox, ensemble ens_resfilm_nox (blend mean of 4). Scored with scripts/52 (+ the hot NO ratio above);
+exported; bench + Case B 2 ms as S4.
+
+Order and cores: S6 has priority. Implementation, parity and the offline S7a scoring at once on <= 2 cores, nice 19;
+S7b training and all S7 CFD only after S6 training ends, on cores 8-15 (S6 CFD uses 0-7). Disk >= 5 GB before each
+leg. Outputs /home/ubuntu/runs/annbench/s7; summary results/annbench/s7/summary.md.
+
+| ID | Prediction | Refuted if |
+| --- | --- | --- |
+| NS-a | (primary) ens_resfilm + noxsub: hot NO increment ratio on test pairs in 0.8-1.25 | outside 0.5-2 |
+| NS-b | (reported) upper-bound ratio with reference non-N species; baseline ens_resfilm alone | - |
+| NS-c | Case B 10 ms: outlet NO within +-20 % of ARC22 (S5: +73 %); front shift and HRR ratio within 0.1 mm / 0.02 of S5 | outlet NO error > 50 %, or front/HRR change beyond 0.3 mm / 0.05 |
+| NS-d | Case A 25 ms: hot NO ratio 0.8-1.25 at 25 ms (S5: 0.73 and falling); hot abs dT within 2 K of S5 (26.3 K) | NO ratio < 0.6 or > 1.6 at 25 ms |
+| NS-e | (reported) cost per state with and without noxsub | - |
+| WN-a | ens_resfilm_nox hot NO increment ratio >= 0.5 | < 0.2 |
+| WN-b | ens_resfilm_nox nrmse_all within 5 % of ens_resfilm (0.731) and bench mean abs S_L error within 3 pp of 8.7 % | nrmse > 10 % worse or S_L error > 15 % |
+| WN-c | ens_resfilm_nox passes Case B 2 ms | fails |
+
+If the baseline ens_resfilm alone gives a test-pair ratio far from the 5-9 % S5 shadow number, that is reported and
+the predictions stay unchanged.
+
+### ANNBENCH S6 and S7 results (15 Dec 2026, results/annbench/s6/summary.md, results/annbench/s7/summary.md)
+
+S6 (element head): EH-a **supported** (ens_latent_eh holds all bench flames, phi 1.0 S_L +11.9 %, mixing layer 2006 K
+at 10 ms); EH-b **supported** (Case B 2 ms 0.15 mm, HRR 0.956); EH-c **supported** (resfilm_eh mean |S_L err| 6.8 %,
+Case B 0.20 mm / 0.903); EH-d **refuted** for latent (nrmse_all 0.687 vs 0.579, +18.6 %), holds for resfilm (-0.4 %);
+EH-e elem_raw 5e-13 / 5e-15.
+S7: NS-a inconclusive (test-pair hot NO ratio 1.27; upper bound 1.63, baseline 0.71); NS-c **supported** (Case B
+10 ms outlet NO -1.5 %, flame unchanged); NS-d inconclusive (Case A hot NO ratio 1.39 at 25 ms, hot |dT| 26.0 K);
+NS-e offline 442 us/state; WN-a **supported** (1.31); WN-b **refuted** (bench flames lost, S_L error 120 %); WN-c
+**refuted** (Case B 2 ms 2.60 mm, HRR 0.145).
+
+### ANNBENCH S8: long legs of the element-head ensembles (pre-registered 2026-12-16 07:25 CET, commit 743eab7, before any S8 run)
+
+Javier (16 Dec 07:24 CET, decision card): "Yes, both networks, overnight" for Case B 10 ms and Case A 25 ms of the S6
+ensembles. Models: s6/ens/ens_latent_eh and s6/ens/ens_resfilm_eh (S6, a20eeab), library lib3 (2f78574, -arc; the
+S6 build). Legs exactly as S5 (725fe57): Case B 10 ms from the ARC22 caseB_smoke50 field at 50 ms to 60 ms, 4 ranks,
+covloop protocol, leg_gate.py; Case A 25 ms from flame_ext 0.3 s to 0.325 s, 8 ranks, FIXWALL, scoreA.py against
+caseA_arc22_ctrl_fix_ascii at 0.305 / 0.31 / 0.315 / 0.32 / 0.325 s; shadow DI as S5. Scripts openfoam/annbench/s8/
+= copies of the S5 scripts with case root /home/ubuntu/runs/annbench/s8/legs and lib3 (diffs: paths, library only).
+Cores: machine idle at registration; Case B legs on 0-3 / 4-7, resfilm_eh Case A on 8-15, latent_eh Case A on 0-7
+after both Case B legs (as S5). Disk >= 5 GB before each leg; time dirs removed after scoring (logs, anal/, gate,
+shadow, ASCII score fields kept). Comparison: S5 ens_resfilm (Case B 0.65 mm / HRR 1.017; Case A hot |dT| 26.3 K,
+Vhot 0.966 at 25 ms), S5 ens_moe, S4/S6 2 ms legs.
+
+| ID | Prediction (primary metric, time) | Refuted if |
+| --- | --- | --- |
+| EL-a | ens_latent_eh holds Case B 10 ms: max front shift (axis / x1 / 1.8 x1, leg_gate.py) <= 1 mm and HRR ratio >= 0.5 at every written time (0.1 ms) from 50 to 60 ms | shift > 1 mm or HRR < 0.5 at any written time |
+| EL-b | ens_resfilm_eh holds Case B 10 ms with max front shift <= 0.65 mm (S5 ens_resfilm) and final HRR 0.8-1.25 | shift > 1 mm or HRR < 0.5 at any written time |
+| EL-c | ens_latent_eh holds Case A 25 ms: at 0.325 s hot mean abs dT <= 50 K and Vhot ratio >= 0.8 | hot abs dT > 100 K or Vhot < 0.5 at 0.325 s |
+| EL-d | ens_resfilm_eh Case A 25 ms: hot mean abs dT at 0.325 s <= 26.3 K (S5 ens_resfilm) and Vhot >= 0.8 | hot abs dT > 40 K or Vhot < 0.8 at 0.325 s |
+| EL-e | (reported) per-ms shift / HRR, hot dT / HRR / Vhot / hot NO ratio at 5-25 ms, outlet NO (Case B), shadow DI fail and hot NO increment ratio, wall time, offline us/state | - |
+
+### ANNBENCH S8 results (16 Dec 2026 15:30 CET, results/annbench/s8/summary.md)
+
+EL-a **supported** (latent_eh Case B 10 ms: max shift 0.15 mm, HRR 0.917-1.028); EL-b **supported** (resfilm_eh
+0.55 mm, final HRR 1.026); EL-c not supported, not refuted (latent_eh Case A at 25 ms: hot |dT| 96.3 K rising from
+40.8 K, Vhot 0.808, hot NO 1.66x and rising); EL-d not supported, not refuted (resfilm_eh hot |dT| 33.0 K vs 26.3 K,
+HRR 0.72, Vhot 0.967).
+
+### ANNBENCH S9: latent_eh + NOx sub-model, Case A 25 ms (pre-registered 2026-12-16, before any S9 run; time = commit time)
+
+Javier (16 Dec 16:20 CET, paper thread): "Go ahead" to ens_latent_eh with the S7 NOx sub-model on Case A. Question:
+does the S7 sub-model stop the NO runaway of S8 latent_eh (hot NO 1.66x and rising at 25 ms, NO max 890 ppm, NO
+increment of the wrong sign), and does the flame drift (hot |dT| 41 -> 96 K) change with it (does NO feed back)?
+Setup: exactly the S8 latent_eh Case A leg (flame_ext 0.3 s -> 0.325 s, 8 ranks, FIXWALL, shadow DI, scoreA.py vs
+caseA_arc22_ctrl_fix_ascii at 0.305-0.325 s), model s6/ens/ens_latent_eh; only difference: library lib4 (S7 build,
+6141446: S6 C core with bench.elem_P + arc_noxsub; switch off byte-identical to lib3, S7 bitcheck) with
+`noxSubModel on`. The leg's on-load selftest (301 cases vs PyTorch, element head included) must pass. Script
+openfoam/annbench/s8/run_legA_s8.sh with CHEMLIB/NOXSUB support (copy: openfoam/annbench/s9/). Cores 0-7 (free at
+registration), nice 19, disk >= 5 GB, time dirs removed after scoring. Outputs /home/ubuntu/runs/annbench/s9.
+
+| ID | Prediction (metric, time) | Refuted if |
+| --- | --- | --- |
+| NX-a (primary) | hot-zone NO mean ratio (scoreA) at 0.325 s within 0.7-1.5, and not rising monotonically above 1.5 over 0.305-0.325 s | ratio > 2.0 or < 0.5 at 0.325 s |
+| NX-b | flame unchanged vs S8 latent_eh: hot mean abs dT, HRR ratio and Vhot ratio each within 10 % of S8 at 0.305 / 0.31 / 0.315 / 0.32 / 0.325 s (NO does not feed back) | any of them differs by > 25 % from S8 at any of these times |
+| NX-c | NO max at 0.325 s <= 506 ppm (2x ARC22 253 ppm; S8 890 ppm) | > 760 ppm (3x) |
+| NX-d | (reported) NO2 max, OH max/position, shadow DI fail and hot NO increment vs DI, wall time vs S8 (3 h 25 min) | - |
+
+Reading rule: NX-b supported -> the S8 Case A temperature drift of latent_eh is not caused by its NO runaway.
+
+### ANNBENCH S9 results (16 Dec 2026 19:52 CET, results/annbench/s9/summary.md)
+
+NX-a **supported** (hot NO ratio 1.41 at 25 ms, leveling off; S8 1.66 and rising); NX-b **supported** (hot |dT|, HRR,
+Vhot within 7 % of S8 at every 5 ms: the latent_eh Case A drift is not caused by NO); NX-c **supported** (NO max
+424 ppm vs S8 890, ARC22 253). Reported: hot |dT| 101.4 K at 25 ms; shadow hot NO increment -0.22 (wrong sign);
+wall +3 %.
+
+### ANNBENCH S10: converged, effort-matched training (pre-registered 2026-12-17, before any S10 run; time = commit time)
+
+Javier (17 Dec 15:35 CET, decision card): "Full plan" of the paper 10 strengthening plan (Claude Docs "Paper 10
+strengthening plan": sweep + converged training + element-head variants + at least six ensembles in the flow).
+Question: does offline rank predict flow rank when every family is trained to convergence with matched effort?
+
+**Families.** latent, resfilm, node, deeponet, hetero (the S3 families), plus latent_eh and resfilm_eh (--elem-head,
+S6). The MoE reference (S3 ens_moe, 15 + 60 epochs, already converged) is not retrained; its offline scores are the S3
+ones and its flow results the S4 ones (bench + Case B 2 ms; lib2, bit-identical to lib3/lib4 for that model).
+
+**Step 1, sweep (validation only, frozen before any flow run).** For latent, resfilm, node, deeponet, hetero:
+lr in {3e-4, 1e-3, 3e-3} (0.3x / 1x / 3x the default) x width in {1, 2} (multiplier of every hidden width of the S3
+core, `--width`; latent dimension and depths unchanged), seed 1000, 20 epochs, S3 split and flags (--segments
+general/segments.npz, rollout as S3, cosine schedule over the 20 epochs), 20 h cap. Selection rule: the configuration
+with the lowest best validation loss (the training script's own 5 % validation share of train.npz; the S3 test pairs
+are not looked at); ties within 0.5 % go to the smaller width, then to lr 1e-3. latent_eh and resfilm_eh use the
+configuration chosen for latent and resfilm. The chosen configurations are written to s10/sweep/chosen.json and
+committed before the converged training starts.
+
+**Step 2, converged training.** Chosen configuration x seeds 1000-1003, same D6 90/10 split as S3 (s3/split), same loss
+(Eq. 1, L_NO off), same output forms as S3; `--epochs 75 --plateau-epochs 10 --plateau-tol 0.005`: stop when the best
+validation loss improved by less than 0.5 % over the last 10 epochs, cap 75 epochs (cosine schedule over 75), best-val
+checkpoint kept; wall cap 20 h per member (all families). Stopping epoch and reason recorded per member.
+
+**Step 3, scoring and flow.** scripts/52 (S3 metrics, 0D ignition test, us/state) on s3/split/heldout.npz; ensembles =
+blend mean of the 4 members. C export with scripts/53 (C vs PyTorch parity; must pass). Every converged ensemble except
+node gets the S4 flow gate (bench premixed phi 0.7 / 1.0 / 1.3 + mixing layer, Case B 2 ms, lib3 build); node only if
+its offline mean rank is in the top 3 of the S10 ensembles. Then Case B 10 ms and Case A 25 ms (S5/S8 setup) for the top
+2-3 by flow rank. Outputs /home/ubuntu/runs/annbench/s10, results/annbench/s10/summary.md.
+
+**Definitions.** Offline mean rank: over the ensembles in the flow set (converged ensembles that got the flow gate +
+S3 ens_moe), rank on each of the four L0 metrics (nrmse_all, dT_hot_K, hrr_med_rel, |sk_bias|; 1 = best), mean of the
+four ranks. Flow rank: by Case B 2 ms max front shift (smaller = better), ties (equal shift at the 0.05 mm resolution)
+broken by mean |S_L err| over the three bench flames; a failing leg (Case B gate fail, i.e. shift > 1 mm or HRR < 0.5,
+or flame lost on the bench) ranks below all passing ones, ordered among themselves by shift. Spearman rho between the two
+rankings over that set (n = 7, or 8 with node).
+
+| ID | Prediction | Supported if | Refuted if |
+| --- | --- | --- | --- |
+| CV-a (primary) | offline mean rank does not predict flow rank | Spearman rho < 0.5 over the n >= 6 ensembles of the flow set | rho >= the one-sided p < 0.05 critical value for that n (0.829 for n = 6, 0.714 for n = 7, 0.643 for n = 8) |
+| CV-b | the converged latent ODE (no element head) still fails the flow | bench mixing layer extinguishes (Tmax at 10 ms < 1500 K) or Case B 2 ms max shift > 0.55 mm | it passes both: mixing-layer Tmax at 10 ms >= 1800 K and Case B 2 ms shift <= 0.55 mm with HRR 0.8-1.2 |
+| CV-c | the converged ResNet-FiLM still passes Case B 2 ms | shift <= 0.55 mm and HRR ratio 0.8-1.2 | fails either |
+| CV-d | convergence lowers offline error | ensemble nrmse_all falls by >= 10 % vs its S3 ensemble for at least 4 of the 5 retrained S3 families (S3: latent 0.579, resfilm 0.731, node 0.720, deeponet 0.807, hetero 0.796) | falls by >= 10 % for <= 2 of them |
+| CV-e | convergence shrinks the shared S_L deficit | mean over the converged flow-set ensembles that hold the phi 1.0 flame of |S_L err| at phi 1.0 below 8 % (S4: resfilm 11.6 %, MoE 12.9 %) | above 12 % |
+| CV-f | training effort does not change the flow order of the three original ensembles | Case B 2 ms order of converged latent, converged resfilm and S3 MoE (flow-rank rule) is the S4 order: MoE (0.25 mm) < resfilm (0.30 mm) < latent (fail) | the order changes |
+
+Cores: start only on cores the other thread's E12 training does not need (its cpuguard yields to other jobs, so in
+practice after E12 ends); nice 19; disk >= 5 GB before each CFD unit.
+
+#### ANNBENCH S10 amendment 1 (2026-12-19, before any converged member finished, any scoring or any flow run)
+
+Reason: the converged training started 18 Dec 23:02 with the sweep choice (b61eb90: latent lr 3e-3 w1, node 3e-3 w2,
+hetero 3e-3 w1, deeponet 3e-3 w2, resfilm 1e-3 w2). In the first 2 h every latent, latent_eh and node member diverged
+(training loss up to 1e+300, validation NaN); latent s1000/s1001 were stopped by the plateau rule at epochs 12/14 with
+the epoch-2/4 checkpoints (val 1.88 / 1.37 vs 0.71 in the sweep). The lr 3e-3 sweep winners had been unstable in the
+sweep too (training loss spikes to 1e+139 for latent, 1e+289 for node) and only recovered because the 20-epoch cosine
+schedule annealed; over 75 epochs the learning rate stays high far longer. The selection rule did not test training
+stability. I stopped the run at 01:05; the aborted members are kept in s10/models_aborted_lr3e-3 (not used).
+Javier chose (19 Dec 06:58 CET, decision card "Default rate, swept width"):
+
+- learning rate 1e-3 (the S3 default) for every family; width chosen from the sweep at lr 1e-3 only, by the same
+  lowest-validation rule (s10/sweep/chosen_amended.json): latent 2x, resfilm 2x, node 1x, deeponet 2x, hetero 1x;
+  latent_eh / resfilm_eh follow latent / resfilm;
+- divergence guard (`--div-guard`): when the validation loss of an epoch is non-finite or above best + 9|best| (10x the
+  best for a positive loss), the best checkpoint so far (or the initial weights) is reloaded, the optimiser state is
+  reset and the learning rate halved (also the cosine base); every guard event is recorded per member;
+- the plateau rule ignores non-finite epochs and measures the 0.5 % improvement relative to |best| (the hetero loss is
+  negative).
+
+Everything else in "ANNBENCH S10" (seeds, 75-epoch cap, plateau 10 epochs / 0.5 %, 20 h cap, scoring, flow gate,
+definitions, CV-a..f and their thresholds) is unchanged.
+
+### ANNBENCH S10 results (22 Dec 2026, results/annbench/s10/summary.md)
+
+CV-a **supported** (Spearman rho offline mean rank vs flow rank 0.071, n = 7; -0.36 if resfilm_eh's 2 ms leg is
+counted failing under the 0.8 HRR rule of leg_gate.py instead of the pre-registered 0.5 rule); CV-b **supported**
+(converged latent loses all bench flames, mixing layer breaks down, Case B 2 ms 1.35 mm); CV-c **supported** (converged
+resfilm Case B 2 ms 0.25 mm, HRR 0.935); CV-d **refuted** (nrmse -10 % for 1 of 5 families); CV-e **refuted** (mean
+abs S_L error at phi 1.0 15.2 %, median 5.2 %); CV-f **refuted** (resfilm now ahead of the MoE on a 0.25 mm tie broken
+by bench error). Flow rank: deeponet, resfilm_eh, latent_eh, resfilm, MoE, latent, hetero; node not gated (offline 5/7).
+Deviations, all logged in the summary: stopping mostly at the 75-epoch / 20 h cap; C core archs added for hetero,
+deeponet, node (a332285; existing archs byte-identical); latent mixing-layer bench aborted after numerical breakdown
+(flame not held); gate collision on the latent leg (rerun). Long legs: deeponet Case B 10 ms 0.10 mm / HRR 1.00, Case A
+25 ms 11-13 K flat; resfilm_eh 0.25 mm / 0.96 and 15-18 K; latent_eh legs running (addendum).
+S10 addendum (22 Dec 19:50): converged latent_eh long legs: Case B 10 ms PASS but drifting (0.60 mm at 10 ms vs 0.15 mm
+for the S6 ensemble), Case A 25 ms 36 -> 96 K (as S8). Long-leg order deeponet > resfilm_eh > latent_eh.

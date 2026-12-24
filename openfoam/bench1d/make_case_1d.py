@@ -85,6 +85,8 @@ def main():
     ap.add_argument("--maxCo", type=float, default=0.4)
     ap.add_argument("--projection", choices=("abundance", "uniform", "clip"), default=None,
                     help="userChemStep projection entry (needs the E1 build of libuserChemStep; omitted = default)")
+    ap.add_argument("--noxsub", action="store_true",
+                    help="ANNBENCH S7a: noxSubModel on (needs the lib4 build of libuserChemStep, -arc)")
     ap.add_argument("--outlet", choices=("fixed", "wave"), default="wave",
                     help="p_rgh outlet: fixed 101325 (reflecting) or waveTransmissive (default)")
     ap.add_argument("--lInf", type=float, default=0.02, help="waveTransmissive relaxation length [m]")
@@ -192,6 +194,8 @@ arcChemStepCoeffs { kernel original; solver Rosenbrock34; absTol 1e-9; relTol 1e
     else:
         mdl = os.path.abspath(a.model)
         proj = "\n    projection   %s;" % a.projection if a.projection else ""
+        if a.noxsub:
+            proj += "\n    noxSubModel  on;"
         chem = f"""chemistryType {{ solver userChemStep; method standard; }}
 chemistry           on;
 initialChemicalTimeStep 1e-07;

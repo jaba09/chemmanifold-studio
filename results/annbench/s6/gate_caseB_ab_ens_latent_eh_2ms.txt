@@ -1,0 +1,21 @@
+t=50.1 ms front 3.975/2.625/1.175 (max shift 0.05 mm) HRR 1.046
+t=50.2 ms front 3.975/2.625/1.175 (max shift 0.05 mm) HRR 1.033
+t=50.3 ms front 3.975/2.625/1.175 (max shift 0.05 mm) HRR 1.029
+t=50.4 ms front 3.975/2.625/1.175 (max shift 0.05 mm) HRR 1.030
+t=50.5 ms front 3.975/2.575/1.125 (max shift 0.10 mm) HRR 1.034
+t=50.6 ms front 3.975/2.575/1.125 (max shift 0.10 mm) HRR 1.038
+t=50.7 ms front 3.975/2.575/1.125 (max shift 0.10 mm) HRR 1.040
+t=50.8 ms front 3.975/2.575/1.125 (max shift 0.10 mm) HRR 1.038
+t=50.9 ms front 3.975/2.575/1.125 (max shift 0.10 mm) HRR 1.033
+t=51.0 ms front 3.975/2.575/1.125 (max shift 0.10 mm) HRR 1.028
+t=51.1 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 1.023
+t=51.2 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 1.017
+t=51.3 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 1.011
+t=51.4 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 1.000
+t=51.5 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 0.991
+t=51.6 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 0.983
+t=51.7 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 0.976
+t=51.8 ms front 3.975/2.575/1.075 (max shift 0.15 mm) HRR 0.968
+t=51.9 ms front 3.925/2.575/1.075 (max shift 0.15 mm) HRR 0.961
+t=52.0 ms front 3.925/2.575/1.075 (max shift 0.15 mm) HRR 0.956
+max front shift 0.15 mm, final HRR ratio 0.956 -> GATE PASS

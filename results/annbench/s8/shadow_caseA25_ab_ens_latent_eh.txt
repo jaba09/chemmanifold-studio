@@ -1,0 +1,2 @@
+32233 shadow checks, 52.7 % fail -> /home/ubuntu/runs/annbench/s8/legs/caseA25_ab_ens_latent_eh/shadow.npz
+NO (T0 > 1500 K): sum MoE / sum DI increment -0.083 FLAGGED (outside 0.5-2.0)
