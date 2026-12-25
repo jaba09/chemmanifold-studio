@@ -1,0 +1,5 @@
+date,kind,run_dir,core_hours,mean_cores_while_active,peak_cores,first_seen,last_seen
+2026-12-25,python,/tmp/claude-1000/-home-ubuntu-chemmanifold-studio/d4637dae-670c-5ee6-b4cc-e774174e68a4/scratchpad,0.50,5.96,5.96,01:50,01:50
+2026-12-25,python,/home/ubuntu/chemmanifold-studio,0.33,4.00,4.00,01:40,01:40
+2026-12-25,python,/home/ubuntu/archive/preimage,0.22,0.67,0.93,02:00,02:15
+2026-12-25,python,(system / other),0.00,0.00,0.00,18:05,18:05
